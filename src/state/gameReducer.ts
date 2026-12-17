@@ -429,11 +429,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'ANSWER': {
       const card = currentCard(state)
       if (state.phase !== 'question' || !card || action.n !== state.asked) return state
-      // No answers while paused or after time is up; the first answer is final.
+      // No answers while paused or after time is up.
       if (state.deadline === null || action.now >= state.deadline) return state
-      if (!state.players.some((p) => p.id === action.playerId) || state.answers[action.playerId]) return state
+      if (!state.players.some((p) => p.id === action.playerId)) return state
       if (!isCardChoice(card, action.choice)) return state
-      const left = Math.min(state.limit, state.deadline - action.now)
+      // Until then a player may change their answer, and the last one counts. A new
+      // choice scores for speed from when it was given (so a quick guess, changed
+      // later, earns no speed points), but a phone sending the same answer again
+      // changes nothing, and switching only "Report it anyway" keeps the time.
+      const before = state.answers[action.playerId]
+      if (before && before.choice === action.choice && before.report === action.report) return state
+      const left = before && before.choice === action.choice ? before.left : Math.min(state.limit, state.deadline - action.now)
       const answer: Answer = { choice: action.choice, left, report: action.report }
       return { ...state, answers: { ...state.answers, [action.playerId]: answer } }
     }

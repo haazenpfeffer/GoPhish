@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, MessageCircleQuestionMark, MessagesSquare, Pause, Undo2, Users, ZoomIn } from 'lucide-react'
+import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, MessageCircleQuestionMark, MessagesSquare, Pause, PencilLine, Undo2, Users, ZoomIn } from 'lucide-react'
 import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
 import type { PhoneQuestion as Question, PhoneState } from '../../net/protocol.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
@@ -13,8 +13,9 @@ import { formatChange, formatPoints } from '../ui/points.ts'
 
 /**
  * The phone during a round: the answer buttons while a question runs (with
- * "Locked in" after the first tap), then whether you were right, and after
- * the round your place on the leaderboard.
+ * "Locked in" once answered, and "Change answer" while the clock runs and
+ * someone is still to answer), then whether you were right, and after the
+ * round your place on the leaderboard.
  *
  * The buttons depend on the question: Phishing and Legit (with "Report it
  * anyway"), five lettered answers, or for rank-it four items tapped in order.
@@ -45,14 +46,17 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
   const question = state.question
   const [report, setReport] = useState(false)
   const [closer, setCloser] = useState(false)
-  /** The answer this phone sent, until the host screen confirms it (or the question moves on). */
+  /** The answer this phone sent last (the first, or a change), until the question moves on. */
   const [sent, setSent] = useState<{ n: number; choice: string; report: boolean; rank: boolean } | null>(null)
+  /** "Change answer" was tapped: the buttons are back, and the answer given stays in until another is picked. */
+  const [changing, setChanging] = useState(false)
 
   // A new question: the report toggle starts off again, and "Look closer" is shut.
   const n = question?.n ?? 0
   useEffect(() => {
     setReport(false)
     setCloser(false)
+    setChanging(false)
   }, [n])
 
   // The countdown, from the time left when the snapshot arrived.
@@ -61,11 +65,13 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
   const msLeft = state.paused ? (state.msLeft ?? 0) : deadline === null ? 0 : Math.max(0, deadline - now)
 
   const pending = sent && sent.n === n ? sent : null
-  const mine = state.mine ?? (pending ? { choice: pending.choice, report: pending.report } : null)
+  // The answer this phone sent last, or (after a reload) the one the host screen has.
+  const mine = pending ? { choice: pending.choice, report: pending.report } : state.mine
+  const confirmed = !pending || (state.mine?.choice === pending.choice && state.mine.report === pending.report)
 
   // Until the host screen confirms the answer, send it again every few seconds: a message
   // lost while the connection blinked must not cost the player their answer.
-  const unconfirmed = Boolean(pending && !state.mine && !state.paused && msLeft > 0)
+  const unconfirmed = !confirmed && !state.paused && msLeft > 0
   const { onAnswer } = props
   useEffect(() => {
     if (!unconfirmed || !pending) return
@@ -76,15 +82,37 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
   if (!question) return null
   const kind = TYPE_INFO[question.type].options
   const timeUp = msLeft <= 0 && !state.paused
+  // An answer can be changed while the clock runs and someone is still to answer (once everyone
+  // has, the answer comes up). It waits for the host screen to confirm the last one, so an
+  // old answer sent again can't arrive after the new one.
+  const canChange = Boolean(mine && state.playing && !timeUp && state.answered < state.players.length)
+  const choosing = !mine || (changing && !timeUp)
   const answer = (choice: string) => {
-    if (mine || state.paused || timeUp) return
+    if (!choosing || state.paused || timeUp) return
     const choiceReport = kind === 'phish-or-legit' && report
     const rank = kind === 'order'
+    setChanging(false)
+    if (mine && mine.choice === choice && mine.report === choiceReport) return
     setSent({ n, choice, report: choiceReport, rank })
     playLockIn()
     haptic('success')
     onAnswer(n, choice, choiceReport, rank)
   }
+  const startChange = () => {
+    setReport(mine?.report ?? false)
+    setChanging(true)
+  }
+  const keep = (
+    <button
+      type="button"
+      onClick={() => setChanging(false)}
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 font-semibold transition-colors hover:bg-raised"
+    >
+      <Undo2 className="h-5 w-5" aria-hidden="true" />
+      Keep my answer
+    </button>
+  )
+  const hint = mine ? keep : <p className="text-dim">You can change it until time’s up.</p>
   const total = question.seconds * 1000
   const lookCloser = (
     <button
@@ -128,10 +156,24 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
         </p>
       )}
 
-      {mine ? (
+      {mine && !choosing ? (
         <>
           <LockedIn question={question} choice={mine.choice} report={mine.report} answered={state.answered} of={state.players.length} />
-          <div className="flex justify-center">{lookCloser}</div>
+          <div className="flex flex-wrap justify-center gap-3">
+            {canChange && (
+              <button
+                type="button"
+                disabled={state.paused || !confirmed}
+                onClick={startChange}
+                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 font-semibold transition-colors hover:bg-raised disabled:opacity-50"
+              >
+                <PencilLine className="h-5 w-5" aria-hidden="true" />
+                Change answer
+              </button>
+            )}
+            {lookCloser}
+          </div>
+          {canChange && <p className="text-center text-sm text-dim">Speed points count from your latest answer.</p>}
         </>
       ) : timeUp ? (
         <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
@@ -147,17 +189,17 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
       ) : kind === 'pick' ? (
         <>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-dim">Your first tap is final.</p>
+            {hint}
             {lookCloser}
           </div>
           <OptionButtons options={question.options} mono={question.type === 'which-url'} disabled={state.paused} onPick={answer} />
         </>
       ) : kind === 'order' ? (
-        <RankPicker key={n} options={question.options} disabled={state.paused} lookCloser={lookCloser} onLock={answer} />
+        <RankPicker key={n} options={question.options} disabled={state.paused} lookCloser={lookCloser} keep={mine ? keep : null} onLock={answer} />
       ) : (
         <>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-dim">Your first tap is final.</p>
+            {hint}
             {lookCloser}
           </div>
           <div className="flex flex-1 flex-col gap-4">
@@ -235,14 +277,15 @@ function OptionButtons(props: { options: readonly CardOption[]; mono: boolean; d
  * Rank-it: tap the four items in order, first to last. Each tap numbers an
  * item; Undo takes back the last one; once all four are numbered, "Lock in"
  * sends the order. (Tapping, not dragging: dragging is unreliable on phones.)
+ * `keep`, while changing an order already sent: a button to keep that one.
  */
-function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; lookCloser: ReactNode; onLock: (order: string) => void }) {
+function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; lookCloser: ReactNode; keep: ReactNode; onLock: (order: string) => void }) {
   const [order, setOrder] = useState<string[]>([])
   const full = order.length === props.options.length
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-dim">Tap them in order, first to last.</p>
+        {props.keep ?? <p className="text-dim">Tap them in order, first to last.</p>}
         {props.lookCloser}
       </div>
       <div className="flex flex-1 flex-col gap-3">
@@ -337,7 +380,7 @@ function LockedIn(props: { question: Question; choice: string; report: boolean; 
         </p>
       )}
       <p className="text-dim">
-        {props.answered} of {props.of} answered. Waiting for the rest…
+        {props.answered < props.of ? `${props.answered} of ${props.of} answered. Waiting for the rest…` : 'Everyone’s in. The answer is coming up.'}
       </p>
     </div>
   )

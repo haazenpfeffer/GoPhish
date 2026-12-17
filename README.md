@@ -128,7 +128,10 @@ how many.
    on the leaderboard and don’t wager. They play in full from the next game.
 5. Each round opens on its title card. **Space** shows the first question.
    Phones show the answer buttons (Phishing and Legit, five lettered answers,
-   or four items to tap in order for rank-it); a player’s first tap is final.
+   or four items to tap in order for rank-it). A tap locks the answer in, and
+   while the clock runs and someone is still to answer, **Change answer** on
+   the phone lets the player pick again: the last answer counts, scored for
+   speed from when it was given, and the big screen’s count doesn’t move.
    **Look closer** on the phone opens the question full-screen, with larger
    text on request, for anyone who can’t read the projector. When time is up
    (or everyone connected has answered, plus two seconds) the reveal shows

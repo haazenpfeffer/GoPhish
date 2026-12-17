@@ -11,8 +11,9 @@
  * join after the start, shows a dropped phone grayed out, then plays every
  * round with a fixed set of questions that covers all eight types (written
  * into the host screen's saved game just before a reload, so the game itself
- * needs no test switches): answers lock on the first tap (and stay locked
- * through a reload), "Look closer" shows the question on a phone, rank-it
+ * needs no test switches): an answer locks in (and stays locked through a
+ * reload) and can be changed while the clock runs, the last one counting
+ * and the host screen's count staying put, "Look closer" shows the question on a phone, rank-it
  * takes an Undo and gives partial credit, Esc pauses, S skips, the reveal
  * draws its callouts, the leaderboard ranks everyone, and no phone ever shows
  * an answer before the reveal. Then the Final Catch (everyone wagers first,
@@ -847,18 +848,34 @@ try {
   await shot(host, `host-5-question-${q1.question.id}`)
   await shot(ana.page, 'phone-6-question')
 
-  step('Ana taps “Report it anyway” and the right answer: locked in on the first tap')
+  step('Ana taps the wrong answer and is locked in; she changes it (Keep my answer backs out), and the host screen still counts one answer')
   const right = VERDICT_BUTTON[cardAnswer(q1) as string] ?? 'Phishing'
+  const wrong = right === 'Phishing' ? 'Legit' : 'Phishing'
+  const changeAnswer = ana.page.getByRole('button', { name: 'Change answer' })
+  await expect(ana.page.getByText('You can change it until time’s up.')).toBeVisible()
+  await ana.page.getByRole('button', { name: wrong, exact: true }).click()
+  await expect(ana.page.getByText('Locked in')).toBeVisible()
+  await expect(answeredText(1)).toBeVisible()
+  await changeAnswer.click()
+  await expect(ana.page.getByText('Locked in')).toHaveCount(0)
+  await ana.page.getByRole('button', { name: 'Keep my answer' }).click()
+  await expect(ana.page.getByText('Locked in')).toBeVisible()
+  await expect(ana.page.getByRole('status').getByText(wrong, { exact: true })).toBeVisible()
+  await changeAnswer.click()
+  await shot(ana.page, 'phone-7a-changing')
   await ana.page.getByRole('button', { name: /Report it anyway/ }).click()
   await expect(ana.page.getByRole('button', { name: /Report it anyway/ })).toHaveAttribute('aria-pressed', 'true')
   await ana.page.getByRole('button', { name: right, exact: true }).click()
   await expect(ana.page.getByText('Locked in')).toBeVisible()
+  await expect(ana.page.getByRole('status').getByText(right, { exact: true })).toBeVisible()
+  await expect(changeAnswer).toBeEnabled()
   await expect(answeredText(1)).toBeVisible()
   await shot(ana.page, 'phone-7-locked-in')
 
-  step('Ana’s phone reloads mid-question and is still locked in')
+  step('Ana’s phone reloads mid-question and is still locked in, on her new answer')
   await ana.page.reload()
   await expect(ana.page.getByText('Locked in')).toBeVisible()
+  await expect(ana.page.getByRole('status').getByText(right, { exact: true })).toBeVisible()
   await expect(ana.page.getByText('You’d report it')).toBeVisible()
 
   step('Esc pauses the timer on the host screen, every phone and the remote; the remote’s Resume and Pause work too; Esc starts it again')
@@ -866,6 +883,7 @@ try {
   await expect(host.getByRole('timer', { name: /^Paused/ })).toBeVisible()
   await expect(twin.page.getByText('Paused. Listen to the instructor.')).toBeVisible()
   await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeDisabled()
+  await expect(ana.page.getByRole('button', { name: 'Change answer' })).toBeDisabled()
   await shot(host, 'host-6-paused')
   await expect(remote.page.getByText('seconds left, paused')).toBeVisible()
   await expect(remote.page.getByText('1 of 4 answered')).toBeVisible()
@@ -881,8 +899,9 @@ try {
   await host.keyboard.press('Escape')
   await expect(host.getByRole('timer', { name: /seconds left$/ })).toBeVisible()
   await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeEnabled()
+  await expect(ana.page.getByRole('button', { name: 'Change answer' })).toBeEnabled()
 
-  step('The others answer; with everyone connected in, the reveal comes early, with its callouts')
+  step('The others answer (Ana’s change counted: she is right); with everyone connected in, the reveal comes early, with its callouts')
   await answer(twin, q1, false)
   await answer(bart, q1, true)
   await checkReveal(host, q1)

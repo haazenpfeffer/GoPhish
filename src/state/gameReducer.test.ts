@@ -163,18 +163,37 @@ describe('a question', () => {
     expect(onQuestion(1, { timer: 60 }).limit).toBe(60_000)
   })
 
-  it('takes each player’s first answer only, and only for this question', () => {
+  it('takes each player’s answer, only for this question', () => {
     let state = onQuestion()
     state = answer(state, 'p0', 'phishing', T0 + 5000, true)
     expect(state.answers.p0).toEqual({ choice: 'phishing', left: 25_000, report: true })
-    // A second tap changes nothing: answers lock on the first.
-    expect(answer(state, 'p0', 'legit', T0 + 6000)).toBe(state)
     // An answer meant for an earlier question, a button that doesn't exist, or someone not playing: ignored.
     expect(gameReducer(state, { type: 'ANSWER', playerId: 'p1', n: 0, choice: 'legit', report: false, now: T0 })).toBe(state)
     expect(answer(state, 'p1', 'maybe', T0)).toBe(state)
     expect(answer(state, 'stranger', 'legit', T0)).toBe(state)
     // Too late.
     expect(answer(state, 'p1', 'legit', T0 + 30_000)).toBe(state)
+  })
+
+  it('lets a player change their answer until time is up; the last one counts, and scores for speed from when it was given', () => {
+    let state = onQuestion()
+    // Q00's answer is phishing. p0 guesses legit straight away, then changes to phishing halfway through.
+    state = answer(state, 'p0', 'legit', T0 + 1000)
+    state = answer(state, 'p0', 'phishing', T0 + 15_000)
+    expect(state.answers.p0).toEqual({ choice: 'phishing', left: 15_000, report: false })
+    expect(Object.keys(state.answers)).toEqual(['p0'])
+    // The same answer sent again (a phone re-sending it) changes nothing, not even its time.
+    expect(answer(state, 'p0', 'phishing', T0 + 20_000)).toBe(state)
+    // Switching only "Report it anyway" keeps the time it was answered.
+    state = answer(state, 'p0', 'phishing', T0 + 20_000, true)
+    expect(state.answers.p0).toEqual({ choice: 'phishing', left: 15_000, report: true })
+    // No change once time is up, or while paused.
+    expect(answer(state, 'p0', 'legit', T0 + 30_000)).toBe(state)
+    const paused = gameReducer(state, { type: 'PAUSE', now: T0 + 25_000 })
+    expect(answer(paused, 'p0', 'legit', T0 + 26_000)).toBe(paused)
+    // Scored on the last answer: right, with half the time left.
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 30_000 })
+    expect(state.history.at(-1)?.results.p0).toEqual({ correct: true, points: 1000 + 250, streak: 1, deadWrong: false, wager: 0 })
   })
 
   it('pauses and resumes the timer, taking no answers while paused', () => {
