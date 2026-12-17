@@ -447,6 +447,20 @@ try {
   const after = await gridNames(host)
   if (after.join('|') !== before.join('|')) problems.push(`The lobby changed when Ana reloaded: ${after.join(', ')}`)
 
+  step('Each screen stores its own files for next time; a phone never stores the host screen’s')
+  if (!dev) {
+    // Every file the page's service worker has stored (public/sw.js), by its address.
+    const storedFiles = (page: Page) =>
+      page.evaluate(async () => {
+        const files: string[] = []
+        for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys()) files.push(new URL(request.url).pathname)
+        return files
+      })
+    await expect.poll(async () => (await storedFiles(ana.page)).some((file) => file.startsWith('/assets/PlayApp-'))).toBe(true)
+    if ((await storedFiles(ana.page)).some((file) => file.startsWith('/assets/HostApp-'))) problems.push('A phone stored the host screen’s files')
+    await expect.poll(async () => (await storedFiles(host)).some((file) => file.startsWith('/assets/HostApp-'))).toBe(true)
+  }
+
   step('Most of the room leaves; one phone drops out and shows grayed on the host screen')
   for (const phone of extras.slice(2)) {
     await phone.page.getByRole('button', { name: 'Leave' }).click()

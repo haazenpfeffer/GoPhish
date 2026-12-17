@@ -32,6 +32,13 @@
   to = "/index.html"
   status = 200
 
+# The service worker and the list of built files must always be checked for a
+# newer copy, or devices would keep running an old version.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
 [[headers]]
   for = "/asset-manifest.json"
   [headers.values]

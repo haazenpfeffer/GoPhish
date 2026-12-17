@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { Button } from './components/ui/Button.tsx'
 import { isPlayPath } from './utils/joinAddress.ts'
+import { registerOfflineSupport } from './utils/offline.ts'
 
 type Screen = 'host' | 'play'
 
@@ -10,6 +11,8 @@ const SCREEN: Screen = isPlayPath(window.location.pathname) ? 'play' : 'host'
 // The host screen is laid out like a slide that grows with the window (see "html.host" in index.css).
 if (SCREEN === 'host') document.documentElement.classList.add('host')
 document.title = SCREEN === 'play' ? 'Gone Phishin’ · Join' : 'Gone Phishin’'
+// After a first visit, this screen's files are stored so it opens without a connection (public/sw.js).
+registerOfflineSupport(SCREEN)
 
 /** Remembers (for this tab only) when a failed download last made the page reload, so it never reloads in a loop. */
 const RETRIED_AT_KEY = 'gone-phishin:reloaded-after-failed-download'

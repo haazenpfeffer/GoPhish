@@ -25,6 +25,7 @@ import { useClock } from '../../state/useClock.ts'
 import { useGame, useSettings } from '../../state/useGame.ts'
 import { useStayAwake } from '../../state/useStayAwake.ts'
 import { joinAddress } from '../../utils/joinAddress.ts'
+import { markPageInUse } from '../../utils/offline.ts'
 import { isBlockedName } from '../../utils/profanity.ts'
 import {
   moodFor,
@@ -398,6 +399,10 @@ export default function HostApp() {
   }, [])
 
   const online = room.roster.filter((p) => p.online).length
+  // A phone joining counts as using this screen, so it never reloads itself for a new version (src/utils/offline.ts).
+  useEffect(() => {
+    if (online > 0) markPageInUse()
+  }, [online])
   const dealt = dealGame(BANK, state.settings, () => 0).rounds.map((r) => r.length)
   const canStart = online >= MIN_PLAYERS && room.code !== null && dealt.length > 0
 

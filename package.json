@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
     "validate": "node scripts/validate.ts",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-check.ts"
+    "test:browser": "node scripts/browser-check.ts",
+    "icons": "node scripts/make-icons.ts"
   },
   "engines": {
     "node": ">=22.18"
