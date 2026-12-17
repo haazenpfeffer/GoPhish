@@ -1,7 +1,9 @@
-import { Maximize2, Minimize2, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react'
+import { Maximize2, MessagesSquare, Minimize2, RefreshCw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { randomId } from '../../net/peer.ts'
 import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
-import { type RoomHost, type RoomPace, useRoomHost } from '../../net/useRoomHost.ts'
+import { buildRemoteState, remoteStep } from '../../net/remote.ts'
+import { type PlayerMessage, type RoomHost, type RoomPace, useRoomHost } from '../../net/useRoomHost.ts'
 import { BANK } from '../../questions/bank.ts'
 import { AWARD_BOOK } from '../../state/awardBook.ts'
 import { ceremonySteps } from '../../state/awards.ts'
@@ -18,13 +20,15 @@ import {
   rankedPlayers,
   ROUND_LOOKS,
   roundPoints,
+  talkComesNext,
+  talkingPoints,
   timeLeft,
 } from '../../state/gameReducer.ts'
 import { Announcer, useAnnouncer } from '../../state/useAnnouncer.tsx'
 import { useClock } from '../../state/useClock.ts'
 import { useGame, useSettings } from '../../state/useGame.ts'
 import { useStayAwake } from '../../state/useStayAwake.ts'
-import { joinAddress } from '../../utils/joinAddress.ts'
+import { joinAddress, remoteAddress } from '../../utils/joinAddress.ts'
 import { markPageInUse } from '../../utils/offline.ts'
 import { isReminderDue } from '../../utils/support.ts'
 import { isBlockedName } from '../../utils/profanity.ts'
@@ -59,6 +63,7 @@ import { HostFooter } from './HostFooter.tsx'
 import { LeaderboardScreen } from './LeaderboardScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
 import { QuestionStage } from './QuestionStage.tsx'
+import { RemoteDialog } from './RemoteDialog.tsx'
 import { RoundIntro } from './RoundIntro.tsx'
 import { SupportDialog } from './SupportDialog.tsx'
 import { WagerScreen } from './WagerScreen.tsx'
@@ -90,6 +95,10 @@ function typingOrPressing(target: EventTarget | null): boolean {
  *
  *   Space or Enter  next          F  fullscreen
  *   Esc             pause timer   S  skip question
+ *   D               discussion points on or off
+ *
+ * Or from their own phone, paired as the host remote (the phone button at the
+ * top right; src/net/remote.ts).
  */
 export default function HostApp() {
   const { state, dispatch, latest, stop: stopGame } = useGame()
@@ -110,6 +119,12 @@ export default function HostApp() {
   const lastActivity = useRef(Date.now())
   const roomView = useRef<RoomHost | null>(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
+  /**
+   * The Host remote window's one-time key, while the window is open (null
+   * while it is closed). A fresh one each time it opens; a phone can pair only
+   * with the key on screen right now.
+   */
+  const [pairKey, setPairKey] = useState<string | null>(null)
 
   /** A short message across the top of the screen (someone left), cleared after a few seconds. */
   const [notice, setNotice] = useState<string | null>(null)
@@ -189,7 +204,63 @@ export default function HostApp() {
     dispatch(action)
   }
 
-  const handlePhoneMessage = (token: string, message: GuestMessage) => {
+  /** Discussion points on or off: from the lobby, the D key, the corner button or the host remote. */
+  const setDiscussion = (on: boolean) => {
+    if (latest().settings.discuss === on) return
+    act({ type: 'DISCUSSION', on })
+    say(on ? 'Discussion points on.' : 'Discussion points off.')
+  }
+
+  /**
+   * A request from the host remote. Each is checked against the game as it is
+   * now, like the instructor's own keys; "next" and "skip" only count on the
+   * step they were tapped on, so a double tap never skips ahead.
+   */
+  const handleControl = (message: Extract<GuestMessage, { t: 'control' }>) => {
+    lastActivity.current = Date.now()
+    const game = latest()
+    const here = remoteStep(game)
+    const ceremonyOver = game.phase === 'awards' && game.shown > ceremonySteps(game.awards).length
+    switch (message.action) {
+      case 'next':
+        if (message.at === here) keys.current.next()
+        break
+      case 'skip':
+        if (message.at === here) keys.current.skip()
+        break
+      case 'pause':
+        if (game.phase === 'question' && game.pausedLeft === null) keys.current.togglePause()
+        break
+      case 'resume':
+        if (game.phase === 'question' && game.pausedLeft !== null) keys.current.togglePause()
+        break
+      case 'discuss-on':
+      case 'discuss-off':
+        setDiscussion(message.action === 'discuss-on')
+        break
+      case 'sound-on':
+      case 'sound-off':
+        if (keys.current.muted !== (message.action === 'sound-off')) keys.current.toggleSound()
+        break
+      case 'end':
+        if (game.phase !== 'lobby') {
+          setConfirmEnd(false)
+          act({ type: 'LOBBY' })
+        }
+        break
+      case 'play-again':
+        if (ceremonyOver) playAgain()
+        break
+      case 'new-game':
+        if (ceremonyOver) newGame()
+        break
+      case 'remove':
+        if (message.id) removePlayer(message.id, true)
+        break
+    }
+  }
+
+  const handlePhoneMessage = (token: string, message: PlayerMessage) => {
     lastActivity.current = Date.now()
     const entry = roomView.current?.roster.find((p) => p.token === token)
     // Someone who taps Leave comes off the list, at any point. (A phone that only loses
@@ -212,8 +283,8 @@ export default function HostApp() {
     pace: (): RoomPace => {
       const idle = Date.now() - lastActivity.current
       if (idle > IDLE_MS) return 'paused'
-      // Look often while people are arriving or someone has dropped out; otherwise now and then.
-      const waiting = latest().phase === 'lobby' || (roomView.current?.roster.some((p) => !p.online) ?? false)
+      // Look often while people are arriving, someone has dropped out or the host remote is pairing; otherwise now and then.
+      const waiting = latest().phase === 'lobby' || pairKey !== null || (roomView.current?.roster.some((p) => !p.online) ?? false)
       return waiting && idle < 5 * 60_000 ? 'fast' : 'slow'
     },
     reach: settings.reach,
@@ -228,6 +299,14 @@ export default function HostApp() {
       return headcount < MAX_PLAYERS ? null : 'full'
     },
     onMessage: handlePhoneMessage,
+    pairKey,
+    onPaired: () => {
+      // The QR code leaves the screen as soon as it has done its job.
+      setPairKey(null)
+      say('Host remote connected.')
+      setNotice('Host remote connected')
+    },
+    onControl: handleControl,
   })
   roomView.current = room
 
@@ -337,6 +416,10 @@ export default function HostApp() {
       playScore(moodFor(right, answered), 0.6)
       say(`Time’s up. The answer: ${cardAnswerLabel(card)}.`)
     }
+    if (state.phase === 'reveal' && state.talk && !before.talk) {
+      playWhoosh()
+      say(`Discussion points. ${(talkingPoints(state) ?? []).join(' ')}`)
+    }
     // Skipped: a quick sweep away.
     if (before.phase === 'question' && state.history.length > before.history.length && state.history.at(-1)?.skipped) playUndo()
     if (state.phase === 'question' && before.phase === 'question' && before.asked === state.asked) {
@@ -422,6 +505,25 @@ export default function HostApp() {
   const dealt = dealGame(BANK, state.settings, () => 0).rounds.map((r) => r.length)
   const canStart = online >= MIN_PLAYERS && room.code !== null && dealt.length > 0
 
+  // ---- the host remote's view --------------------------------------------------------
+
+  const { sendRemote } = room
+  const remoteOnline = room.remote.online
+  const muted = settings.muted
+  const questionCount = dealt.reduce((sum, n) => sum + n, 0)
+  const lobbyNote =
+    dealt.length === 0
+      ? 'No questions match these settings. Switch on more categories on the host screen.'
+      : online < MIN_PLAYERS
+        ? 'Start unlocks when the first phone joins.'
+        : `${questionCount} questions in ${dealt.length} ${dealt.length === 1 ? 'round' : 'rounds'}.`
+  useEffect(() => {
+    if (!roomCode || !remoteOnline) return
+    const view = buildRemoteState({ game: state, room: roomCode, roster: room.roster, now: Date.now(), muted, canStart, note: lobbyNote })
+    sendRemote({ v: PROTOCOL_VERSION, t: 'remote', state: view })
+    // `rosterKey` stands in for the roster list, which is rebuilt on every render.
+  }, [state, roomCode, rosterKey, remoteOnline, muted, canStart, lobbyNote, sendRemote])
+
   const next = () => {
     if (state.phase === 'lobby') {
       if (canStart) startGame()
@@ -442,9 +544,11 @@ export default function HostApp() {
     if (state.phase === 'question') act({ type: 'SKIP', now: Date.now() })
   }
 
-  // Read through a ref, so the key listener below is added once and still sees the newest screen.
-  const keys = useRef({ next, togglePause, skip, toggleSound })
-  keys.current = { next, togglePause, skip, toggleSound }
+  const toggleDiscussion = () => setDiscussion(!state.settings.discuss)
+
+  // Read through a ref, so the key listener below (and the host remote) is set up once and still sees the newest screen.
+  const keys = useRef({ next, togglePause, skip, toggleSound, toggleDiscussion, muted })
+  keys.current = { next, togglePause, skip, toggleSound, toggleDiscussion, muted }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
@@ -475,6 +579,11 @@ export default function HostApp() {
       if ((e.key === 'm' || e.key === 'M') && !(typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON')) {
         e.preventDefault()
         keys.current.toggleSound()
+        return
+      }
+      if ((e.key === 'd' || e.key === 'D') && !(typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON')) {
+        e.preventDefault()
+        keys.current.toggleDiscussion()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -531,6 +640,9 @@ export default function HostApp() {
         revealed={state.phase === 'reveal'}
         lastInRound={state.index + 1 >= count}
         finalCatch={isFinalCatch(state)}
+        talk={state.phase === 'reveal' && state.talk}
+        talkNext={talkComesNext(state)}
+        discuss={talkingPoints(state) ?? []}
         onPause={togglePause}
         onResume={togglePause}
         onSkip={skip}
@@ -569,6 +681,7 @@ export default function HostApp() {
         : `${state.phase}:${state.gameId}`
 
   const closeEnd = () => setConfirmEnd(false)
+  const remoteUrl = pairKey && room.code ? remoteAddress(window.location, room.code, pairKey) : null
 
   return (
     <div className="ocean relative flex h-dvh flex-col overflow-hidden text-ink">
@@ -593,6 +706,29 @@ export default function HostApp() {
           className="rounded-[0.5rem] border border-line bg-panel p-[0.4rem] text-dim hover:text-ink"
         >
           {settings.muted ? <VolumeX className="h-[1rem] w-[1rem]" aria-hidden="true" /> : <Volume2 className="h-[1rem] w-[1rem]" aria-hidden="true" />}
+        </button>
+        {state.phase !== 'lobby' && (
+          // Discussion points on or off mid-game (in the lobby, it's one of the settings).
+          <button
+            type="button"
+            onClick={toggleDiscussion}
+            aria-pressed={state.settings.discuss}
+            aria-label="Discussion points (D)"
+            title={state.settings.discuss ? 'Discussion points are on (D)' : 'Discussion points are off (D)'}
+            className={`rounded-[0.5rem] border p-[0.4rem] ${state.settings.discuss ? 'border-strong bg-panel text-strong' : 'border-line bg-panel text-dim hover:text-ink'}`}
+          >
+            <MessagesSquare className="h-[1rem] w-[1rem]" aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setPairKey(randomId(24))}
+          aria-label={room.remote.online ? 'Host remote (connected)' : 'Host remote'}
+          title={room.remote.online ? 'Host remote: connected' : 'Host remote: run the game from your phone'}
+          className="relative rounded-[0.5rem] border border-line bg-panel p-[0.4rem] text-dim hover:text-ink"
+        >
+          <Smartphone className="h-[1rem] w-[1rem]" aria-hidden="true" />
+          {room.remote.online && <span aria-hidden="true" className="absolute top-[0.2rem] right-[0.2rem] h-[0.4rem] w-[0.4rem] rounded-full bg-legit" />}
         </button>
         {state.phase !== 'lobby' && (
           <Button size="sm" onClick={() => setConfirmEnd(true)} className="text-[0.7rem]!">
@@ -652,6 +788,20 @@ export default function HostApp() {
       )}
 
       {support && state.phase === 'awards' && <SupportDialog onClose={() => setSupport(false)} />}
+
+      {pairKey !== null && (
+        <RemoteDialog
+          url={remoteUrl}
+          isLoopback={join.isLoopback}
+          paired={room.remote.paired}
+          connected={room.remote.online}
+          onUnpair={() => {
+            room.unpairRemote()
+            say('Host remote disconnected.')
+          }}
+          onClose={() => setPairKey(null)}
+        />
+      )}
 
       {room.elsewhere && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-[1rem] bg-matte p-[2rem] text-center">

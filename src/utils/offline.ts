@@ -25,11 +25,11 @@ export function markPageInUse(): void {
 }
 
 /**
- * Switch the service worker on for `screen` ("host" or "play"). Only in the
+ * Switch the service worker on for `screen` ("host", "play" or "remote"). Only in the
  * built site: while developing, stored copies of files would get in the way
  * of seeing changes.
  */
-export function registerOfflineSupport(screen: 'host' | 'play'): void {
+export function registerOfflineSupport(screen: 'host' | 'play' | 'remote'): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const markUsed = () => {
     used = true

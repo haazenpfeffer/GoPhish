@@ -24,6 +24,10 @@
       { "anchor": "link:1", "text": "The button goes to an unencrypted http link on an unrelated domain." }
     ],
     "why": "Real quota warnings come from your own admin, not a countdown.",
+    "discuss": [
+      "What would a real “mailbox full” warning look like here, and who would send it?",
+      "Countdowns like “act within 24 hours” work on all of us. What do they make you want to do?"
+    ],
     "source": null
   },
   {
@@ -55,6 +59,10 @@
       { "anchor": "body:3", "text": "It asks for nothing: no link, no sign-in, no attachment." }
     ],
     "why": "It matches something you did, comes from the internal system, and asks for nothing.",
+    "discuss": [
+      "Which clues told you this one was safe? Which would you look for next time?",
+      "How do you check an IT email that you weren’t expecting?"
+    ],
     "source": null
   },
   {
@@ -83,6 +91,10 @@
       { "anchor": "link:1", "text": "The button leads to the same lookalike site." }
     ],
     "why": "HR-themed lures were in 46% of the most-clicked simulated phishes in late 2025; when in doubt, open DocuSign directly and look for the envelope there.",
+    "discuss": [
+      "How do you open DocuSign, or any shared document, without using the email’s link?",
+      "Why do you think HR topics like handbooks and benefits get so many clicks?"
+    ],
     "source": "https://www.knowbe4.com/press/knowbe4-releases-q4-2025-phishing-trends-report-highlighting-the-power-of-personalized-attacks"
   },
   {
@@ -107,6 +119,10 @@
       { "anchor": "qr", "text": "A QR code where a link to the benefits portal would be normal. It moves you to your phone, off the company’s filters." }
     ],
     "why": "QR phishing peaked at 18.7 million attacks in March 2026 alone. Go to the benefits portal the way you normally do.",
+    "discuss": [
+      "Why is a QR code in an email harder to check than a link?",
+      "Where do you normally go to make benefits changes here?"
+    ],
     "source": "https://microsoft.com/en-us/security/blog/2026/04/30/email-threat-landscape-q1-2026-trends-and-insights"
   },
   {
@@ -132,6 +148,10 @@
       { "anchor": "body:1", "text": "A reasonable ask from a known customer: no credentials, payment, urgency or link." }
     ],
     "why": "The External banner is information, not a verdict. A reasonable ask with no credentials, payment, urgency, or link is just email. Marking everything phishing has a cost too.",
+    "discuss": [
+      "When you see the outside-sender banner, what do you do differently?",
+      "What does it cost the company when real email gets reported as phishing?"
+    ],
     "source": null
   },
   {
@@ -171,6 +191,10 @@
       { "anchor": "link:1", "text": "The cancel button goes to a .ru address, over plain http." }
     ],
     "why": "The generic greeting is a tell too, but the domain is proof.",
+    "discuss": [
+      "When an order you don’t recognize shows up, where do you go to check it?",
+      "Personal shopping scams reach work inboxes too. Has one reached yours?"
+    ],
     "source": null
   },
   {
@@ -208,6 +232,10 @@
       { "anchor": "subject", "text": "A same-day deadline adds pressure, but real IT work has deadlines too." }
     ],
     "why": "Hover or long-press before you tap: the text is a costume, the href is the address.",
+    "discuss": [
+      "Who checks where a link goes before clicking? How do you do it on a phone?",
+      "If even our own help desk’s address can show up on a phish, what else do you check?"
+    ],
     "source": null
   },
   {
@@ -242,6 +270,10 @@
       { "anchor": "from", "text": "Priya’s real address. Her account is the one that’s been taken over." }
     ],
     "why": "An HTML attachment opens a login page on your own machine where no filter sees it; the coworker’s account is compromised.",
+    "discuss": [
+      "If a coworker’s real account sent you something odd, how would you check with them?",
+      "What would you do if you had already opened the attachment?"
+    ],
     "source": null
   },
   {
@@ -261,6 +293,10 @@
     "answer": "b",
     "deadWrong": "e",
     "why": "The attacker may already have a session token that outlives your password change. Tell IT right away so they can end every session, and change your password from a trusted device. Nobody gets in trouble for reporting.",
+    "discuss": [
+      "What could make it hard to tell IT you might have been caught? How can we make that easier?",
+      "Why might changing your password on your own not be enough?"
+    ],
     "source": null
   },
   {
@@ -280,6 +316,10 @@
     "answer": "b",
     "deadWrong": "e",
     "why": "Reporting lets IT pull it from everyone’s inbox. Forwarding spreads it, replying tells the sender your address works, and clicking is what they want.",
+    "discuss": [
+      "Where is the Report Phishing button in your mail app? Could you find it in five seconds?",
+      "What happens after you report a phish here? Does anyone know?"
+    ],
     "source": null
   }
 ]

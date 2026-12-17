@@ -98,6 +98,8 @@ export interface SavedRoom {
   roster: { token: string; id: string; name: string; fish: string }[]
   /** Phone tokens in seating order, fixed when the game starts (empty in the lobby). */
   seats: string[]
+  /** The private token of the paired host remote (src/net/remote.ts), if one is paired. */
+  remote?: string
 }
 
 export function loadRoom(): SavedRoom | null {
@@ -112,7 +114,8 @@ export function loadRoom(): SavedRoom | null {
     Array.isArray(r.seats) &&
     r.seats.every((t) => typeof t === 'string')
   if (!ok) return null
-  return { code: r.code!, hostKey: r.hostKey!, roster: r.roster!, seats: r.seats! }
+  const room: SavedRoom = { code: r.code!, hostKey: r.hostKey!, roster: r.roster!, seats: r.seats! }
+  return typeof r.remote === 'string' && r.remote.length >= 8 ? { ...room, remote: r.remote } : room
 }
 
 export function saveRoom(room: SavedRoom | null): void {
@@ -143,4 +146,28 @@ export function loadPhoneIdentity(): Partial<PhoneIdentity> {
 
 export function savePhoneIdentity(identity: Partial<PhoneIdentity>): void {
   writeStored(PHONE_KEY, identity)
+}
+
+// ---- The host remote -------------------------------------------------------------
+
+const REMOTE_KEY = 'gone-phishin:remote:v1'
+
+/** What the instructor's phone remembers about being the host remote: its own token, and the room it runs. */
+export interface RemoteIdentity {
+  token: string
+  room: string
+}
+
+export function loadRemoteIdentity(): Partial<RemoteIdentity> {
+  const saved = readStored(REMOTE_KEY)
+  if (typeof saved !== 'object' || saved === null) return {}
+  const p = saved as Record<string, unknown>
+  return {
+    token: typeof p.token === 'string' ? p.token : undefined,
+    room: typeof p.room === 'string' ? p.room : undefined,
+  }
+}
+
+export function saveRemoteIdentity(identity: Partial<RemoteIdentity>): void {
+  writeStored(REMOTE_KEY, identity)
 }

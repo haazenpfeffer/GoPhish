@@ -16,8 +16,10 @@ the phish before it hooks you.
 > [Reviewing generated questions](#reviewing-generated-questions)). A game
 > deals across the eight question types, each with its reveal and callouts,
 > with multi-part stories, picture answers and “pick the impostor” questions
-> among them, a leaderboard after each round, the **Final Catch** wager and an
-> **awards ceremony**. It has its own sounds (made in the browser, no sound
+> among them, **discussion points** after each answer, a leaderboard after
+> each round, the **Final Catch** wager and an **awards ceremony**, all of it
+> run from the laptop or from the instructor’s own phone (the **host
+> remote**). It has its own sounds (made in the browser, no sound
 > files), screen transitions and life in the water, works offline once
 > visited, and scores 100 for accessibility in Lighthouse (the host screen
 > on a computer, the phone pages on a phone).
@@ -112,9 +114,12 @@ settings. The switch only appears while some are waiting.
 2. People scan the QR code with their phone camera (or open the address shown
    and type the four-letter room code). They pick a name and a fish.
 3. Choose the settings on the right: rounds, questions per round, answer time,
-   which categories, and Roast mode (the teasing awards at the end). While
-   there are generated questions nobody has reviewed yet, a switch at the top
-   can include them (they’re left out otherwise).
+   which categories, and Roast mode (the teasing awards at the end). At the
+   top, **Discussion points** (on to start with) adds a moment to talk after
+   each answer, and while there are generated questions nobody has reviewed
+   yet, another switch can include them (they’re left out otherwise). To run
+   the game from your own phone instead of the laptop, see
+   [The host remote](#the-host-remote).
 4. Press **Start the game** (or **Space**). Latecomers can still join (the
    join address and code stay along the bottom of the screen) and **play
    along**: they answer every question and see the answers on their phone,
@@ -127,7 +132,12 @@ settings. The switch only appears while some are waiting.
    text on request, for anyone who can’t read the projector. When time is up
    (or everyone connected has answered, plus two seconds) the reveal shows
    how the room answered, numbered callouts on the question, and the lesson.
-   Talk it through, then **Space** for the next question. A story’s parts
+   With discussion points on, the next **Space** shows **Talk it over**: two
+   open questions for the room (on the big screen and every phone), beside
+   the question and its lesson. Talk it through, then **Space** for the next
+   question. For a quicker game, switch discussion points off at any point
+   (**D**, the speech-bubble button at the top right, or the host remote);
+   the game then goes straight from the answer to the next question. A story’s parts
    come one after another, labeled “Part 1 of 3” and so on. After each round
    comes the leaderboard; everyone sees their own place on their phone.
 6. **The Final Catch** is the last question of the game, always a hard one.
@@ -177,8 +187,35 @@ leaderboard). Phish-or-legit, rank-it and impostor questions have none.
 | Space or Enter | Next: start, show the question, reveal now, next question, next round, next award |
 | Esc | Pause the timer (and again to carry on) |
 | S | Skip the question: it counts for nobody, and nobody’s streak breaks |
+| D | Discussion points on and off (also the speech-bubble button, top right) |
 | F | Fullscreen on and off |
 | M | Sound on and off (also the speaker button, top right) |
+
+### The host remote
+
+Your own phone can run the game, so you can walk the room instead of standing
+at the laptop. Click the **phone button** at the top right of the host screen
+and scan its QR code with your phone’s camera. Your phone becomes the remote:
+
+- the big **Next** button, which always says what it does (Start the game,
+  Show the answer now, Talk it over, Next question, Next round, First award…)
+- **Pause**/**Resume**, and **Skip** (tap twice, so a stray tap can’t skip)
+- the question and the time left; at the reveal, **the answer** and the
+  lesson; then the discussion points, large, to read out
+- **Discussion points** on and off, the host screen’s **sound**, and **End
+  game** (with a confirmation)
+- in the lobby, the players, with a way to remove someone (tap twice); after
+  each round, the scores; after the awards, **Play again** and **New game**
+
+The QR code works only while that window is open, and the window closes by
+itself as soon as your phone connects, so it’s on the big screen for a few
+seconds at most. Even so, scan it before you turn the projector on if you
+can, and only you should scan it. One phone at a time is the remote: scanning a fresh
+code with another phone moves the remote there, and the first phone is told.
+**Disconnect the remote** in the same window (or **Disconnect** on the phone)
+signs it out. The remote reconnects by itself if the host screen reloads or
+the Wi-Fi drops for a moment. The remote is never a player, and the laptop
+keeps working as usual alongside it.
 
 ### Sound
 
@@ -266,7 +303,7 @@ npm run test:browser
 - `npm test` runs the unit tests (game rules, scoring, the Final Catch
   wager, stats and every award rule, dealing, messages, the question
   checker, the email mock-up, names, the join mailbox, the sounds and the
-  offline store).
+  offline store, discussion points and the host remote’s messages).
 - `npm run build` type-checks, checks the question bank and the awards
   (`npm run validate`), builds the site into `dist/`, and checks that nothing
   from the question bank ended up in the phone page’s files.
@@ -280,9 +317,13 @@ npm run test:browser
   every round and every question type (answers, a reload while locked in,
   pause, skip, Look closer, rank-it with Undo, dead wrong answers, a picture
   question, reveals, leaderboards), a two-part story whose last part is the
-  Final Catch, the wagers (won, lost and the 500 minimum), the
+  Final Catch, the wagers (won, lost and the 500 minimum), the discussion
+  points after every reveal (and D switching them off), the
   whole awards ceremony with each phone’s award, the host’s Ko-fi reminder,
-  Play again, and New game. It
+  Play again, and New game. Along the way the host remote pairs by its QR
+  code (a spent code is refused, a fresh one moves it to another phone),
+  comes back after a host reload, and runs the game: sound, pause, next,
+  discussion points, skip, start, end and removing a player. It
   checks no phone ever shows an answer early and nothing runs off the screen.
   Screenshots go in `test-results/browser-check/`.
 
@@ -296,7 +337,8 @@ app icons from it.
 
 The host screen’s browser is the game server: it holds the scores and the
 answer key, and sends each phone only what that phone may see. Phones send
-only their join, answers, rankings and wagers. A small Netlify function is the
+only their join, answers, rankings and wagers; the host remote sends only its
+button presses, and gets the answer only once the room can see it too. A small Netlify function is the
 “mailbox” phones use to find the host screen; after that they talk directly,
 or through Cloudflare’s relay when the network keeps devices apart. Details in
 [docs/PLAN.md](docs/PLAN.md) and [DEPLOY.md](DEPLOY.md).
@@ -304,7 +346,8 @@ or through Cloudflare’s relay when the network keeps devices apart. Details in
 | Folder | What’s in it |
 | :--- | :--- |
 | `src/components/host/` | The host screen (lobby, round title card, question and reveal, leaderboard, Final Catch wagers, awards) |
-| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result, wager, your award) |
+| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result, discussion points, wager, your award) |
+| `src/components/remote/` | The host remote (`/remote`), the instructor’s phone |
 | `src/components/mockups/` | What a question shows (email, raw headers, pop-up, story card, option tiles, picture answers) and the reveal’s numbered callouts |
 | `src/components/ui/` | Shared pieces: buttons, the fish, the logo, the life in the water and screen transitions (`OceanLife.tsx`) |
 | `src/state/` | The game rules (`gameReducer.ts`, `rules.ts`), dealing questions (`deck.ts`), every scoring number (`scoring.ts`), each player’s stats (`stats.ts`), who wins which award (`awards.ts`) and saving |

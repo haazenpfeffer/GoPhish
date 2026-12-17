@@ -18,18 +18,23 @@ import { OPTION_COUNT, OPTION_LETTERS, type QuestionContent, type QuestionType }
 import { type CardOption, cardAnswer, cardContent, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
 import { awardShown, ceremonySteps } from '../state/awards.ts'
 import type { GameState } from '../state/gameReducer.ts'
-import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, rankedPlayers, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
+import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, rankedPlayers, roundPoints, standings, talkingPoints, timeLeft } from '../state/gameReducer.ts'
 import type { Phase, Tier } from '../state/rules.ts'
 import { maxWager } from '../state/scoring.ts'
 import { playerStats } from '../state/stats.ts'
 import { isFishId } from '../utils/avatars.ts'
 import { cleanText, MAX_NAME_LENGTH } from '../utils/names.ts'
+import { type ControlAction, isControlAction, type RemoteState } from './remote.ts'
 
 export const PROTOCOL_VERSION = 1
 
 // ---- phone -> host screen ---------------------------------------------------------
 
-/** The phone messages, as the spec names them: join, answer, rankOrder, wager (and bye, for Leave). */
+/**
+ * The phone messages, as the spec names them: join, answer, rankOrder, wager
+ * (and bye, for Leave). The host remote (remote.ts) says hello with "remote"
+ * instead of "join", then sends "control" requests (and "bye" to sign out).
+ */
 export type GuestMessage =
   /** First message on every connection: who this phone is. */
   | { v: typeof PROTOCOL_VERSION; t: 'join'; token: string; name: string; fish: string }
@@ -39,27 +44,44 @@ export type GuestMessage =
   | { v: typeof PROTOCOL_VERSION; t: 'rankOrder'; n: number; order: string[] }
   /** This phone's Final Catch wager, in points (the host screen keeps the first, and never more than allowed). */
   | { v: typeof PROTOCOL_VERSION; t: 'wager'; amount: number }
-  /** This phone is leaving the room on purpose. */
+  /** This phone is leaving the room on purpose (or, from the host remote: stop being the remote). */
   | { v: typeof PROTOCOL_VERSION; t: 'bye' }
+  /**
+   * First message from the host remote: its own token, and the one-time key
+   * from the QR code (empty when it is only reconnecting).
+   */
+  | { v: typeof PROTOCOL_VERSION; t: 'remote'; token: string; key: string }
+  /** A request from the host remote. `at`: the step it was tapped on (for next and skip); `id`: who (for remove). */
+  | { v: typeof PROTOCOL_VERSION; t: 'control'; action: ControlAction; at?: string; id?: string }
 
 // ---- host screen -> phone ---------------------------------------------------------
 
-/** Why a phone was turned away. `cleared`: the game is over and the instructor started a new one with an empty room. */
-export type RefusalReason = 'full' | 'started' | 'removed' | 'name-taken' | 'name-blocked' | 'cleared'
+/**
+ * Why a phone was turned away. `cleared`: the game is over and the instructor
+ * started a new one with an empty room. For the host remote: `remote-expired`
+ * (its QR code's key is no longer accepted) and `replaced` (another phone
+ * paired since).
+ */
+export type RefusalReason = 'full' | 'started' | 'removed' | 'name-taken' | 'name-blocked' | 'cleared' | 'remote-expired' | 'replaced'
 
 export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; t: 'state'; state: PhoneState }
   /** `suggest`: a free name to offer instead, when the name was taken. */
   | { v: typeof PROTOCOL_VERSION; t: 'refused'; reason: RefusalReason; suggest?: string }
+  /** To the host remote only: what it shows (remote.ts). */
+  | { v: typeof PROTOCOL_VERSION; t: 'remote'; state: RemoteState }
 
 /**
- * A snapshot sent again `elapsed` ms after it was made (to a phone that
- * reconnected): its answer time is counted down by that much, so the phone
- * doesn't show more time than the host screen has left.
+ * A snapshot sent again `elapsed` ms after it was made (to a phone, or the
+ * host remote, that reconnected): its answer time is counted down by that
+ * much, so it doesn't show more time than the host screen has left.
  */
 export function agedMessage(message: HostMessage, elapsed: number): HostMessage {
-  if (message.t !== 'state' || message.state.msLeft === null || message.state.paused) return message
-  return { ...message, state: { ...message.state, msLeft: Math.max(0, message.state.msLeft - Math.max(0, elapsed)) } }
+  if (message.t === 'refused' || message.state.msLeft === null || message.state.paused) return message
+  const msLeft = Math.max(0, message.state.msLeft - Math.max(0, elapsed))
+  // A phone's snapshot or the host remote's: both carry the time left the same way.
+  if (message.t === 'state') return { ...message, state: { ...message.state, msLeft } }
+  return { ...message, state: { ...message.state, msLeft } }
 }
 
 /** One player as every phone sees them. */
@@ -101,6 +123,8 @@ export interface PhoneState {
   mine: { choice: string; report: boolean } | null
   /** Once time is up: the right answer, the why, and how this phone did. */
   reveal: PhoneReveal | null
+  /** After a reveal, while the host screen shows them: the discussion points, to read up close. */
+  discuss: string[] | null
   /** On the leaderboard: this phone's place. */
   standing: PhoneStanding | null
   /** Before and during the Final Catch: this phone's wager. */
@@ -248,6 +272,23 @@ export function parseGuestMessage(raw: unknown): GuestMessage | null {
     }
     case 'bye':
       return { v: PROTOCOL_VERSION, t: 'bye' }
+    case 'remote': {
+      if (typeof m.token !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(m.token)) return null
+      if (typeof m.key !== 'string' || !/^[A-Za-z0-9_-]{0,64}$/.test(m.key)) return null
+      return { v: PROTOCOL_VERSION, t: 'remote', token: m.token, key: m.key }
+    }
+    case 'control': {
+      if (!isControlAction(m.action)) return null
+      if (m.at !== undefined && (typeof m.at !== 'string' || m.at.length > 120)) return null
+      if (m.id !== undefined && (typeof m.id !== 'string' || !/^[A-Za-z0-9_-]{1,32}$/.test(m.id))) return null
+      return {
+        v: PROTOCOL_VERSION,
+        t: 'control',
+        action: m.action,
+        ...(typeof m.at === 'string' ? { at: m.at } : {}),
+        ...(typeof m.id === 'string' ? { id: m.id } : {}),
+      }
+    }
     default:
       return null
   }
@@ -313,6 +354,7 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
             }
           })()
         : null,
+    discuss: talkingPoints(game),
     standing: game.phase === 'leaderboard' ? standingOf(game, you) : null,
     wager:
       catching && me && !me.late

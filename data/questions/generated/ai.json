@@ -18,6 +18,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "An add-on with that permission sees everything your browser shows, sign-ins included. IT can check whether it’s safe, or point you to one that’s approved.",
+    "discuss": [
+      "Which browser add-ons do you use at work? Do you know what they can see?",
+      "How do you ask IT whether a tool is approved here?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -40,6 +44,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "A few seconds of audio is enough to clone a voice, and gift cards are a favorite payout because they can’t be traced or reversed. Check through a channel you already know.",
+    "discuss": [
+      "If your manager really did need something urgently, how would you check with her quickly?",
+      "Why are gift cards the payment scammers ask for most?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -87,6 +95,10 @@
       }
     ],
     "why": "Lures wear whatever tool is new and exciting. Open meeting recaps from inside Teams, where they actually live.",
+    "discuss": [
+      "Where do your real meeting recaps and transcripts show up?",
+      "Which new tools have you seen used as bait lately?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -126,6 +138,10 @@
       }
     ],
     "why": "It asks for nothing risky and sends you only to places you already use. Real IT announcements look like this.",
+    "discuss": [
+      "What made this announcement safe to trust?",
+      "How do you find out which AI tools are approved here?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -148,6 +164,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Scammers plant fake support numbers where search tools and AI answers pick them up. Get the number from HR or from the portal you already sign in to.",
+    "discuss": [
+      "Have you ever called a support number from a search result? How did you check it?",
+      "Where would you find the right number for payroll, the bank or a vendor here?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -170,6 +190,10 @@
     "answer": "a",
     "deadWrong": "b",
     "why": "What you paste into a public tool may be stored or used to train it. Public information is fine; for anything else, use the AI tools IT has approved.",
+    "discuss": [
+      "What kinds of work have you been tempted to paste into a chatbot?",
+      "Which AI tools can we use with company information, and where is that written down?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -192,6 +216,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Hidden text in an email can give an AI assistant instructions, and the summary repeats them in a voice you trust. Treat its warning like the email itself: report it.",
+    "discuss": [
+      "Did you know an email can hide instructions for an AI assistant? Does that change how you trust summaries?",
+      "When an AI summary tells you to act, how do you check it against the original?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -218,6 +246,10 @@
       "a"
     ],
     "why": "A voice can be cloned and personal details found online, so checks on the same call are weak. A channel you choose yourself is strong, and in person is strongest.",
+    "discuss": [
+      "Which of these checks would you really have time for when the CFO is in a hurry?",
+      "What would make it feel normal to call an executive back to check?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -278,6 +310,10 @@
       }
     ],
     "why": "AI makes a lookalike reply sound exactly like the real person, so good writing proves nothing. Compare the address with earlier messages in the thread.",
+    "discuss": [
+      "How often do you compare an address with earlier messages in the same thread?",
+      "If AI can copy someone’s writing style, what can’t it copy?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -300,6 +336,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Faces and voices can both be faked live, and a group call adds pressure. A callback on a number you look up yourself is a check the faker can’t control.",
+    "discuss": [
+      "Would you hang up on the CFO and the CEO? What would make that easier to do?",
+      "What should a team agree on now, before a call like this ever happens?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [
@@ -350,6 +390,10 @@
     "answer": "a",
     "deadWrong": "e",
     "why": "Fakes keep getting better, so spotting one by eye or ear is a losing game. A channel you choose yourself works however good the fake is.",
+    "discuss": [
+      "Do you have a code word or a known number with family for emergencies? Would something like it help at work?",
+      "Have you seen a deepfake video or heard a cloned voice? How convincing was it?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -372,6 +416,10 @@
     "answer": "d",
     "deadWrong": "a",
     "why": "An email can steer an AI assistant just as it can steer a person. Treat its drafts as suggestions: sending company data to a new address gets the same checks as if you typed it.",
+    "discuss": [
+      "Which tasks do you let an AI assistant do for you, and which do you always check?",
+      "Who is responsible when an AI assistant sends something it shouldn’t?"
+    ],
     "source": null,
     "reviewed": false
   }

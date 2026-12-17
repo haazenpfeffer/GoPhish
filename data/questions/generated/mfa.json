@@ -18,6 +18,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "That code is the key to your account, and whoever asks for it is the one trying to get in. Real IT never needs it, so hang up and call them on the number you know.",
+    "discuss": [
+      "Has anyone ever asked you for a code that was texted to you? What did you say?",
+      "How does our real help desk prove who they are when they call?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -44,6 +48,10 @@
       "a"
     ],
     "why": "A prompt you didn’t start means someone has your password. Denying blocks them, and reporting lets IT reset the password before they try again.",
+    "discuss": [
+      "Would you know how to report a sign-in prompt you didn’t start?",
+      "Why does reporting matter if you already denied it?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -83,6 +91,10 @@
       }
     ],
     "why": "It announces a change without asking you to click or sign in anywhere, and its advice is sound. Not every IT email is a trap.",
+    "discuss": [
+      "Which parts of this email would a phish be unlikely to include?",
+      "Do you use number matching already? Does it make you feel safer?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -137,6 +149,10 @@
       }
     ],
     "why": "The domain proves it isn’t our IT, and no real system lets you keep a password by typing it into a link. A deadline in hours is there to rush you.",
+    "discuss": [
+      "How do password changes really work here? Where do you go to change yours?",
+      "What would you say to a coworker who had already clicked “Keep current password”?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -159,6 +175,10 @@
     "answer": "b",
     "deadWrong": "e",
     "why": "Someone may have taken over your number to catch your sign-in codes. Your carrier can undo it quickly, and IT should hear too, since work codes may go to that number.",
+    "discuss": [
+      "Does your mobile account have a PIN or a lock against moving your number? Do you know how to add one?",
+      "Which of your accounts could someone reach with your phone number alone?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -181,6 +201,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Number matching only protects you when the number comes from a sign-in screen in front of you. A caller reading you a number is signing in as you.",
+    "discuss": [
+      "Would you have typed the number the caller read out? What made it feel safe?",
+      "How would you feel telling IT you typed your password into a strange page? What would help?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [
@@ -231,6 +255,10 @@
     "answer": "c",
     "deadWrong": "e",
     "why": "Proxy sites pass your sign-in, even the matching number, straight through to the real Microsoft. Going in through your own bookmark or app means you never land on their copy.",
+    "discuss": [
+      "How do you get to your sign-in page: a bookmark, the app, or a link?",
+      "What sign-in habit would you like to change after today?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -278,6 +306,10 @@
       }
     ],
     "why": "It matches something you started, the link goes where it says to Microsoft’s real page, and it asks for nothing more. Context is evidence.",
+    "discuss": [
+      "Would you have trusted this email without the call you made earlier?",
+      "How do you set up Authenticator on a new phone here?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -320,6 +352,10 @@
       }
     ],
     "why": "Even from our real address, a request you didn’t start to sign in through a QR code fails the habit check. Re-register only by going to the security page yourself, or by calling IT.",
+    "discuss": [
+      "If our own help desk’s address sent this, what still gave it away?",
+      "Where would you check whether an IT change like this is real?"
+    ],
     "source": null,
     "reviewed": false
   }

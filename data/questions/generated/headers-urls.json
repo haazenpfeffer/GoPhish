@@ -41,6 +41,10 @@
       }
     ],
     "why": "Find the name just before the .com: that’s who owns the site. Our name can be dressed up in front of anyone’s address.",
+    "discuss": [
+      "Where do you get the benefits site’s address: an email, a bookmark, the intranet?",
+      "Which part of an address tells you who owns the site?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -63,6 +67,10 @@
     "answer": "a",
     "deadWrong": "e",
     "why": "The words of a link are a costume; hovering, or a long-press on a phone, shows the real address. Clicking first means you’ve already arrived.",
+    "discuss": [
+      "Try it now: long-press a link on your phone. What does it show you?",
+      "What do you do when the address you see is cut off?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -101,6 +109,10 @@
       }
     ],
     "why": "The display name is just text anyone can type. The address after it shows who really sent it, and this one isn’t ours.",
+    "discuss": [
+      "Would you ever open the headers before replying to an email from payroll?",
+      "If reading headers isn’t your thing, what would you do instead?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -140,6 +152,10 @@
       }
     ],
     "why": "Replies would go to summitpa11et.com, with ones for the l’s. Passing checks only prove the mail left Tom’s real mailbox, which is why bank changes get a call to the number on file.",
+    "discuss": [
+      "Do you ever check where your reply will go? How can you see it in your mail app?",
+      "Why would an attacker leave the From address real and change only the Reply-To?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -185,6 +201,10 @@
       }
     ],
     "why": "In an address, anything before an @ is thrown away and the real site comes after it. Read the owner just before the first single slash.",
+    "discuss": [
+      "Which address do you use for Outlook on the web? Is it bookmarked?",
+      "Have you seen an address that started right but ended somewhere else?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -249,6 +269,10 @@
       }
     ],
     "why": "Read each address from the right: four end in Microsoft’s own names, and one ends in session-check.net. A page can copy the look perfectly, but not the address.",
+    "discuss": [
+      "Which sign-in pages do you see in a normal week?",
+      "What would make you stop on a sign-in page before typing your password?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -294,6 +318,10 @@
       }
     ],
     "why": "On a shared service like SharePoint, the part in front of .sharepoint.com is a company’s own space, and anyone can create one. Check that it’s exactly ours, letter for letter.",
+    "discuss": [
+      "How do you get to our SharePoint sites: links, bookmarks or Teams?",
+      "Which of these addresses took you the longest to read?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -316,6 +344,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Approving an app hands it your mail directly, no password needed, and changing your password doesn’t take that back. The real Microsoft page is just where the trick happens.",
+    "discuss": [
+      "Have you ever seen an app ask for permission to read your mail? What did you do?",
+      "How would you check which apps already have access to your account?"
+    ],
     "source": null,
     "reviewed": false
   }

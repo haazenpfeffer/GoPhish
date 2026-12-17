@@ -5,6 +5,7 @@ import { loadRoom, saveRoom, type SavedRoom } from '../utils/storage.ts'
 import { acceptGuestOffer, callRoomApi, type Link, randomId, readIceList, type RoomError } from './peer.ts'
 import { agedMessage, type GuestMessage, type HostMessage, parseGuestMessage, PROTOCOL_VERSION, type RefusalReason, type RosterEntry } from './protocol.ts'
 import { createHostRelay, readBatches } from './relay.ts'
+import { sameSecret } from './remote.ts'
 import { type IceServer, randomRoomCode, type RoomReach } from './roomApi.ts'
 
 export type RoomStatus =
@@ -61,7 +62,16 @@ export interface RoomHost {
   /** Send every phone away and empty the list, for a new group (each phone is told, and can join again). */
   clearRoom: () => void
   send: (token: string, message: HostMessage) => void
+  /** The host remote (src/net/remote.ts): whether a phone is paired as one, and whether it is connected right now. */
+  remote: { paired: boolean; online: boolean }
+  /** Send the host remote its view. The last one is kept, so a remote that reconnects gets it at once. */
+  sendRemote: (message: HostMessage) => void
+  /** Sign the host remote out: it is told, and must be paired again (with a fresh QR code) to come back. */
+  unpairRemote: () => void
 }
+
+/** Phone messages for the game itself (not the host remote's). */
+export type PlayerMessage = Exclude<GuestMessage, { t: 'remote' } | { t: 'control' }>
 
 interface Options {
   /** Whether players join by phone. Turning it off closes the room. */
@@ -77,7 +87,16 @@ interface Options {
    * phone already on the list (reconnecting); `headcount` is how many are listed besides it.
    */
   admit: (phone: { token: string; name: string; known: boolean; headcount: number }) => RefusalReason | null
-  onMessage: (token: string, message: GuestMessage) => void
+  onMessage: (token: string, message: PlayerMessage) => void
+  /**
+   * The one-time key in the Host remote window's QR code, while that window
+   * is open; null while it is closed, so no new remote can pair.
+   */
+  pairKey: string | null
+  /** A phone has just paired as the host remote, with the key. */
+  onPaired: () => void
+  /** A request from the paired host remote. */
+  onControl: (message: Extract<GuestMessage, { t: 'control' }>) => void
 }
 
 const FAST_POLL_MS = 2000
@@ -198,8 +217,10 @@ function explain(error: unknown): string {
  * The host screen's side of phone play: keeps a room open, watches the mailbox for
  * phones that want to join, and holds a direct line to each one.
  *
- * Phones only play: the instructor runs the game from the host screen itself
- * (the siblings' "first phone is the host" crown is left out on purpose).
+ * Phones only play. The instructor runs the game from the host screen itself,
+ * or from their own phone paired as the host remote (remote.ts): it reaches
+ * the room the same way, but says hello as the remote, is never on the list
+ * of players, and only ever asks for what the host screen's own keys do.
  */
 export function useRoomHost(options: Options): RoomHost {
   /** When each listed phone was last connected, by token. Saved with the room. */
@@ -234,6 +255,10 @@ export function useRoomHost(options: Options): RoomHost {
   const lastState = useRef(new Map<string, { message: HostMessage; at: number }>())
   /** False once another tab has taken the room: this one then stops saving it. */
   const holding = useRef(true)
+  /** The host remote's line, while it is connected, and the last view sent to it. */
+  const remoteLine = useRef<Link | null>(null)
+  const lastRemote = useRef<{ message: HostMessage; at: number } | null>(null)
+  const [remoteOnline, setRemoteOnline] = useState(false)
 
   const isOnline = (token: string) => links.current.has(token)
 
@@ -261,6 +286,9 @@ export function useRoomHost(options: Options): RoomHost {
   const refreshOnline = () => setOnline(new Map([...links.current].map(([token, link]) => [token, link.relayed])))
 
   const dropAllLinks = () => {
+    remoteLine.current?.close()
+    remoteLine.current = null
+    setRemoteOnline(false)
     for (const link of [...owners.current.keys()]) link.close()
     relay.current?.closeAll() // relayed phones that had not introduced themselves yet
     for (const pending of [...halfOpen.current]) pending.abandon()
@@ -287,7 +315,8 @@ export function useRoomHost(options: Options): RoomHost {
 
   const handleHello = (link: Link, message: Extract<GuestMessage, { t: 'join' }>) => {
     const current = roomRef.current
-    if (!current) return
+    // The host remote's line never becomes a player's.
+    if (!current || link === remoteLine.current) return
     // One line speaks for one phone. An honest phone never says hello under a second
     // token on the same line; ignoring it stops one line from filling the room with made-up players.
     const owner = owners.current.get(link)
@@ -348,10 +377,52 @@ export function useRoomHost(options: Options): RoomHost {
     refreshOnline()
   }
 
+  /**
+   * The host remote says hello: with the token it paired with before (it is
+   * reconnecting), or with the key from the QR code, accepted only while the
+   * Host remote window is open. One remote at a time: a new one signs the old one out.
+   */
+  const handleRemoteHello = (link: Link, message: Extract<GuestMessage, { t: 'remote' }>) => {
+    const current = roomRef.current
+    // A player's line can't turn into the remote.
+    if (!current || owners.current.has(link)) return
+    const known = current.remote !== undefined && sameSecret(current.remote, message.token)
+    const key = latest.current.pairKey
+    const pairing = !known && key !== null && sameSecret(key, message.key)
+    if (!known && !pairing) return refuse(link, 'remote-expired')
+    const previous = remoteLine.current
+    if (previous && previous !== link) {
+      // The same remote on a fresh line replaces its old one quietly; a newly paired phone signs the old remote out.
+      if (pairing) refuse(previous, 'replaced')
+      else previous.close()
+    }
+    remoteLine.current = link
+    setRemoteOnline(true)
+    // The newest view at once (the game may have moved on while the line was down).
+    const last = lastRemote.current
+    if (last) link.send(agedMessage(last.message, Date.now() - last.at))
+    if (pairing) {
+      update((r) => ({ ...r, remote: message.token }))
+      latest.current.onPaired()
+    }
+  }
+
+  /** Forget the paired remote (it must be paired again, with a fresh QR code). */
+  const forgetRemote = () => {
+    remoteLine.current = null
+    lastRemote.current = null
+    setRemoteOnline(false)
+    update((r) => {
+      if (r.remote === undefined) return r
+      const { remote: _gone, ...rest } = r
+      return rest
+    })
+  }
+
   const linkEvents = {
     onOpen: (link: Link) => {
       window.setTimeout(() => {
-        if (!owners.current.has(link)) link.close()
+        if (!owners.current.has(link) && link !== remoteLine.current) link.close()
       }, HELLO_TIMEOUT_MS)
     },
     onMessage: (text: string, link: Link) => {
@@ -362,10 +433,25 @@ export function useRoomHost(options: Options): RoomHost {
         return
       }
       if (message.t === 'join') return handleHello(link, message)
+      if (message.t === 'remote') return handleRemoteHello(link, message)
+      if (link === remoteLine.current) {
+        if (message.t === 'control') latest.current.onControl(message)
+        // "Stop being the remote", from the remote itself.
+        if (message.t === 'bye') {
+          forgetRemote()
+          window.setTimeout(() => link.close(), 150)
+        }
+        return
+      }
       const token = owners.current.get(link)
-      if (token) latest.current.onMessage(token, message)
+      if (token && message.t !== 'control') latest.current.onMessage(token, message)
     },
     onClose: (link: Link) => {
+      if (link === remoteLine.current) {
+        remoteLine.current = null
+        setRemoteOnline(false)
+        return
+      }
       const token = owners.current.get(link)
       owners.current.delete(link)
       if (token && links.current.get(token) === link) {
@@ -630,7 +716,9 @@ export function useRoomHost(options: Options): RoomHost {
       if (holding.current) {
         // Tell the mailbox, so the code is free again at once. If this fails the room simply expires.
         void callRoomApi({ op: 'close', code: current.code, hostKey: current.hostKey }).catch(() => {})
-        for (const link of links.current.values()) link.send({ v: PROTOCOL_VERSION, t: 'refused', reason: 'removed' } satisfies HostMessage)
+        for (const link of [...links.current.values(), ...(remoteLine.current ? [remoteLine.current] : [])]) {
+          link.send({ v: PROTOCOL_VERSION, t: 'refused', reason: 'removed' } satisfies HostMessage)
+        }
         saveRoom(null)
       }
       window.setTimeout(dropAllLinks, 200)
@@ -706,6 +794,21 @@ export function useRoomHost(options: Options): RoomHost {
     links.current.get(token)?.send(message)
   }, [])
 
+  const sendRemote = useCallback((message: HostMessage) => {
+    lastRemote.current = { message, at: Date.now() }
+    remoteLine.current?.send(message)
+  }, [])
+
+  const unpairRemote = useCallback(
+    () => {
+      const line = remoteLine.current
+      if (line) refuse(line, 'removed')
+      forgetRemote()
+    },
+    // `refuse` and `forgetRemote` only read refs and `update`.
+    [update],
+  )
+
   return {
     code,
     status,
@@ -728,5 +831,8 @@ export function useRoomHost(options: Options): RoomHost {
     clearSeats,
     clearRoom,
     send,
+    remote: { paired: room?.remote !== undefined, online: remoteOnline },
+    sendRemote,
+    unpairRemote,
   }
 }

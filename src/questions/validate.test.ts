@@ -134,14 +134,22 @@ describe('the question checker', () => {
 })
 
 describe('the real question bank', () => {
+  const root = join(import.meta.dirname, '..', '..', 'data', 'questions')
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name)
+      return statSync(path).isDirectory() ? walk(path) : name.endsWith('.json') ? [path] : []
+    })
+  const files = walk(root).map((path) => ({ path, data: JSON.parse(readFileSync(path, 'utf8')) as unknown }))
+
   it('passes every check', () => {
-    const root = join(import.meta.dirname, '..', '..', 'data', 'questions')
-    const walk = (dir: string): string[] =>
-      readdirSync(dir).flatMap((name) => {
-        const path = join(dir, name)
-        return statSync(path).isDirectory() ? walk(path) : name.endsWith('.json') ? [path] : []
-      })
-    const files = walk(root).map((path) => ({ path, data: JSON.parse(readFileSync(path, 'utf8')) as unknown }))
     expect(validateBank(files)).toEqual([])
+  })
+
+  it('gives every question something for the room to talk over', () => {
+    const missing = files.flatMap(({ data }) =>
+      (data as { id: string; discuss?: string[] }[]).filter((q) => !q.discuss?.length).map((q) => q.id),
+    )
+    expect(missing).toEqual([])
   })
 })

@@ -36,6 +36,10 @@
       }
     ],
     "why": "Gift cards are a scammer’s favorite because they’re cash that can’t be traced or clawed back. A money request from a boss gets checked on a number you already have.",
+    "discuss": [
+      "Has a message like “Are you available?” reached you? What did you do?",
+      "Why do these start with a small question instead of asking for money straight away?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -82,6 +86,10 @@
       }
     ],
     "why": "A normal deadline, our own address, and a link that goes where it says to our own system. Plenty of email from the boss is just email from the boss.",
+    "discuss": [
+      "Which details made this executive email fine to act on?",
+      "Which emails from executives would you always double-check, and which wouldn’t you?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -104,6 +112,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Payroll diversion starts with a believable email from a real-looking address. A change to where pay goes is confirmed by phone or in person, using details you already have.",
+    "discuss": [
+      "How does our payroll team confirm a change to someone’s bank details?",
+      "Why might an attacker pretend to be a warehouse supervisor rather than an executive?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -126,6 +138,10 @@
     "answer": "b",
     "deadWrong": "e",
     "why": "A change to where money goes is what business email scams are after. It always gets a call to a number you already have, however real the email looks.",
+    "discuss": [
+      "Which requests in your job should always get a callback?",
+      "Where do you find the number to call back, and how do you know it’s right?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -174,6 +190,10 @@
       }
     ],
     "why": "The swapped letters prove it isn’t our CFO. W-2s hold everything needed for identity theft, so a request for them gets a phone call even when the address looks right.",
+    "discuss": [
+      "How closely do you read a sender’s address when the name looks right?",
+      "Why would someone want W-2s, and who should be able to ask for them?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -243,6 +263,10 @@
       }
     ],
     "why": "The gift-card ask and the “email only” line give it away: both keep you from checking. The others are routine and ask for nothing risky.",
+    "discuss": [
+      "What made the impostor stand out once you knew to look?",
+      "In a busy morning inbox, what would help you slow down for the one that matters?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -289,6 +313,10 @@
       }
     ],
     "why": "A known vendor, the usual address, and no change to where money goes: that’s routine. The outside banner is expected for a vendor; it isn’t a verdict.",
+    "discuss": [
+      "What told you this invoice was routine?",
+      "Which change in an email like this would make you stop and call?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -311,6 +339,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Secrecy and borrowed authority are how this scam works, and “Dana said so” can’t be checked on the same call. Check with the person whose name is being used, on a number you already know.",
+    "discuss": [
+      "Would you feel comfortable calling Dana to check? What would make that easier?",
+      "Why do these stories so often say the deal is confidential?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -337,6 +369,10 @@
       "a"
     ],
     "why": "The number comes from your own records, never the email, before you call. A second person then checks the work before any money can move.",
+    "discuss": [
+      "Does our company have written steps for a vendor bank change? Where are they?",
+      "Which step is the easiest to skip when things are busy?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -359,6 +395,10 @@
     "answer": "d",
     "deadWrong": "b",
     "why": "Someone may have your password and be redirecting your pay. HR can freeze the change and IT can lock the account, and both need to hear before payday.",
+    "discuss": [
+      "Would you notice an email like this, or would it get lost in your inbox?",
+      "Who would you call first, and where would you find their number?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -381,6 +421,10 @@
     "answer": "b",
     "deadWrong": "d",
     "why": "A real address can belong to a taken-over mailbox, and a new number in the same email reaches the same people. Only a number from your own records reaches the real Tom.",
+    "discuss": [
+      "Who would you tell if a vendor’s real email account seemed to be taken over?",
+      "How do we keep our vendors’ phone numbers current, and who checks them?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [
@@ -431,6 +475,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "A real account proves the email came from that mailbox, not who typed it. A new vendor goes through the full setup process, and a call on a number you already have confirms the ask.",
+    "discuss": [
+      "What would you do if an executive pushed back on checking a payment?",
+      "Why is quarter-end such a busy time for scams like this?"
+    ],
     "source": null,
     "reviewed": false
   }

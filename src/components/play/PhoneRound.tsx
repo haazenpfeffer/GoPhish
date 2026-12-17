@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Undo2, Users, ZoomIn } from 'lucide-react'
+import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, MessageCircleQuestionMark, MessagesSquare, Pause, Undo2, Users, ZoomIn } from 'lucide-react'
 import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
 import type { PhoneQuestion as Question, PhoneState } from '../../net/protocol.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
@@ -449,12 +449,30 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
         </p>
       )}
 
+      {state.discuss && state.discuss.length > 0 && (
+        // Discussion points: the same as on the big screen, to read up close while the room talks.
+        <section aria-label="Discussion points" className="anim-rise-in mt-2 flex w-full flex-col gap-3 rounded-2xl border border-strong/60 bg-raised p-4 text-left">
+          <h2 className="flex items-center gap-2 text-xl font-black">
+            <MessagesSquare className="h-6 w-6 shrink-0 text-strong" aria-hidden="true" />
+            Talk it over
+          </h2>
+          <ul className="flex flex-col gap-2.5">
+            {state.discuss.map((point, i) => (
+              <li key={i} className="flex gap-2.5 text-lg leading-snug font-semibold">
+                <MessageCircleQuestionMark className="mt-1 h-5 w-5 shrink-0 text-strong" aria-hidden="true" />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="mt-2 flex w-full flex-col items-center gap-2 rounded-2xl border border-line bg-panel p-4">
         <p className="text-sm font-bold tracking-wide text-dim uppercase">{rank ? 'The right order' : 'The answer'}</p>
         <ChoiceLabel options={options} choice={reveal.answer} rank={rank} mono={type === 'which-url'} />
         <p className="text-lg leading-snug">{reveal.why}</p>
       </div>
-      <p className="mt-auto text-dim">{hint}</p>
+      <p className="mt-auto text-dim">{state.discuss ? 'Talk it over with the room.' : hint}</p>
     </section>
   )
 }

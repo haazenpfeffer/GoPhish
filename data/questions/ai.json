@@ -18,6 +18,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Voice cloning needs only seconds of audio, and the deal name may not be secret. Verification only counts on a channel you started, and payment changes follow the procedure no matter who asks.",
+    "discuss": [
+      "Where would you find Marcus’s real number, without using anything from the call itself?",
+      "A plane, a cutoff, a deal name: which part of the pressure would work best on you, and why?"
+    ],
     "source": null
   },
   {
@@ -39,6 +43,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Fake skills tests get people to run malware themselves. A stranger’s code doesn’t belong on a work device, and a “sandbox” the recruiter picks or a personal laptop with your sign-ins on it isn’t safe either.",
+    "discuss": [
+      "How would you check that a recruiter, and the company they say they work for, are real?",
+      "Besides a “skills test,” what else could get someone to run a stranger’s code on a work laptop?"
+    ],
     "source": null
   },
   {
@@ -58,6 +66,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Generative AI writes clean English. Judge the ask and the address, not the prose.",
+    "discuss": [
+      "If clean writing proves nothing now, what do you look at first in an email?",
+      "Has a well-written scam ever reached you? What gave it away?"
+    ],
     "source": null
   }
 ]

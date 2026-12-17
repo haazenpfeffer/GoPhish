@@ -3,9 +3,11 @@
  * bank. A phone only ever learns what the host screen sends it, question by
  * question, so nobody can find the answers by digging through the phone
  * page's files (SPEC.md: "the full bank is never shipped in the /play bundle").
+ * The same goes for the host remote's page (/remote), which is a phone too.
  *
  * It follows the build's asset manifest from the phone screen
- * (src/components/play/PlayApp.tsx) through every file it loads, then:
+ * (src/components/play/PlayApp.tsx) and the host remote
+ * (src/components/remote/RemoteApp.tsx) through every file they load, then:
  *   1. no file may come from data/questions/ at all, and
  *   2. no file may contain any longer piece of text from any question
  *      (every string of 16 characters or more in data/questions/**.json).
@@ -18,7 +20,7 @@ import { join } from 'node:path'
 
 const ROOT = join(import.meta.dirname, '..')
 const DIST = join(ROOT, 'dist')
-const PHONE_ENTRY = 'src/components/play/PlayApp.tsx'
+const PHONE_ENTRIES = ['src/components/play/PlayApp.tsx', 'src/components/remote/RemoteApp.tsx']
 const QUESTIONS = join(ROOT, 'data', 'questions')
 
 interface ManifestEntry {
@@ -28,15 +30,17 @@ interface ManifestEntry {
 }
 
 const manifest = JSON.parse(readFileSync(join(DIST, 'asset-manifest.json'), 'utf8')) as Record<string, ManifestEntry>
-if (!manifest[PHONE_ENTRY]) {
-  console.error(`The build has no ${PHONE_ENTRY}: has the phone screen moved? Update scripts/check-phone-bundle.ts.`)
-  process.exit(1)
+for (const entry of PHONE_ENTRIES) {
+  if (!manifest[entry]) {
+    console.error(`The build has no ${entry}: has that screen moved? Update scripts/check-phone-bundle.ts.`)
+    process.exit(1)
+  }
 }
 
-// Every file the phone loads before it can run (not the host screen's, which it never loads).
+// Every file a phone loads before it can run (not the host screen's, which it never loads).
 const files = new Set<string>()
 const sources: string[] = []
-const queue = [PHONE_ENTRY]
+const queue = [...PHONE_ENTRIES]
 const seen = new Set<string>()
 while (queue.length > 0) {
   const key = queue.pop()!
@@ -53,7 +57,7 @@ let problems = 0
 for (const source of sources) {
   if (source.startsWith('data/questions/')) {
     problems++
-    console.error(`The phone loads ${source}: question files must only be imported by the host screen.`)
+    console.error(`A phone page loads ${source}: question files must only be imported by the host screen.`)
   }
 }
 
@@ -92,11 +96,11 @@ for (const file of files) {
 }
 
 if (problems > 0) {
-  console.error('\nThe phone page must not include the question bank. Check what the files in src/components/play import.')
+  console.error('\nThe phone pages must not include the question bank. Check what the files in src/components/play and src/components/remote import.')
   process.exit(1)
 }
 console.log(
-  `Phone files hold no question data (${files.size} files checked against ${secrets.length} pieces of text from ${bank.length} question files` +
+  `Phone and remote files hold no question data (${files.size} files checked against ${secrets.length} pieces of text from ${bank.length} question files` +
     `${bank.length === 0 ? '; the bank arrives in milestone 2' : ''}).`,
 )
 

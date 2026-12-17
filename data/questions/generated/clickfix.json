@@ -41,6 +41,10 @@
       }
     ],
     "why": "Notification permission lets a site pop fake alerts onto your screen long after you leave it. Real robot checks never need it.",
+    "discuss": [
+      "Have you ever clicked Allow on a site’s notifications? Do you know how to turn them off?",
+      "What does a real “not a robot” check ask you to do?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -86,6 +90,10 @@
       }
     ],
     "why": "A Microsoft sign-in box on a news site is a costume. If you really need to sign in, open Outlook or Office the way you always do.",
+    "discuss": [
+      "How do you normally get back into Office when your session runs out?",
+      "Why might a sign-in box on a news site feel normal at first glance?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -108,6 +116,10 @@
     "answer": "b",
     "deadWrong": "c",
     "why": "Win+R opens the Run box and Ctrl+V pastes a command the page already copied, so Enter runs the attacker’s program. No real check ever works this way.",
+    "discuss": [
+      "Who knew what Win+R did before today?",
+      "How would you explain this trick to someone at home?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -130,6 +142,10 @@
     "answer": "a",
     "deadWrong": "d",
     "why": "Those steps can install a password stealer in seconds, and IT can only contain it if they hear quickly. Reporting fast is the helpful move, and IT would much rather hear early.",
+    "discuss": [
+      "What would make it easier for you to own up to a mistake like this?",
+      "How can we make sure nobody feels foolish for reporting a click?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -176,6 +192,10 @@
       }
     ],
     "why": "This is ClickFix in a Word costume: the “fix” is a command that installs malware. Real Office documents never ask you to open Terminal, PowerShell or Run.",
+    "discuss": [
+      "How do shared documents normally reach you here, and how do you open them?",
+      "What would you do if a page asked you to install a font or a plug-in to read a file?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -221,6 +241,10 @@
       }
     ],
     "why": "Fake meeting pages push “driver fixes” that are really malware. Join from the Teams app you already have, and if it won’t open there, ask the organizer.",
+    "discuss": [
+      "How do you join an outside company’s Teams or Zoom meeting? Do you need anything installed?",
+      "Who should you ask when a meeting says something is missing?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -247,6 +271,10 @@
       "d"
     ],
     "why": "Cutting the network stops whatever was installed from sending your data out, and IT needs to know right away. Passwords get changed from a clean device, since the infected one may still be watching.",
+    "discuss": [
+      "Would you know how to turn off Wi-Fi or unplug the network cable on your laptop?",
+      "What would you want IT to know when you call?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -269,6 +297,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Attackers break into real, trusted sites and plant these boxes there. The steps are the tell, whatever site they’re on.",
+    "discuss": [
+      "Can a site you trust be hacked? Which sites do you visit every week?",
+      "Who should hear that a partner’s website is showing this?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [
@@ -343,6 +375,10 @@
       }
     ],
     "why": "This is ClickFix in a new costume: the copied “path” hides a command, and Explorer’s address bar will run it. No real file share asks you to paste anything into Windows.",
+    "discuss": [
+      "Have you ever pasted a path into File Explorer’s address bar? What can that run?",
+      "Why would a page give you numbered steps instead of just opening the file?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -365,6 +401,10 @@
     "answer": "d",
     "deadWrong": "a",
     "why": "Attackers buy search ads and copy real download pages, and the file installs malware alongside the real client. Work software comes from Company Portal or IT, never from a search.",
+    "discuss": [
+      "Where do you get work software here? Have you used Company Portal?",
+      "Why might ads at the top of search results be risky?"
+    ],
     "source": null,
     "reviewed": false
   }

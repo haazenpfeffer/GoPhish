@@ -157,6 +157,10 @@ export interface ScenarioStage {
 /** The most parts a scenario in stages may have, the first included. */
 export const MAX_STORY_PARTS = 3
 
+/** A question's discussion points: at most this many, each at most DISCUSS_LENGTH characters. */
+export const MAX_DISCUSS = 3
+export const DISCUSS_LENGTH = 160
+
 /** One red flag (or, for a legit item, one reason it checks out), pointing at a part of the mock-up. */
 export interface Tell {
   /**
@@ -206,6 +210,12 @@ export interface Question {
    * questions in a row, each with its own answer, reveal and points.
    */
   stages?: ScenarioStage[]
+  /**
+   * Discussion points: one to three short, open questions for the instructor
+   * to put to the room after the reveal, when the lobby's "Discussion points"
+   * is on. For a story, they come after its last part.
+   */
+  discuss?: string[]
 }
 
 /** Turn a defanged address (hxxps://lookalike[.]com) back into the plain text shown on screen. */

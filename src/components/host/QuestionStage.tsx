@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleCheck, Flag, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, Flag, MessageCircleQuestionMark, MessagesSquare, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Card } from '../../state/deck.ts'
 import { cardAnswer, cardContent, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
@@ -19,7 +19,8 @@ import { VERDICT_LOOK } from '../ui/Verdict.tsx'
  * the left is busy with an email or a pop-up; after time is up it holds how
  * the room answered, the tells and the why. The left stays put between the
  * two, so the reveal's callouts land on exactly what the room was just
- * looking at.
+ * looking at. With discussion points on, Next on the reveal swaps the right
+ * side for a few questions to talk over, with the lure still in view.
  */
 export function QuestionStage(props: {
   card: Card
@@ -43,6 +44,12 @@ export function QuestionStage(props: {
   onNext: () => void
   /** This is the Final Catch, the question everyone wagered on. */
   finalCatch?: boolean
+  /** The discussion points are showing (after the reveal). */
+  talk?: boolean
+  /** The next Next brings up the discussion points. */
+  talkNext?: boolean
+  /** This question's discussion points. */
+  discuss?: readonly string[]
 }) {
   const { card, revealed } = props
   const q = card.question
@@ -83,8 +90,17 @@ export function QuestionStage(props: {
         </section>
 
         <aside className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {revealed ? (
-            <RevealPanel card={card} answers={props.answers} playerCount={props.players.length} lastInRound={props.lastInRound} onNext={props.onNext} />
+          {revealed && props.talk ? (
+            <DiscussPanel points={props.discuss ?? []} why={q.why} lastInRound={props.lastInRound} onNext={props.onNext} />
+          ) : revealed ? (
+            <RevealPanel
+              card={card}
+              answers={props.answers}
+              playerCount={props.players.length}
+              lastInRound={props.lastInRound}
+              talkNext={props.talkNext ?? false}
+              onNext={props.onNext}
+            />
           ) : (
             <TimerPanel {...props} compact={listedBeside} fitKey={`${q.id}:options`}>
               {listedBeside && (
@@ -279,7 +295,15 @@ function TimerRing({ msLeft, limit, paused, small = false }: { msLeft: number; l
 
 // ---- after time is up --------------------------------------------------------------
 
-function RevealPanel(props: { card: Card; answers: Readonly<Record<string, Answer>>; playerCount: number; lastInRound: boolean; onNext: () => void }) {
+function RevealPanel(props: {
+  card: Card
+  answers: Readonly<Record<string, Answer>>
+  playerCount: number
+  lastInRound: boolean
+  /** Next brings up the discussion points. */
+  talkNext: boolean
+  onNext: () => void
+}) {
   const { card } = props
   const q = card.question
   const answer = cardAnswer(card)
@@ -326,6 +350,56 @@ function RevealPanel(props: { card: Card; answers: Readonly<Record<string, Answe
           <p className="rounded-[0.6em] border border-strong/50 bg-panel/90 px-[0.8em] py-[0.5em] text-[0.85em] leading-snug">
             <span className="font-bold text-strong">The lesson: </span>
             {q.why}
+          </p>
+        </div>
+      </FitBox>
+
+      <Button variant="primary" size="xl" className="h-[2.1rem]! shrink-0 self-end text-[0.95rem]!" onClick={props.onNext}>
+        {props.talkNext ? (
+          <>
+            <MessagesSquare className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+            Talk it over
+          </>
+        ) : (
+          <>
+            {props.lastInRound ? 'Leaderboard' : 'Next question'}
+            <ChevronRight className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+          </>
+        )}
+      </Button>
+    </section>
+  )
+}
+
+/**
+ * Discussion points: a few open questions for the instructor to put to the
+ * room, with the lure and its callouts still on the left to point at. The
+ * lesson stays at the bottom, to come back to.
+ */
+function DiscussPanel(props: { points: readonly string[]; why: string; lastInRound: boolean; onNext: () => void }) {
+  return (
+    <section aria-label="Discussion points" className="flex min-h-0 flex-1 flex-col gap-[0.5rem] overflow-hidden pt-[0.3rem]">
+      <FitBox fitKey={`talk:${props.points.join('|')}`} min={0.75} className="text-[1rem]">
+        <div className="flex flex-col gap-[0.7em]">
+          <h2 className="anim-rise-in flex items-center gap-[0.4em] text-[1.35em] leading-tight font-black tracking-tight">
+            <MessagesSquare className="h-[1.1em] w-[1.1em] text-strong" aria-hidden="true" />
+            Talk it over
+          </h2>
+          <ul className="flex flex-col gap-[0.55em]">
+            {props.points.map((point, i) => (
+              <li
+                key={i}
+                className="anim-rise-in flex gap-[0.6em] rounded-[0.7em] border border-line bg-panel/90 px-[0.9em] py-[0.7em] text-[1.1em] leading-snug font-semibold"
+                style={{ animationDelay: `${0.15 + i * 0.25}s` }}
+              >
+                <MessageCircleQuestionMark className="mt-[0.1em] h-[1.2em] w-[1.2em] shrink-0 text-strong" aria-hidden="true" />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[0.8em] leading-snug text-dim">
+            <span className="font-bold text-strong">The lesson: </span>
+            {props.why}
           </p>
         </div>
       </FitBox>

@@ -26,7 +26,7 @@
   to = "/404.html"
   status = 404
 
-# Every other address serves the app: /host, /play and /play/ABCD all boot it.
+# Every other address serves the app: /host, /play, /play/ABCD and /remote/ABCD all boot it.
 [[redirects]]
   from = "/*"
   to = "/index.html"

@@ -21,6 +21,10 @@
       { "anchor": "replyTo", "text": "Replies go to a Gmail address. A spoofed From with an outside Reply-To is the classic CEO-fraud setup." }
     ],
     "why": "The “can’t talk” line exists to stop you from verifying by phone.",
+    "discuss": [
+      "If the CEO really did email you for a quick favor, how would you check without it feeling awkward?",
+      "Why do you think these messages so often say the sender can’t talk right now?"
+    ],
     "source": null
   },
   {
@@ -50,6 +54,10 @@
       { "anchor": "body:1", "text": "No visible tell: it’s Tom’s real mailbox and the headers pass. A request to change bank details is itself the signal to call Tom on the number you already have." }
     ],
     "why": "Any change to payment details gets a phone call to the number you already have on file, never a reply, and a second approver. Clean headers prove the mailbox sent it, not that Tom did.",
+    "discuss": [
+      "Who here can approve a change to a vendor’s bank details, and how is it checked?",
+      "A real thread with a real vendor: what would make you stop and question this one?"
+    ],
     "source": null
   },
   {
@@ -63,6 +71,10 @@
     "answer": "c",
     "deadWrong": "e",
     "why": "BEC was 51% of phish types in KnowBe4’s late-2026 data, and it needs no malware at all. Only a process catches it: call the number already on file, and have a second person approve payment changes.",
+    "discuss": [
+      "Where is “the number on file” kept here, and who keeps it up to date?",
+      "A callback can feel rude to a vendor. How could we make it feel normal?"
+    ],
     "source": "https://www.knowbe4.com/press/knowbe4-report-reveals-cybercriminals-abandoning-spray-and-pray-scams-as-spear-phishing-rises-41"
   }
 ]

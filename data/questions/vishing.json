@@ -18,6 +18,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "This is the exact playbook of the 2026 Spring Ring campaign that hit 150+ employees at 10+ companies. The flood is the setup; the “help” is the attack.",
+    "discuss": [
+      "If your inbox flooded like this, who would you expect to hear from, and how?",
+      "How does our real help desk contact you? Would you recognize them in Teams?"
+    ],
     "source": "https://unit42.paloaltonetworks.com/spring-ring-voice-phishing-campaigns/"
   }
 ]

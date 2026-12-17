@@ -18,6 +18,10 @@
     "answer": "a",
     "deadWrong": "d",
     "why": "Windows+L takes a second and keeps your account from being used while you’re away. A badge door keeps strangers out, but not everyone inside needs your access.",
+    "discuss": [
+      "Who here locks their screen every time they get up? What helps you remember?",
+      "What could someone do with your unlocked laptop in two minutes?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -40,6 +44,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Paper with names and pay on it is as sensitive as the file it came from. The locked shred bin is the one place it can’t be read again.",
+    "discuss": [
+      "Where is the nearest locked shred bin to your desk?",
+      "What paper do you handle that would do harm if it got out?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -62,6 +70,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Every visitor signs in at reception, where someone can check that the visit is expected. Walking him there is helpful and safe at the same time.",
+    "discuss": [
+      "How do you approach someone you don’t recognize without being rude?",
+      "Who would you call if they wouldn’t go to reception?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -84,6 +96,10 @@
     "answer": "a",
     "deadWrong": "e",
     "why": "Printouts left on a shared printer get read, picked up by mistake or walked off with. Collect them right away, or use secure print if the printer has it.",
+    "discuss": [
+      "Does our printer have secure print? Do you know how to use it?",
+      "Have you ever found someone else’s papers on the printer? What did you do?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -106,6 +122,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "A uniform and a clipboard are easy to get. Facilities knows whether a visit is booked, and the number on his own paperwork would only reach his friends.",
+    "discuss": [
+      "Who in facilities would you call, and do you have their number handy?",
+      "How would you handle someone getting angry when you check?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [
@@ -143,6 +163,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Anyone can stick a QR code anywhere, and this one wants your work password. Reporting it lets IT check where it goes and warn anyone who already scanned it.",
+    "discuss": [
+      "Where have you seen QR codes stuck up in public places? Do you scan them?",
+      "How would you check where a QR code goes before you trust it?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -165,6 +189,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Every swipe is logged to your name, and security can issue her a temporary badge in minutes. A badge is like a password: it’s yours alone.",
+    "discuss": [
+      "Have you ever been asked to lend your badge, or to badge someone in?",
+      "Where does someone get a temporary badge here?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -187,6 +215,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Anyone can set up a network with a familiar name and watch what passes through it. Use the one you were told about, and a quick word to IT gets the copy looked at.",
+    "discuss": [
+      "Which networks does your phone or laptop join by itself? Have you checked lately?",
+      "What do you do when you’re traveling and need Wi-Fi?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -209,6 +241,10 @@
     "answer": "a",
     "deadWrong": "d",
     "why": "A clear photo is enough to make a convincing copy of a badge. Turn it around, or leave it out of the shot.",
+    "discuss": [
+      "Have you seen a work badge in a photo online? What else could a photo give away?",
+      "What else do you keep out of photos taken at work?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -231,6 +267,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "A badge can be faked and a manager’s name is easy to learn. A quick call to the person they named settles it, and a real coworker won’t mind waiting.",
+    "discuss": [
+      "Would you have called your manager, or just let them in? What would have made it feel safe?",
+      "Where should someone report a visitor who seems to be wandering?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [
@@ -268,6 +308,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Letterhead costs nothing to copy, and a real number printed beside a fake one lends it trust. Bank changes get confirmed on the number in your own records, however they arrive.",
+    "discuss": [
+      "Why do you think paper letters feel more trustworthy than email?",
+      "How should a vendor’s bank change be checked here, however it arrives?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -290,6 +334,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Ticket numbers and names leak in emails and screenshots, and a work laptop is a key to the company. A quick call to the help desk confirms any swap before your laptop leaves.",
+    "discuss": [
+      "How does a laptop swap really work here? Who brings the new one?",
+      "What on your laptop would worry you most if it left with the wrong person?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -312,6 +360,10 @@
     "answer": "a",
     "deadWrong": "d",
     "why": "A lanyard and confidence are easy to fake, and even a real badge may have been switched off. When everyone swipes their own, nobody has to judge who looks like they belong.",
+    "discuss": [
+      "Is it awkward when everyone badges in separately? How could we make it normal?",
+      "What would you say to someone who walks in right behind you?"
+    ],
     "source": null,
     "reviewed": false
   }

@@ -1,16 +1,19 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { Button } from './components/ui/Button.tsx'
-import { isPlayPath } from './utils/joinAddress.ts'
+import { isPlayPath, isRemotePath } from './utils/joinAddress.ts'
 import { registerOfflineSupport } from './utils/offline.ts'
 
-type Screen = 'host' | 'play'
+type Screen = 'host' | 'play' | 'remote'
 
-/** /play and /play/ABCD -> a phone joining a game. Anything else (/, /host) -> the host screen. */
-const SCREEN: Screen = isPlayPath(window.location.pathname) ? 'play' : 'host'
+/**
+ * /play and /play/ABCD -> a phone joining a game. /remote/ABCD -> the
+ * instructor's phone as the host remote. Anything else (/, /host) -> the host screen.
+ */
+const SCREEN: Screen = isPlayPath(window.location.pathname) ? 'play' : isRemotePath(window.location.pathname) ? 'remote' : 'host'
 
 // The host screen is laid out like a slide that grows with the window (see "html.host" in index.css).
 if (SCREEN === 'host') document.documentElement.classList.add('host')
-document.title = SCREEN === 'play' ? 'Gone Phishin’ · Join' : 'Gone Phishin’'
+document.title = SCREEN === 'play' ? 'Gone Phishin’ · Join' : SCREEN === 'remote' ? 'Gone Phishin’ · Host remote' : 'Gone Phishin’'
 // After a first visit, this screen's files are stored so it opens without a connection (public/sw.js).
 registerOfflineSupport(SCREEN)
 
@@ -57,12 +60,17 @@ function screen(load: () => Promise<{ default: ComponentType }>) {
   return lazy(() => load().catch(() => (retryByReloading() ? new Promise<never>(() => {}) : { default: LoadFailed })))
 }
 
-// The host screen and the phone screen are separate downloads. The phone's has
-// no questions or answers in it at all: it only ever shows what the host screen
-// sends (scripts/check-phone-bundle.ts checks this after every build).
+// The host screen, the phone screen and the host remote are separate downloads.
+// The phone's and the remote's have no questions or answers in them at all: they only
+// ever show what the host screen sends (scripts/check-phone-bundle.ts checks this after every build).
 const HostApp = screen(() => import('./components/host/HostApp.tsx'))
 const PlayApp = screen(() => import('./components/play/PlayApp.tsx'))
+const RemoteApp = screen(() => import('./components/remote/RemoteApp.tsx'))
 
 export default function App() {
-  return <Suspense fallback={<div className="ocean h-full" />}>{SCREEN === 'play' ? <PlayApp /> : <HostApp />}</Suspense>
+  return (
+    <Suspense fallback={<div className="ocean h-full" />}>
+      {SCREEN === 'play' ? <PlayApp /> : SCREEN === 'remote' ? <RemoteApp /> : <HostApp />}
+    </Suspense>
+  )
 }

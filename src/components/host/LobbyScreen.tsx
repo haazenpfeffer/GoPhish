@@ -206,7 +206,10 @@ function Setting({ icon, label, note, children }: { icon: ReactNode; label: stri
 
 const ICON = 'h-[1.05em] w-[1.05em] shrink-0'
 
-/** The instructor's settings: rounds, questions per round, answer time, categories, Roast mode, and whether to use unreviewed questions. */
+/**
+ * The instructor's settings: rounds, questions per round, answer time, Roast
+ * mode, discussion points, categories, and whether to use unreviewed questions.
+ */
 function SettingsPanel({
   settings,
   unreviewed,
@@ -227,15 +230,25 @@ function SettingsPanel({
     <section aria-label="Game settings" className="flex flex-col gap-[0.45rem] rounded-[1.2rem] border border-line bg-panel/90 p-[0.85rem]">
       <div className="flex items-center justify-between gap-[0.8rem]">
         <p className="eyebrow text-[0.75rem]">Game settings</p>
-        {/* Only shown when there are new questions nobody has checked yet. They stay out of games unless this is on. */}
-        {unreviewed > 0 && (
+        <div className="flex items-center gap-[0.4rem]">
+          {/* Talk it over after each answer. Can also be switched mid-game: the D key, the button at the top right, or the host remote. */}
           <Toggle
-            on={settings.unreviewed}
-            label={`Include ${unreviewed} unreviewed questions`}
-            onChange={(on) => onSettings({ unreviewed: on })}
+            on={settings.discuss}
+            label="Discussion points"
+            title={settings.discuss ? 'On: talk it over after each answer' : 'Off: straight on to the next question'}
+            onChange={(on) => onSettings({ discuss: on })}
             className="text-[0.6rem]"
           />
-        )}
+          {/* Only shown when there are new questions nobody has checked yet. They stay out of games unless this is on. */}
+          {unreviewed > 0 && (
+            <Toggle
+              on={settings.unreviewed}
+              label={`Include ${unreviewed} unreviewed questions`}
+              onChange={(on) => onSettings({ unreviewed: on })}
+              className="text-[0.6rem]"
+            />
+          )}
+        </div>
       </div>
       <div className="grid grid-cols-[auto_auto_auto_auto] justify-between gap-x-[0.8rem]">
         <Setting icon={<Layers className={ICON} aria-hidden="true" />} label="Rounds" note={plan}>

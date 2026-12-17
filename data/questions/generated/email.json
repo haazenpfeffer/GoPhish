@@ -42,6 +42,10 @@
       }
     ],
     "why": "Our HR writes from bluegrassfreight.com, and the banner says this came from outside. A threat of losing something is there to hurry you past checking.",
+    "discuss": [
+      "How does HR here usually share the holiday schedule?",
+      "A hyphen and an extra word: what is your habit for checking the domain?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -88,6 +92,10 @@
       }
     ],
     "why": "Our domain, a link that matches its text, and a calm deadline. It asks for nothing you wouldn’t do on the intranet anyway.",
+    "discuss": [
+      "What would have to change in this email to make you suspicious?",
+      "Which everyday emails from our own teams would be easiest to fake?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -141,6 +149,10 @@
       }
     ],
     "why": "Locked zips slip past the filters that would catch the malware inside, and pay stubs live in the payroll portal anyway. A real address doesn’t help if someone else is in the mailbox.",
+    "discuss": [
+      "Why would someone put the password right next to a locked file?",
+      "How does payroll here actually send pay stubs?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -210,6 +222,10 @@
       }
     ],
     "why": "“Keep your current password” is bait to get you to type yours in; real password systems don’t work that way. The others point to places you already use, or ask for nothing.",
+    "discuss": [
+      "Which of the real emails in that list did you almost pick, and why?",
+      "What is the quickest check you can do from the inbox list alone?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -232,6 +248,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "A real address and passing checks can still mean someone else is in Rachel’s mailbox. Ask her another way, since a reply would only reach whoever is in it.",
+    "discuss": [
+      "How would you check with Rachel without replying to the email?",
+      "If a coworker’s account sent this, who else might have received it?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [

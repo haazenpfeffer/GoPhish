@@ -9,14 +9,14 @@
  * rank-it), five options (or rank-it's four items) and a dead wrong pick where the type needs them, a non-empty why, callouts
  * that point at something that exists, a scenario's later stages (two or
  * three parts in all, each with five options, an answer, a dead wrong pick
- * and a why), no misspelled field names, and no live
+ * and a why), discussion points (one to three short lines), no misspelled field names, and no live
  * links to real sites in any address field (link destinations, a pop-up's address
  * bar, which-url options).
  *
  * Plain TypeScript with no imports of data, so `node scripts/validate.ts` can run it directly.
  */
 import { CATEGORY_IDS, TIERS } from '../state/rules.ts'
-import { isQuestionType, lettersFor, MAX_STORY_PARTS, OPTION_LETTERS, type OptionLetter, TYPE_INFO, VERDICTS } from './schema.ts'
+import { DISCUSS_LENGTH, isQuestionType, lettersFor, MAX_DISCUSS, MAX_STORY_PARTS, OPTION_LETTERS, type OptionLetter, TYPE_INFO, VERDICTS } from './schema.ts'
 
 type Json = Record<string, unknown>
 
@@ -24,7 +24,7 @@ const isRecord = (value: unknown): value is Json => typeof value === 'object' &&
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText)
 
-const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds', 'prompt', 'content', 'options', 'answer', 'deadWrong', 'tells', 'why', 'source', 'reviewed', 'stages', 'impostor']
+const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds', 'prompt', 'content', 'options', 'answer', 'deadWrong', 'tells', 'why', 'source', 'reviewed', 'stages', 'impostor', 'discuss']
 const STAGE_FIELDS = ['scenario', 'prompt', 'options', 'answer', 'deadWrong', 'why']
 /** The ids a story's later parts get when dealt (see toCards in src/state/deck.ts): the story's id, then -p2, -p3. */
 const PART_ID = /-p\d+$/
@@ -235,6 +235,9 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
   }
   if (q.reviewed !== undefined && typeof q.reviewed !== 'boolean') problems.push(`${where}: "reviewed" should be true or false.`)
   if (q.stages !== undefined) checkStages(q, where, problems)
+  if (q.discuss !== undefined && (!isTextList(q.discuss) || q.discuss.length === 0 || q.discuss.length > MAX_DISCUSS || q.discuss.some((d) => d.length > DISCUSS_LENGTH))) {
+    problems.push(`${where}: "discuss" should list one to ${MAX_DISCUSS} discussion points, each one short line (${DISCUSS_LENGTH} characters at most).`)
+  }
   checkPlainText(q, where, problems)
 
   const content = isRecord(q.content) ? q.content : null

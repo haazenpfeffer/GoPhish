@@ -128,7 +128,8 @@ export function toCard(question: Question, random: () => number): Card {
  * category and timer), with its own id: the story's, then "-p2", "-p3".
  */
 export function toCards(question: Question, random: () => number): Card[] {
-  const { stages, ...first } = question
+  // A story's discussion points belong to the whole story, so they come after its last part.
+  const { stages, discuss, ...first } = question
   if (!stages || stages.length === 0) return [toCard(question, random)]
   const of = stages.length + 1
   const later = stages.map(
@@ -145,6 +146,7 @@ export function toCards(question: Question, random: () => number): Card[] {
       deadWrong: stage.deadWrong,
       why: stage.why,
       source: null,
+      ...(discuss && i === stages.length - 1 ? { discuss } : {}),
     }),
   )
   return [first, ...later].map((q, i) => ({ ...toCard(q, random), part: { number: i + 1, of } }))
@@ -318,6 +320,11 @@ export function cardPrompt(card: Card): string {
   if (q.prompt) return q.prompt
   if (q.type === 'multiple-choice' && q.content.question) return q.content.question
   return q.impostor ? 'Which one is the impostor?' : TYPE_INFO[q.type].prompt
+}
+
+/** The discussion points to put to the room after this card's reveal (none for a story's earlier parts). */
+export function cardDiscuss(card: Card): string[] {
+  return card.question.discuss ?? []
 }
 
 /** How long the players get to answer (milliseconds), under the lobby's timer setting. */

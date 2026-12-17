@@ -18,6 +18,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "A real fraud team already has your card number and won’t ask for the code on the back. Hang up and call the number printed on the card to reach the real bank.",
+    "discuss": [
+      "Has your bank ever called you about fraud? How did you know it was them?",
+      "Where would you find the bank’s real number for the company card?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -77,6 +81,10 @@
       }
     ],
     "why": "A small fee and a countdown are the usual package-text hooks. The others are routine, and none asks you to pay or sign in from a text.",
+    "discuss": [
+      "Which delivery or toll texts have you had lately? Were any of them real?",
+      "What do you do with a scam text: report it, block it or delete it?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -99,6 +107,10 @@
     "answer": "a",
     "deadWrong": "e",
     "why": "External means the account belongs to another organization, and anyone can name their account Help Desk. Our real IT team shows up as internal.",
+    "discuss": [
+      "Have you had a Teams message from outside the company? Did you notice the label?",
+      "Where would you expect our real help desk to message you from?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -121,6 +133,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "No government office takes gift cards or sends a deputy over a phone bill. Finance can check what the company really owes.",
+    "discuss": [
+      "Who in finance would you tell about a call like this?",
+      "Why do threats like a deputy coming to the office work so well?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -143,6 +159,10 @@
     "answer": "c",
     "deadWrong": "e",
     "why": "Callers can make any name and number show up on your screen. If the call asks for anything, hang up and call back on a number you look up.",
+    "discuss": [
+      "Did you know caller ID can be faked? Does that change how you answer?",
+      "What would you do if a call seemed to come from our own office?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -183,6 +203,10 @@
       }
     ],
     "why": "This lure has no link at all: the “refund” call is where they ask for remote access or bank details. Check charges in your own account, not with the number in the email.",
+    "discuss": [
+      "Has anyone had a fake renewal or invoice email with a phone number to call?",
+      "Where would you check what the company actually pays for?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -205,6 +229,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "That code hands your screen and mouse to whoever has it. Only share one in a session you started, with the help desk on a number you know.",
+    "discuss": [
+      "Have you used Quick Assist with our help desk? How did the session start?",
+      "What would you say to end a call like this politely?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -227,6 +255,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Account details help a scammer make a fake bank change look real. A callback on the number in your vendor file reaches the real Harborline.",
+    "discuss": [
+      "Which details about our payments would you never read out over the phone?",
+      "Who would you pass a call like this on to?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -249,6 +281,10 @@
     "answer": "d",
     "deadWrong": "a",
     "why": "Names, titles and org charts are on LinkedIn and company websites. Knowing them is the start of a good script, not proof of who’s calling.",
+    "discuss": [
+      "What could someone learn about you from LinkedIn in five minutes?",
+      "Which details does our help desk ask for to check who you are?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -314,6 +350,10 @@
       }
     ],
     "why": "Our help desk is internal, so an External “IT Support” asking to join a call is the warning. The others are coworkers asking for ordinary things.",
+    "discuss": [
+      "How do you handle chat requests from people you don’t know?",
+      "What would make a chat request stand out as odd to you?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -336,6 +376,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "A reset hands the account to whoever’s on the line, and an urgent executive is the classic setup. Calling back on the number in the directory reaches the real Marcus.",
+    "discuss": [
+      "If you worked the help desk, how would you hold firm with a stressed executive?",
+      "How should we reset MFA for someone we can’t see or call back?"
+    ],
     "source": null,
     "reviewed": false,
     "stages": [
@@ -373,6 +417,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Banks never ask you to move money to keep it safe, and the number on screen can be faked. Hang up and call the bank yourself, using the number on your card.",
+    "discuss": [
+      "Has anyone you know been told to move money to a “safe account”?",
+      "Why does the bank’s real number on caller ID make this so convincing?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -395,6 +443,10 @@
     "answer": "c",
     "deadWrong": "a",
     "why": "Real IT is internal and pushes software through managed tools, not links in a call. Naming a coworker is there to make it feel normal, so check with the help desk.",
+    "discuss": [
+      "How does IT install new software on our laptops? Would they ever send a link in chat?",
+      "Why does naming a coworker who already did it make this more convincing?"
+    ],
     "source": null,
     "reviewed": false
   },
@@ -434,6 +486,10 @@
       }
     ],
     "why": "It follows up on a ticket you opened and points you to numbers you can find yourself. A legit callback request never needs you to trust a number it supplies.",
+    "discuss": [
+      "Which details in this email match how our real help desk works?",
+      "If you missed a call from the help desk, how would you check it was really them?"
+    ],
     "source": null,
     "reviewed": false
   }

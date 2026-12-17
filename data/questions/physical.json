@@ -16,6 +16,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "A found drive can run malware the moment it’s plugged in, and the label is the bait. IT can check it safely; the trash hides an attack nobody hears about.",
+    "discuss": [
+      "Be honest: would curiosity have got the better of you with a label like that?",
+      "Who here would you hand a found drive to, and where do they sit?"
+    ],
     "source": null
   },
   {
@@ -35,6 +39,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Tailgating works because holding the door is polite. Reception can sign them in and help with the boxes; vouching for strangers isn’t your job.",
+    "discuss": [
+      "How do you say no to holding the door without feeling rude?",
+      "What happens here when a delivery arrives? Who is supposed to meet it?"
+    ],
     "source": null
   }
 ]

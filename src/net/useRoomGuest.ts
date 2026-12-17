@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadPhoneIdentity, savePhoneIdentity } from '../utils/storage.ts'
+import { loadPhoneIdentity, loadRemoteIdentity, savePhoneIdentity, saveRemoteIdentity } from '../utils/storage.ts'
 import { callRoomApi, canLinkDirectly, type Link, randomId, readIceList, type RoomError, startGuestLink } from './peer.ts'
 import { type GuestMessage, type HostMessage, type PhoneState, PROTOCOL_VERSION, type RefusalReason } from './protocol.ts'
+import type { RemoteState } from './remote.ts'
 import { openGuestRelay } from './relay.ts'
 import { type IceServer, isRoomReach, type RoomReach } from './roomApi.ts'
 
@@ -50,6 +51,8 @@ const REFUSALS: Partial<Record<string, string>> = {
   cleared: 'That game is over, and the room has been cleared for a new one. Join again to play.',
   'name-taken': 'Someone in this room already has that name. Pick another one.',
   'name-blocked': 'That name isn’t allowed. Pick another one.',
+  'remote-expired': 'This remote code has expired. On the host screen, open Host remote again and scan the new code.',
+  replaced: 'Another phone is now the host remote. To use this one instead, open Host remote on the host screen and scan the code again.',
 }
 
 /** Why the host screen turned this phone away, and the name it suggests instead (for a name that is taken). */
@@ -100,10 +103,23 @@ const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
 /** An error carrying a short reason the retry logic below understands. */
 const problemOf = (reason: string) => Object.assign(new Error(reason), { reason })
 
+/** Who this phone is in the room: a player, or the instructor's host remote (src/net/remote.ts). */
+type Identity =
+  | { kind: 'player'; code: string; token: string; name: string; fish: string }
+  | { kind: 'remote'; code: string; token: string; key: string }
+
+/** The first message on every line: who this phone is. */
+function helloFor(who: Identity): GuestMessage {
+  return who.kind === 'player'
+    ? { v: PROTOCOL_VERSION, t: 'join', token: who.token, name: who.name, fish: who.fish }
+    : { v: PROTOCOL_VERSION, t: 'remote', token: who.token, key: who.key }
+}
+
 /**
  * A phone's side of phone-controller play: joins a room, keeps the line to
  * the host screen alive (reconnecting after the screen locks or the Wi-Fi blips) and
- * exposes the latest snapshot the host screen sent.
+ * exposes the latest snapshot the host screen sent. The host remote uses it
+ * too (`joinAsRemote`), and gets its own view (`remote`) instead.
  *
  * The line is a direct one whenever that is possible. If the host screen has the
  * experimental "phones away from this Wi-Fi" option on and no direct line can
@@ -113,6 +129,8 @@ export function useRoomGuest() {
   const [status, setStatus] = useState<GuestStatus>('idle')
   const [problem, setProblem] = useState<string | null>(null)
   const [state, setState] = useState<PhoneState | null>(null)
+  /** The host remote's view, when this phone is the remote. */
+  const [remote, setRemote] = useState<RemoteState | null>(null)
   /** The route of the live line, or the one being tried while connecting. */
   const [route, setRoute] = useState<GuestRoute | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
@@ -130,7 +148,7 @@ export function useRoomGuest() {
   const link = useRef<Link | null>(null)
   /** Goes up every time a new attempt starts, so an older attempt knows to stop. */
   const attempt = useRef(0)
-  const identity = useRef<{ code: string; token: string; name: string; fish: string } | null>(null)
+  const identity = useRef<Identity | null>(null)
   const wasOnline = useRef(false)
   const statusRef = useRef(status)
   statusRef.current = status
@@ -149,7 +167,7 @@ export function useRoomGuest() {
     claim.current.at = Date.now()
     tabs.current?.postMessage({ t: 'mine', token: who.token, room: code, at: claim.current.at, tab: claim.current.tab })
 
-    const hello = { v: PROTOCOL_VERSION, t: 'join', token: who.token, name: who.name, fish: who.fish } satisfies GuestMessage
+    const hello = helloFor(who)
 
     /** Act on something the host screen sent. */
     const onHostMessage = (text: string) => {
@@ -163,6 +181,10 @@ export function useRoomGuest() {
       if (message.t === 'state') {
         wasOnline.current = true
         setState(message.state)
+        setStatus('online')
+      } else if (message.t === 'remote') {
+        wasOnline.current = true
+        setRemote(message.state)
         setStatus('online')
       } else if (message.t === 'refused') {
         attempt.current++ // stop retrying
@@ -328,8 +350,27 @@ export function useRoomGuest() {
     (code: string, name: string, fish: string) => {
       // The token is this phone's private id; keeping it lets the host screen recognize the phone when it reconnects.
       const token = loadPhoneIdentity().token ?? randomId(24)
-      identity.current = { code, token, name, fish }
+      identity.current = { kind: 'player', code, token, name, fish }
       savePhoneIdentity({ token, name, fish, room: code })
+      setRefusal(null)
+      wasOnline.current = false
+      preferRelay.current = false
+      void connect()
+    },
+    [connect],
+  )
+
+  /**
+   * Connect as the host remote. `key` is the one-time key from the QR code;
+   * empty when this phone paired before and is only coming back (its own
+   * saved token is what the host screen recognizes then).
+   */
+  const joinAsRemote = useCallback(
+    (code: string, key: string) => {
+      // Its own token, never the player one: a phone can be in the game and be the remote in another tab.
+      const token = loadRemoteIdentity().token ?? randomId(24)
+      identity.current = { kind: 'remote', code, token, key }
+      saveRemoteIdentity({ token, room: code })
       setRefusal(null)
       wasOnline.current = false
       preferRelay.current = false
@@ -346,7 +387,7 @@ export function useRoomGuest() {
    */
   const rename = useCallback((name: string, fish: string) => {
     const who = identity.current
-    if (!who || !link.current) return
+    if (!who || who.kind !== 'player' || !link.current) return
     identity.current = { ...who, name, fish }
     savePhoneIdentity({ token: who.token, name, fish, room: who.code })
     link.current.send({ v: PROTOCOL_VERSION, t: 'join', token: who.token, name, fish } satisfies GuestMessage)
@@ -367,11 +408,13 @@ export function useRoomGuest() {
     window.setTimeout(() => line?.close(), 150)
     link.current = null
     const who = identity.current
-    if (who) savePhoneIdentity({ token: who.token, name: who.name, fish: who.fish })
+    if (who?.kind === 'player') savePhoneIdentity({ token: who.token, name: who.name, fish: who.fish })
+    if (who?.kind === 'remote') saveRemoteIdentity({ token: who.token })
     identity.current = null
     wasOnline.current = false
     preferRelay.current = false
     setState(null)
+    setRemote(null)
     setProblem(null)
     setRefusal(null)
     setRoute(null)
@@ -397,8 +440,13 @@ export function useRoomGuest() {
       line?.close() // no goodbye: that would take the player out of the lobby
       wasOnline.current = false
       setState(null)
+      setRemote(null)
       setRoute(null)
-      setProblem('This phone joined the game in another tab, so this tab has stepped aside. Tap Try again to play from this tab instead.')
+      setProblem(
+        who.kind === 'remote'
+          ? 'The host remote is open in another tab, so this tab has stepped aside. Tap Try again to use it here instead.'
+          : 'This phone joined the game in another tab, so this tab has stepped aside. Tap Try again to play from this tab instead.',
+      )
       setStatus('failed')
     }
     return () => {
@@ -428,5 +476,5 @@ export function useRoomGuest() {
     [],
   )
 
-  return { status, problem, refusal, state, route, join, rename, send, retry, leave }
+  return { status, problem, refusal, state, remote, route, join, joinAsRemote, rename, send, retry, leave }
 }

@@ -30,6 +30,10 @@
       { "anchor": "address", "text": "A web page, not Windows: it’s a site pretending to be your computer." }
     ],
     "why": "Microsoft error messages never contain a phone number. Press Esc or F11, close the browser (use Task Manager if it won’t close), don’t restore its tabs, and tell IT so they can check nothing else came along.",
+    "discuss": [
+      "If your screen locked up like this, how would you close the browser without touching the pop-up?",
+      "Has anyone here, or someone in your family, had a “tech support” call or pop-up like this?"
+    ],
     "source": "https://support.microsoft.com/en-US/security/avoid-tech-support-scams"
   },
   {
@@ -62,6 +66,10 @@
       { "anchor": "line:2", "text": "Ctrl+V pastes a command the page already put on your clipboard." }
     ],
     "why": "No real verification asks you to open Run, Terminal or PowerShell. The page already put a command on your clipboard, so pasting it into Notepad still means handling live malware. ClickFix was the second most common attack in ESET’s H1 2026 data.",
+    "discuss": [
+      "Have you ever pasted something into Run, Terminal or PowerShell because a site told you to?",
+      "What would you tell a coworker who had already followed the steps?"
+    ],
     "source": "https://cybelangel.com/fr/blog/how-clickfix-uses-fake-captchas-to-compromise-users/"
   },
   {
@@ -94,6 +102,10 @@
       { "anchor": "line:2", "text": "A download from a web page, posing as an update." }
     ],
     "why": "Browsers update themselves from their own Settings menu, and on work devices IT manages updates. A page that offers one is offering malware.",
+    "discuss": [
+      "How does your browser update itself, and who looks after updates on work laptops?",
+      "Where else do fake “update” prompts show up: email, ads, texts?"
+    ],
     "source": null
   },
   {
@@ -126,6 +138,10 @@
       { "anchor": "line:2", "text": "Whoever made this code gets your session once you sign in with it." }
     ],
     "why": "Device-code phishing uses Microsoft’s real page: the code ties the attacker’s session to your account after you pass MFA yourself. Join from the Teams app, and never enter a code you didn’t ask for. Attempts rose 15x in the first half of 2026.",
+    "discuss": [
+      "If the page itself really is Microsoft’s, what is left to check?",
+      "How do you normally join a Teams meeting, and when would you ever type a code to do it?"
+    ],
     "source": "https://www.phishingbox.com/news/post/device-code-phishing-oauth-authorization-mfa-bypass"
   },
   {
@@ -145,6 +161,10 @@
     "answer": "b",
     "deadWrong": "e",
     "why": "Microsoft never makes unsolicited support calls. Hang up and report it.",
+    "discuss": [
+      "Who do you know who might believe a call like this? How would you warn them?",
+      "What would you say to end a call like this quickly and politely?"
+    ],
     "source": "https://support.microsoft.com/en-US/security/avoid-tech-support-scams"
   }
 ]

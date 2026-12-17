@@ -62,6 +62,7 @@ const BY_ADDRESS = { ignoreVary: true }
 const SCREENS = {
   host: 'src/components/host/HostApp.tsx',
   play: 'src/components/play/PlayApp.tsx',
+  remote: 'src/components/remote/RemoteApp.tsx',
 }
 
 /**
@@ -177,7 +178,7 @@ async function store(cache, url) {
 /**
  * Bring the store in line with the current build. Runs when the worker is
  * first installed and again each time a page opens (the page asks for it,
- * naming its screen: "host" or "play"). Returns the main script of the stored
+ * naming its screen: "host", "play" or "remote"). Returns the main script of the stored
  * page once that page is the current version (so an open page can tell
  * whether it is out of date), or null.
  */
@@ -247,7 +248,7 @@ self.addEventListener('activate', (event) => {
 })
 
 self.addEventListener('message', (event) => {
-  // The page's check-up request: { type: 'sync', screen: 'host' or 'play' }.
+  // The page's check-up request: { type: 'sync', screen: 'host', 'play' or 'remote' }.
   const data = event.data
   if (!data || data.type !== 'sync') return
   event.waitUntil(

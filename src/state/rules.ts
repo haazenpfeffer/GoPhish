@@ -21,7 +21,7 @@ export const DRUMROLL_MS = 2200
  *   lobby        players join; the instructor picks the settings
  *   intro        a round's title card (Shallow Water, Open Ocean, Deep Sea)
  *   question     the host screen shows the lure; phones answer
- *   reveal       answer bars, the tells and the why
+ *   reveal       answer bars, the tells and the why; then, with discussion points on, a few questions to talk over
  *   leaderboard  after each round
  *   wager        before the last question (the Final Catch), everyone wagers on their phone
  *   awards       after the final standings: the ceremony, then Play again or New game
@@ -106,6 +106,12 @@ export interface GameSettings {
   roast: boolean
   /** Also use generated questions nobody has reviewed yet (data/questions/generated/). */
   unreviewed: boolean
+  /**
+   * Discussion points: after each reveal, the host screen (and the phones)
+   * show a few questions to talk over before the game moves on. Can be
+   * switched on and off at any point, mid-game too.
+   */
+  discuss: boolean
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
@@ -115,6 +121,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   categories: [...CATEGORY_IDS],
   roast: true,
   unreviewed: false,
+  discuss: true,
 }
 
 const isIn = <T>(list: readonly T[], value: unknown): value is T => (list as readonly unknown[]).includes(value)
@@ -130,6 +137,7 @@ export function readSettings(value: unknown): GameSettings {
     categories: categories.length > 0 ? categories : [...DEFAULT_GAME_SETTINGS.categories],
     roast: typeof s.roast === 'boolean' ? s.roast : DEFAULT_GAME_SETTINGS.roast,
     unreviewed: typeof s.unreviewed === 'boolean' ? s.unreviewed : DEFAULT_GAME_SETTINGS.unreviewed,
+    discuss: typeof s.discuss === 'boolean' ? s.discuss : DEFAULT_GAME_SETTINGS.discuss,
   }
 }
 

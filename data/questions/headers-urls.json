@@ -23,6 +23,10 @@
       { "anchor": "header:4", "text": "SPF and DMARC both fail for our own domain: our mail servers didn’t send this." }
     ],
     "why": "SPF fail plus DMARC fail for our own domain means our mail servers did not send it.",
+    "discuss": [
+      "Have you ever looked at an email’s headers? Where would you find them in Outlook?",
+      "What would you do with a suspicious email if you couldn’t read the headers at all?"
+    ],
     "source": null
   },
   {
@@ -48,6 +52,10 @@
       { "anchor": "header:3", "text": "Every check passed, for the wrong domain." }
     ],
     "why": "Every check passed, for the wrong domain. SPF, DKIM and DMARC prove mail came from the domain it claims; they can’t tell you that domain is yours.",
+    "discuss": [
+      "If every check passed, why isn’t that enough to trust an email?",
+      "How quickly can you tell our real domain from one that only looks close?"
+    ],
     "source": null
   },
   {
@@ -81,6 +89,10 @@
       { "anchor": "header:5", "text": "The request itself, new bank details today, is what calls for a phone check." }
     ],
     "why": "Every check passes: it really came from Marcus’s mailbox. Headers can’t say whether Marcus wrote it or someone took over his account. Process catches it: call Marcus on the number you already have.",
+    "discuss": [
+      "If the headers say it really came from Marcus, what still has to be checked?",
+      "What would you need to hear on a call to be sure a payment change is real?"
+    ],
     "source": null
   },
   {
@@ -108,6 +120,10 @@
       { "anchor": "option:e", "text": "The real address, then more: verify-account.info owns this one." }
     ],
     "why": "Read the address from the right: the name just before the .com is who owns the site. Starting with the real address proves nothing.",
+    "discuss": [
+      "How do you get to your Microsoft 365 sign-in: a bookmark, the app, or a search?",
+      "Try reading a long address from the right with the person next to you. Does it get easier?"
+    ],
     "source": null
   },
   {
@@ -135,6 +151,10 @@
       { "anchor": "option:e", "text": "The owner is sharepoint-online.com, not sharepoint.com." }
     ],
     "why": "Read right to left from the first single slash: the owner is the last two labels before it. Everything to the left can say anything.",
+    "discuss": [
+      "Which of our own sites do you use most? Would you spot a copy of its address?",
+      "Where could you look up the real address of a company site if you weren’t sure?"
+    ],
     "source": null
   },
   {
@@ -162,6 +182,10 @@
       { "anchor": "option:e", "text": "secure-paypal.com is its own site. PayPal doesn’t own it." }
     ],
     "why": "Four tricks: a digit 1 for an l, PayPal as a mere subdomain, a hyphen that makes com-login.co the owner, and an extra word glued onto the name.",
+    "discuss": [
+      "Which of the four tricks would have fooled you on a phone screen?",
+      "What do you do when a link’s address is too long to read on your phone?"
+    ],
     "source": null
   },
   {
@@ -181,6 +205,10 @@
     "answer": "b",
     "deadWrong": "a",
     "why": "Phishing sites get free certificates too. The padlock says the line is private, not who is on the other end.",
+    "discuss": [
+      "What did you use to think the padlock meant? Where did you learn that?",
+      "If the padlock isn’t proof, what tells you that you’re on the right site?"
+    ],
     "source": null
   }
 ]

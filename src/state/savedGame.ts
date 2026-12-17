@@ -126,7 +126,8 @@ export function upgradeSavedGame(value: unknown, now: number): GameState | null 
   if (g.version === 1 || g.version === 2) return createInitialState(readSettings(g.settings))
   // A save from step 3 (version 3) is a game without a Final Catch or awards yet: it carries on as one.
   const legacy = g.version === 3
-  if (g.version !== GAME_VERSION && !legacy) return null
+  // One from before discussion points (version 4) carries on with none showing.
+  if (g.version !== GAME_VERSION && g.version !== 4 && !legacy) return null
   const settings = readSettings(g.settings)
   if (now - value.savedAt > ROOM_EXPIRY_MS) return createInitialState(settings)
 
@@ -168,6 +169,9 @@ export function upgradeSavedGame(value: unknown, now: number): GameState | null 
   const awards = awardList.map(readAward)
   if (awards.some((a) => a === null)) return null
   const shown = legacy ? 0 : (g.shown as number)
+  // Discussion points only ever show during a reveal.
+  const talk = g.version === GAME_VERSION ? g.talk : false
+  if (typeof talk !== 'boolean') return null
   // The wager phase is only ever on the Final Catch.
   if (g.phase === 'wager' && (!finalCatch || g.round !== plan.length - 1 || g.index !== rounds[g.round]!.length - 1)) return null
 
@@ -191,5 +195,6 @@ export function upgradeSavedGame(value: unknown, now: number): GameState | null 
     wagers,
     awards: awards as GivenAward[],
     shown,
+    talk: talk && g.phase === 'reveal',
   }
 }

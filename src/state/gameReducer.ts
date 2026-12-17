@@ -16,7 +16,7 @@
  */
 
 import { type AwardBook, ceremonySteps, type GivenAward, giveAwards } from './awards.ts'
-import { type Card, cardAnswer, cardDeadWrong, cardLimit, isCardChoice, placedRight } from './deck.ts'
+import { type Card, cardAnswer, cardDeadWrong, cardDiscuss, cardLimit, isCardChoice, placedRight } from './deck.ts'
 import {
   CATEGORY_IDS,
   DEFAULT_GAME_SETTINGS,
@@ -35,7 +35,7 @@ export * from './rules.ts'
 export { standings }
 
 /** The version of the saved-game format. Raise it when GameState changes shape, and teach `upgradeSavedGame` the step. */
-export const GAME_VERSION = 4
+export const GAME_VERSION = 5
 
 export interface Player {
   /** A public id, safe to show to every phone (the room's id for that phone). */
@@ -143,6 +143,11 @@ export interface GameState {
   awards: GivenAward[]
   /** How far the ceremony has got: 0 is its title card, then one more for each award shown (see awards.ts, `ceremonySteps`). */
   shown: number
+  /**
+   * During a reveal: the discussion points are showing (the instructor pressed
+   * Next once, with discussion points on). The next Next moves on.
+   */
+  talk: boolean
 }
 
 /** A player as the room knows them when the game starts (or when they arrive late). */
@@ -183,6 +188,8 @@ export type GameAction =
   | { type: 'REVEAL'; now: number }
   /** The instructor skips the question on screen (S): it counts for nobody, and the game moves on. */
   | { type: 'SKIP'; now: number }
+  /** Switch discussion points on or off (D), at any point: in the lobby or mid-game. */
+  | { type: 'DISCUSSION'; on: boolean }
 
 export function createInitialState(settings: GameSettings = DEFAULT_GAME_SETTINGS): GameState {
   return {
@@ -205,6 +212,7 @@ export function createInitialState(settings: GameSettings = DEFAULT_GAME_SETTING
     wagers: {},
     awards: [],
     shown: 0,
+    talk: false,
   }
 }
 
@@ -229,6 +237,21 @@ export function onFinalCatch(state: GameState): boolean {
 export function currentCard(state: GameState): Card | null {
   if (state.phase !== 'question' && state.phase !== 'reveal') return null
   return state.rounds[state.round]?.[state.index] ?? null
+}
+
+/**
+ * The discussion points on screen, while they are showing (after a reveal,
+ * with discussion points on); null otherwise.
+ */
+export function talkingPoints(state: GameState): string[] | null {
+  const card = currentCard(state)
+  return state.phase === 'reveal' && state.talk && card ? cardDiscuss(card) : null
+}
+
+/** During a reveal: whether the instructor's next Next brings up discussion points (rather than moving on). */
+export function talkComesNext(state: GameState): boolean {
+  const card = currentCard(state)
+  return state.phase === 'reveal' && !state.talk && state.settings.discuss && card !== null && cardDiscuss(card).length > 0
 }
 
 /** The question just played, while its reveal is showing. */
@@ -372,7 +395,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           // "Next" while the timer runs means: stop here and show the answer.
           return reveal(state)
         case 'reveal':
-          return afterQuestion(state, action.now)
+          // With discussion points on, the room talks the question over first.
+          if (talkComesNext(state)) return { ...state, talk: true }
+          return afterQuestion({ ...state, talk: false }, action.now)
         case 'wager':
           // Wagers close; anyone who hasn't wagered plays the Final Catch for its points alone.
           return showQuestion(state, state.round, state.index, action.now)
@@ -425,6 +450,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'REVEAL':
       return reveal(state)
+
+    case 'DISCUSSION': {
+      if (state.settings.discuss === action.on) return state
+      // Switched off while they show: the reveal stays, without them.
+      return { ...state, settings: { ...state.settings, discuss: action.on }, talk: action.on && state.talk }
+    }
 
     case 'SKIP': {
       const card = currentCard(state)

@@ -18,8 +18,15 @@
  * an answer before the reveal. Then the Final Catch (everyone wagers first,
  * and wins or loses it), the awards ceremony (one award each, the top score
  * last, each phone showing its own), Play again (same players, new
- * questions) and New game (an empty room). It saves screenshots in
- * test-results/browser-check/. Any error in a page's console fails the check.
+ * questions) and New game (an empty room). After every reveal, the
+ * discussion points show on the host screen and the phones. The host remote
+ * pairs by its QR code (the key leaves the address, a spent code is refused,
+ * a fresh one moves the remote to another phone), follows the host screen
+ * through a reload, and runs the game: sound, pause, the answer and the
+ * discussion points in hand, next, discussion points off and on (also with
+ * D), skip, start, end and removing a player, then disconnects. It saves
+ * screenshots in test-results/browser-check/. Any error in a page's console
+ * fails the check.
  */
 
 import { type ChildProcess, spawn } from 'node:child_process'
@@ -27,7 +34,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
 import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
-import { type Card, cardAnswer, cardDeadWrong, cardOptions, cardPrompt, toCards } from '../src/state/deck.ts'
+import { type Card, cardAnswer, cardDeadWrong, cardDiscuss, cardOptions, cardPrompt, toCards } from '../src/state/deck.ts'
 import { deadWrongPenalty, maxWager, SCORING } from '../src/state/scoring.ts'
 import { formatChange, formatPoints } from '../src/components/ui/points.ts'
 import { MAX_PLAYERS } from '../src/state/rules.ts'
@@ -368,7 +375,7 @@ try {
   await cardsFit(host, 'Empty lobby')
   await shot(host, 'host-1-lobby-empty')
 
-  step('Settings: rounds, questions per round, timer, Roast mode and categories respond')
+  step('Settings: rounds, questions per round, timer, Roast mode, discussion points and categories respond')
   const settings = host.getByRole('region', { name: 'Game settings' })
   await settings.getByRole('group', { name: 'Rounds' }).getByRole('button', { name: '2' }).click()
   await expect(settings.getByRole('group', { name: 'Rounds' }).getByRole('button', { name: '2' })).toHaveAttribute('aria-pressed', 'true')
@@ -381,6 +388,14 @@ try {
   await expect(settings.getByRole('button', { name: 'AI-era scams' })).toHaveAttribute('aria-pressed', 'false')
   await settings.getByRole('button', { name: 'AI-era scams' }).click()
   await expect(settings.getByRole('group', { name: 'Roast mode' }).getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true')
+  {
+    const discussion = settings.getByRole('button', { name: 'Discussion points' })
+    await expect(discussion).toHaveAttribute('aria-pressed', 'true')
+    await discussion.click()
+    await expect(discussion).toHaveAttribute('aria-pressed', 'false')
+    await discussion.click()
+    await expect(discussion).toHaveAttribute('aria-pressed', 'true')
+  }
 
   step('Generated questions stay out until “Include unreviewed questions” is switched on')
   {
@@ -582,11 +597,81 @@ try {
   await expect(host.getByRole('contentinfo').getByText('3 of 24 phones connected')).toBeVisible({ timeout: 45_000 })
   await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
 
+  step('The phone button opens Host remote: a QR code for the instructor’s own phone')
+  const remoteDialog = host.getByRole('dialog', { name: 'Host remote' })
+  /** Opens Host remote on the host screen and reads the address its QR code holds. */
+  async function remoteCode(): Promise<string> {
+    await host.getByRole('button', { name: /^Host remote/ }).click()
+    await expect(remoteDialog.locator('[data-address] svg')).toBeVisible()
+    return (await remoteDialog.locator('[data-address]').getAttribute('data-address')) ?? ''
+  }
+  /** A phone opens an address from the Host remote QR code. */
+  async function openRemote(url: string, who: string, pretty = false): Promise<Phone> {
+    const context = await phoneContext(browser, pretty)
+    const page = await context.newPage()
+    watch(page, who)
+    await page.goto(url)
+    return { name: who, context, page }
+  }
+  const lobbyRemote = `4 of ${MAX_PLAYERS} players`
+  const firstCode = await remoteCode()
+  if (!firstCode.startsWith(`${BASE}/remote/${code}#`)) problems.push(`The Host remote QR code opens ${firstCode}`)
+  await settled(host)
+  await fitsWindow(host, 'Host remote window')
+  await textFits(host, 'Host remote window')
+  await shot(host, 'host-3b-remote-code')
+
+  step('A phone scans it and becomes the remote: the window closes, the key leaves the address bar, the lobby shows')
+  const firstRemote = await openRemote(firstCode, 'First remote')
+  await expect(firstRemote.page.getByRole('heading', { name: lobbyRemote })).toBeVisible()
+  await expect(remoteDialog).toHaveCount(0)
+  await expect(host.getByRole('button', { name: 'Host remote (connected)' })).toBeVisible()
+  if (new URL(firstRemote.page.url()).hash !== '') problems.push('The remote kept its key in the address bar')
+  for (const name of ['Ana B', 'ana2', 'Bartholomew Jon']) await expect(firstRemote.page.getByRole('list', { name: 'Players' }).getByText(name, { exact: true })).toBeVisible()
+  // The remote is not a player.
+  await expect(host.getByRole('region', { name: 'Players' }).getByLabel(`4 of ${MAX_PLAYERS}`)).toBeVisible()
+
+  step('The spent code is refused; a fresh code moves the remote to another phone, and the first one is told')
+  {
+    const stranger = await openRemote(firstCode, 'Spent code')
+    await expect(stranger.page.getByRole('heading', { name: 'This remote can’t connect' })).toBeVisible()
+    await expect(stranger.page.getByText(/This remote code has expired/)).toBeVisible()
+    await shot(stranger.page, 'remote-0-code-spent')
+    await stranger.context.close()
+  }
+  const freshCode = await remoteCode()
+  await expect(remoteDialog.getByText('A remote is connected. Scanning again moves it to another phone.')).toBeVisible()
+  if (freshCode === firstCode) problems.push('Opening Host remote again showed the same code')
+  const remote = await openRemote(freshCode, 'Remote', true)
+  await expect(remote.page.getByRole('heading', { name: lobbyRemote })).toBeVisible()
+  await expect(remoteDialog).toHaveCount(0)
+  await expect(firstRemote.page.getByText(/Another phone is now the host remote/)).toBeVisible()
+  await firstRemote.context.close()
+  await fitsWindow(remote.page, 'Remote in the lobby')
+  await textFits(remote.page, 'Remote in the lobby')
+  await shot(remote.page, 'remote-1-lobby')
+  /** The remote's big button, by what it says. */
+  const remoteNext = (name: string) => remote.page.getByRole('button', { name, exact: true })
+
+  step('The remote switches the host screen’s sound off and on')
+  {
+    const remoteSound = remote.page.getByRole('button', { name: 'Sound on the host screen' })
+    await expect(remoteSound).toHaveAttribute('aria-pressed', 'true')
+    await remoteSound.click()
+    await expect(hostSound).toHaveAttribute('aria-pressed', 'false')
+    await expect(remoteSound).toHaveAttribute('aria-pressed', 'false')
+    await remoteSound.click()
+    await expect(hostSound).toHaveAttribute('aria-pressed', 'true')
+    await expect(remoteSound).toHaveAttribute('aria-pressed', 'true')
+  }
+  await expect(remoteNext('Start the game')).toBeEnabled()
+
   step('Space starts the game: Round 1, Shallow Water, on the host screen and every phone')
   await host.locator('body').click({ position: { x: 5, y: 5 } })
   await host.keyboard.press('Space')
   await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
-  for (const phone of [ana, twin, bart]) await expect(phone.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+  for (const phone of [ana, twin, bart, remote]) await expect(phone.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+  await expect(remoteNext('Start the round')).toBeEnabled()
   await fitsWindow(host, 'Round intro')
   await shot(host, 'host-4-round-intro')
   await shot(ana.page, 'phone-5-round-intro')
@@ -604,7 +689,7 @@ try {
     await context.close()
   }
 
-  step('A phone and then the host screen reload mid-game; both pick up where they were')
+  step('A phone and then the host screen reload mid-game; both, and the remote, pick up where they were')
   await twin.page.reload()
   await expect(twin.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
   // Just before the host screen reloads, the check swaps the dealt questions for a fixed set
@@ -631,6 +716,9 @@ try {
   await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
   await expect(host.getByText(code, { exact: true }).first()).toBeVisible()
   await expect(ana.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+  // The remote connects again by itself, without a new code.
+  await expect(host.getByRole('button', { name: 'Host remote (connected)' })).toBeVisible({ timeout: 45_000 })
+  await expect(remoteNext('Start the round')).toBeEnabled()
 
   // ---- Playing the rounds ------------------------------------------------------------
   const inGame = [ana, twin, bart]
@@ -647,8 +735,35 @@ try {
     const prompt = cardPrompt(card)
     await expect(host.getByRole('heading', { name: prompt, exact: true })).toBeVisible()
     for (const phone of inGame) await expect(phone.page.getByRole('heading', { name: prompt, exact: true })).toBeVisible()
-    await noLeaks(inGame, card)
+    await expect(remote.page.getByText(prompt, { exact: true })).toBeVisible()
+    await noLeaks([...inGame, remote], card)
     return card
+  }
+
+  /** The discussion points after `card`'s reveal, on the host screen and every phone. */
+  async function checkTalk(card: Card) {
+    const { id } = card.question
+    const points = cardDiscuss(card)
+    await expect(host.getByRole('heading', { name: 'Talk it over' })).toBeVisible()
+    for (const point of points) await expect(host.getByRole('region', { name: 'Discussion points' }).getByText(point, { exact: true })).toBeVisible()
+    for (const phone of [...inGame, remote]) {
+      for (const point of points) await expect(phone.page.getByRole('region', { name: 'Discussion points' }).getByText(point, { exact: true })).toBeVisible()
+    }
+    await settled(host)
+    await fitsWindow(host, `Discussion ${id}`)
+    await cardsFit(host, `Discussion ${id}`)
+    await textFits(host, `Discussion ${id}`)
+    await textFits(ana.page, `Ana's phone on the ${id} discussion`)
+    await textFits(remote.page, `The remote on the ${id} discussion`)
+    await shot(host, `host-talk-${id}`)
+  }
+
+  /** Space on a reveal shows its discussion points (a question without any goes straight on). */
+  async function talkItOver(card: Card) {
+    if (cardDiscuss(card).length === 0) return
+    await expect(host.getByRole('button', { name: /^Talk it over/ })).toBeVisible()
+    await host.keyboard.press('Space')
+    await checkTalk(card)
   }
 
   /**
@@ -746,12 +861,23 @@ try {
   await expect(ana.page.getByText('Locked in')).toBeVisible()
   await expect(ana.page.getByText('You’d report it')).toBeVisible()
 
-  step('Esc pauses the timer on the host screen and every phone; Esc again starts it')
+  step('Esc pauses the timer on the host screen, every phone and the remote; the remote’s Resume and Pause work too; Esc starts it again')
   await host.keyboard.press('Escape')
   await expect(host.getByRole('timer', { name: /^Paused/ })).toBeVisible()
   await expect(twin.page.getByText('Paused. Listen to the instructor.')).toBeVisible()
   await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeDisabled()
   await shot(host, 'host-6-paused')
+  await expect(remote.page.getByText('seconds left, paused')).toBeVisible()
+  await expect(remote.page.getByText('1 of 4 answered')).toBeVisible()
+  await fitsWindow(remote.page, 'Remote on a paused question')
+  await textFits(remote.page, 'Remote on a paused question')
+  await shot(remote.page, 'remote-2-question-paused')
+  await remote.page.getByRole('button', { name: 'Resume', exact: true }).click()
+  await expect(host.getByRole('timer', { name: /seconds left$/ })).toBeVisible()
+  await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeEnabled()
+  await remote.page.getByRole('button', { name: 'Pause', exact: true }).click()
+  await expect(host.getByRole('timer', { name: /^Paused/ })).toBeVisible()
+  await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeDisabled()
   await host.keyboard.press('Escape')
   await expect(host.getByRole('timer', { name: /seconds left$/ })).toBeVisible()
   await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeEnabled()
@@ -772,8 +898,44 @@ try {
   await shot(ana.page, 'phone-8-reveal-right')
   await shot(twin.page, 'phone-9-reveal-wrong')
 
-  step('Question 2 has four lettered answers; “Look closer” shows its email on the phone, bigger on request')
-  await host.keyboard.press('Space')
+  step('The remote has the answer in hand; its “Talk it over” puts the discussion points on the host screen and every phone')
+  {
+    const answerCard = remote.page.getByRole('region', { name: 'The answer' })
+    await expect(answerCard.getByText(q1.question.why)).toBeVisible()
+    await expect(answerCard.getByText('2 of 3 got it right')).toBeVisible()
+    await textFits(remote.page, 'The remote on a reveal')
+    await shot(remote.page, 'remote-3-reveal')
+    await expect(host.getByRole('button', { name: /^Talk it over/ })).toBeVisible()
+    await remoteNext('Talk it over').click()
+    await checkTalk(q1)
+    await shot(host, 'host-7b-discussion')
+    await shot(ana.page, 'phone-9b-discussion')
+    await shot(remote.page, 'remote-4-discussion')
+  }
+
+  step('D switches discussion points off (back to the answer, on the remote too); the remote’s switch turns them on again')
+  {
+    const hostSwitch = host.getByRole('button', { name: 'Discussion points (D)' })
+    const remoteSwitch = remote.page.getByRole('button', { name: 'Discussion points', exact: true })
+    await expect(hostSwitch).toHaveAttribute('aria-pressed', 'true')
+    await host.keyboard.press('d')
+    await expect(hostSwitch).toHaveAttribute('aria-pressed', 'false')
+    await expect(host.getByRole('heading', { name: 'Talk it over' })).toHaveCount(0)
+    await expect(host.getByRole('button', { name: /^Next question/ })).toBeVisible()
+    await expect(ana.page.getByRole('region', { name: 'Discussion points' })).toHaveCount(0)
+    await expect(remoteSwitch).toHaveAttribute('aria-pressed', 'false')
+    await expect(remoteNext('Next question')).toBeEnabled()
+    await remoteSwitch.click()
+    await expect(hostSwitch).toHaveAttribute('aria-pressed', 'true')
+    await expect(remoteSwitch).toHaveAttribute('aria-pressed', 'true')
+    await expect(host.getByRole('button', { name: /^Talk it over/ })).toBeVisible()
+    // Its next button follows: talk first, then the next question.
+    await remoteNext('Talk it over').click()
+    await expect(host.getByRole('heading', { name: 'Talk it over' })).toBeVisible()
+    await remoteNext('Next question').click()
+  }
+
+  step('Question 2 (from the remote’s Next) has four lettered answers; “Look closer” shows its email on the phone, bigger on request')
   const q2 = await nextQuestion()
   await expect(ana.page.getByRole('button', { name: /^A\. / })).toBeVisible()
   await ana.page.getByRole('button', { name: 'Look closer' }).click()
@@ -793,6 +955,7 @@ try {
   await expect(sheet).toHaveCount(0)
   await expect(ana.page.getByRole('button', { name: 'Look closer' })).toBeFocused()
   await playQuestion(q2)
+  await talkItOver(q2)
 
   step('The rest of round 1: a pop-up, and a rank-it with an Undo and partial credit')
   for (;;) {
@@ -800,6 +963,7 @@ try {
     const card = await nextQuestion()
     if (card.question.id === 'M01') break
     await playQuestion(card)
+    await talkItOver(card)
   }
 
   step('S skips the last question of the round, and the round ends on the leaderboard')
@@ -816,6 +980,10 @@ try {
   await fitsWindow(host, 'Leaderboard')
   await shot(host, 'host-8-leaderboard')
   await shot(twin.page, 'phone-10-standing')
+  await expect(remote.page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
+  await expect(remoteNext('Next round')).toBeEnabled()
+  await textFits(remote.page, 'The remote on the leaderboard')
+  await shot(remote.page, 'remote-5-leaderboard')
 
   /** The host's saved game, as the check needs it: scores, wagers and the dealt questions. */
   async function savedGame() {
@@ -906,7 +1074,12 @@ try {
         await textFits(bart.page, 'Bart’s Final Catch reveal')
         await shot(ana.page, 'phone-17-wager-won')
         await shot(bart.page, 'phone-18-wager-lost')
-      } else await playQuestion(await nextQuestion())
+        await talkItOver(card)
+      } else {
+        const card = await nextQuestion()
+        await playQuestion(card)
+        await talkItOver(card)
+      }
       await host.keyboard.press('Space')
       await expect.poll(async () => (await onScreen(host)).phase).not.toBe('reveal')
       if ((await onScreen(host)).phase === 'leaderboard') break
@@ -1006,6 +1179,15 @@ try {
     if (repeats.length > 0) problems.push(`Play again repeated easy questions the bank had others for: ${repeats.join(', ')}`)
   }
 
+  step('The remote starts the round and skips its first question (two taps)')
+  await remoteNext('Start the round').click()
+  await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
+  await remote.page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(remote.page.getByRole('button', { name: 'Tap again to skip' })).toBeVisible()
+  await shot(remote.page, 'remote-6-skip')
+  await remote.page.getByRole('button', { name: 'Tap again to skip' }).click()
+  await expect.poll(async () => (await savedGame()).history.length).toBe(1)
+
   step('S skips through the whole second game to its awards; New game then empties the room')
   for (let i = 0; i < 60 && (await onScreen(host)).phase !== 'awards'; i++) {
     const { phase } = await onScreen(host)
@@ -1013,6 +1195,9 @@ try {
     await expect.poll(async () => (await onScreen(host)).phase !== phase || phase === 'question').toBe(true)
   }
   for (let i = 0; i < 10 && !(await host.getByRole('button', { name: 'New game' }).isVisible()); i++) await host.keyboard.press('Space')
+  await expect(remote.page.getByRole('heading', { name: 'Everyone’s awards' })).toBeVisible()
+  await expect(remote.page.getByRole('button', { name: 'Play again' })).toBeVisible()
+  await shot(remote.page, 'remote-7-awards-done')
   await host.getByRole('button', { name: 'New game' }).click()
   await expect(host.getByRole('button', { name: 'Waiting for players' })).toBeDisabled()
   await expect(ana.page.getByText(/room has been cleared for a new one/)).toBeVisible()
@@ -1030,6 +1215,26 @@ try {
   await host.getByRole('dialog').getByRole('button', { name: 'End game' }).click()
   await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()
   await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
+
+  step('From the remote: start the game, end it (after a confirmation), and remove a player (two taps)')
+  await remoteNext('Start the game').click()
+  await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+  await remote.page.getByRole('button', { name: 'End game' }).click()
+  await remote.page.getByRole('dialog', { name: 'End this game?' }).getByRole('button', { name: 'End game' }).click()
+  await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()
+  await expect(remote.page.getByRole('heading', { name: `1 of ${MAX_PLAYERS} players` })).toBeVisible()
+  await remote.page.getByRole('button', { name: 'Remove Ana B' }).click()
+  await remote.page.getByRole('button', { name: 'Remove?' }).click()
+  await expect(host.getByRole('button', { name: 'Waiting for players' })).toBeDisabled()
+  await expect(remote.page.getByText('Nobody has joined yet.')).toBeVisible()
+
+  step('Disconnect signs the remote out; the host screen shows no remote, and the phone needs a new code')
+  await remote.page.getByRole('button', { name: 'Disconnect', exact: true }).click()
+  await remote.page.getByRole('dialog', { name: 'Stop using this phone as the remote?' }).getByRole('button', { name: 'Disconnect' }).click()
+  await expect(remote.page.getByRole('heading', { name: 'Remote disconnected' })).toBeVisible()
+  await expect(host.getByRole('button', { name: 'Host remote', exact: true })).toBeVisible()
+  await remote.page.reload()
+  await expect(remote.page.getByRole('heading', { name: 'Scan the code on the host screen' })).toBeVisible()
 } catch (error) {
   failed = true
   console.error(error)
