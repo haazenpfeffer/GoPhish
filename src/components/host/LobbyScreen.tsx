@@ -58,7 +58,9 @@ export function LobbyScreen(props: {
       {/* Left: the game's name and how to join */}
       <div className="flex w-[18.5rem] shrink-0 flex-col gap-[0.7rem]">
         <header>
-          <Logo className="text-[1.7rem]" />
+          <h1>
+            <Logo className="text-[1.7rem]" />
+          </h1>
           <p className="mt-[0.45rem] text-[0.85rem] font-semibold text-dim">Spot the lure before it hooks you.</p>
           {ORG_NAME && <p className="mt-[0.15rem] text-[0.7rem] text-faint">Presented by {ORG_NAME}</p>}
         </header>

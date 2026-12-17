@@ -157,26 +157,28 @@ export function PlayGame(props: {
         </Button>
       </header>
 
-      {(shaky || lost) && (
-        <div role="status" className="mt-3 flex items-center gap-3 rounded-xl border border-warn/60 bg-panel px-4 py-3 text-warn">
-          <WifiOff className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <p className="flex-1 text-sm">{lost ? (props.problem ?? 'Lost the connection to the big screen.') : 'Reconnecting to the big screen…'}</p>
-          {lost && (
-            <Button size="md" className="min-h-12" onClick={props.onReconnect}>
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Reconnect
-            </Button>
-          )}
-        </div>
-      )}
+      <main className="flex flex-1 flex-col">
+        {(shaky || lost) && (
+          <div role="status" className="mt-3 flex items-center gap-3 rounded-xl border border-warn/60 bg-panel px-4 py-3 text-warn">
+            <WifiOff className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <p className="flex-1 text-sm">{lost ? (props.problem ?? 'Lost the connection to the big screen.') : 'Reconnecting to the big screen…'}</p>
+            {lost && (
+              <Button size="md" className="min-h-12" onClick={props.onReconnect}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Reconnect
+              </Button>
+            )}
+          </div>
+        )}
 
-      {/* Grayed while the line is down: what's shown may be out of date. */}
-      <div className={`flex flex-1 flex-col transition-opacity ${shaky || lost ? 'opacity-50' : ''}`}>
-        {/* Each new screen surfaces into view (a question and its answer are two screens here). */}
-        <Scene key={`${state.phase}:${state.gameId}:${state.round?.number ?? 0}:${state.question?.n ?? 0}:${editing}`} className="flex flex-1 flex-col">
-          {body}
-        </Scene>
-      </div>
+        {/* Grayed while the line is down: what's shown may be out of date. */}
+        <div className={`flex flex-1 flex-col transition-opacity ${shaky || lost ? 'opacity-50' : ''}`}>
+          {/* Each new screen surfaces into view (a question and its answer are two screens here). */}
+          <Scene key={`${state.phase}:${state.gameId}:${state.round?.number ?? 0}:${state.question?.n ?? 0}:${editing}`} className="flex flex-1 flex-col">
+            {body}
+          </Scene>
+        </div>
+      </main>
     </div>
   )
 }

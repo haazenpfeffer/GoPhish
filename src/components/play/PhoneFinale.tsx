@@ -206,13 +206,14 @@ export function PhoneEnding({ state, headingRef }: { state: PhoneState; headingR
 }
 
 function Stat(props: { Icon: typeof Trophy; label: string; value: string; wide?: boolean }) {
+  // Only a label and its value inside each pair, as screen readers expect; the icon sits in the label, drawn to the left.
   return (
-    <div className={`flex items-center gap-2 ${props.wide ? 'col-span-2' : ''}`}>
-      <props.Icon className="h-5 w-5 shrink-0 text-strong" aria-hidden="true" />
-      <div className="leading-tight">
-        <dt className="text-sm text-dim">{props.label}</dt>
-        <dd className="font-bold tabular-nums">{props.value}</dd>
-      </div>
+    <div className={`relative pl-7 leading-tight ${props.wide ? 'col-span-2' : ''}`}>
+      <dt className="text-sm text-dim">
+        <props.Icon className="absolute top-1/2 left-0 h-5 w-5 -translate-y-1/2 text-strong" aria-hidden="true" />
+        {props.label}
+      </dt>
+      <dd className="font-bold tabular-nums">{props.value}</dd>
     </div>
   )
 }

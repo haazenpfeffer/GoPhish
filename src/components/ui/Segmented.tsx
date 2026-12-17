@@ -32,7 +32,7 @@ export function Segmented<T extends string | number>(props: {
           // dark on the chosen one. In Windows contrast themes, where colors are
           // replaced, the chosen one uses the system's "selected" colors.
           className={`font-semibold transition-colors focus:-outline-offset-4! ${
-            props.compact ? 'min-w-[1.9rem] rounded-[0.38rem] px-[0.5rem] py-[0.18rem] text-[0.72rem]' : 'rounded-lg px-3 py-1.5 text-sm'
+            props.compact ? 'min-h-[1.6rem] min-w-[1.9rem] rounded-[0.38rem] px-[0.5rem] py-[0.18rem] text-[0.72rem]' : 'rounded-lg px-3 py-1.5 text-sm'
           } ${
             props.value === value
               ? 'bg-strong text-on-strong focus:outline-on-strong! forced-colors:bg-[color:Highlight] forced-colors:text-[color:HighlightText] forced-colors:forced-color-adjust-none'

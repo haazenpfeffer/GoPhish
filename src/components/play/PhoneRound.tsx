@@ -252,7 +252,6 @@ function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; 
               key={option.id}
               type="button"
               disabled={props.disabled || placed}
-              aria-label={`${option.id.toUpperCase()}. ${option.label}${placed ? `, placed ${ordinal(place + 1)}` : ''}`}
               onClick={() => setOrder([...order, option.id])}
               className={`flex min-h-16 flex-1 items-center gap-3 rounded-2xl border px-4 py-3 text-left text-lg leading-snug font-bold transition-transform active:scale-[0.98] ${
                 placed ? 'border-strong bg-panel' : 'border-line bg-raised shadow-lg disabled:opacity-50'
@@ -267,7 +266,10 @@ function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; 
                 {placed ? place + 1 : ''}
               </span>
               <LetterBadge id={option.id} className="text-xl" />
+              {/* Read out as "C. The item, placed 1st": the number and letter here are only drawn. */}
+              <span className="sr-only">{option.id.toUpperCase()}. </span>
               <span className="min-w-0">{option.label}</span>
+              {placed && <span className="sr-only">, placed {ordinal(place + 1)}</span>}
             </button>
           )
         })}
