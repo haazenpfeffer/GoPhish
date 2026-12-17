@@ -4,6 +4,7 @@ import type { TurnStatus } from '../../net/useRoomHost.ts'
 import { MAX_PLAYERS, type Phase } from '../../state/rules.ts'
 import { ORG_NAME } from '../../utils/branding.ts'
 import type { JoinAddress } from '../../utils/joinAddress.ts'
+import { SupportLink } from '../ui/SupportLink.tsx'
 
 /**
  * A word about the Cloudflare relay when it isn't working, so the instructor
@@ -55,6 +56,8 @@ export function HostFooter(props: { code: string | null; join: JoinAddress; phas
       )}
       <span className="ml-auto flex items-center gap-[1.2rem] whitespace-nowrap">
         {ORG_NAME && <span>Presented by {ORG_NAME}</span>}
+        {/* Between games only: a click mid-game would pull the instructor away from the room. */}
+        {(props.phase === 'lobby' || props.phase === 'awards') && <SupportLink />}
         <span className="text-faint" aria-hidden="true">
           {props.phase === 'lobby' ? 'Space: start · F: fullscreen · M: sound' : 'Space: next · Esc: pause · S: skip · F: fullscreen · M: sound'}
         </span>

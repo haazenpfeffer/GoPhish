@@ -41,6 +41,31 @@ export function pickQuestion(id: string, difficulty: Tier = 'medium'): Question 
   return { ...rest, type: 'multiple-choice', timerSeconds: 20, content: { question: 'Pick one.' }, options: ['v', 'w', 'x', 'y', 'z'], answer: 'c', deadWrong: 'e' }
 }
 
+/** A sound picture question: multiple-choice with five text-message pictures (from v–z) to pick from. */
+export function pictureQuestion(id: string, difficulty: Tier = 'medium'): Question {
+  const mc = pickQuestion(id, difficulty)
+  const pictures = (mc.options ?? []).map((from) => ({ look: 'text' as const, from, text: `A text from ${from}.` }))
+  return { ...mc, content: { question: 'Which text is the scam?', pictures } }
+}
+
+/** A sound story: a scenario in `parts` parts (two or three), each written v–z with the right answer c and dead wrong e. */
+export function storyQuestion(id: string, difficulty: Tier = 'hard', parts = 3, extra: Partial<Question> = {}): Question {
+  const { tells: _, ...rest } = sampleQuestion(id, difficulty)
+  const stage = (n: number) => ({ scenario: `Part ${n} of ${id}.`, options: ['v', 'w', 'x', 'y', 'z'], answer: 'c', deadWrong: 'e', why: `The why of part ${n}.` })
+  return {
+    ...rest,
+    type: 'scenario',
+    category: 'physical',
+    timerSeconds: 40,
+    content: { scenario: `Part 1 of ${id}.` },
+    options: ['v', 'w', 'x', 'y', 'z'],
+    answer: 'c',
+    deadWrong: 'e',
+    stages: Array.from({ length: parts - 1 }, (_, i) => stage(i + 2)),
+    ...extra,
+  }
+}
+
 /** Dice that always roll the same, so a test's deal never changes. */
 export const fixedRandom = () => 0.5
 

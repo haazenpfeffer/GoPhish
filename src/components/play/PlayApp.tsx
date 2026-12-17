@@ -9,9 +9,11 @@ import { codeInPath } from '../../utils/joinAddress.ts'
 import { hasVisibleText } from '../../utils/names.ts'
 import { haptic, playJoined, unlockSound } from '../../utils/sound.ts'
 import { loadPhoneIdentity } from '../../utils/storage.ts'
+import { isReminderDue } from '../../utils/support.ts'
 import { Button } from '../ui/Button.tsx'
 import { OceanLife } from '../ui/OceanLife.tsx'
 import { CodeTiles } from '../ui/CodeTiles.tsx'
+import { SupportCard } from '../ui/SupportLink.tsx'
 import { JoinForm } from './JoinForm.tsx'
 import { PlayGame } from './PlayGame.tsx'
 
@@ -49,6 +51,8 @@ export default function PlayApp() {
   )
   const sendWager = useCallback((amount: number) => send({ v: PROTOCOL_VERSION, t: 'wager', amount }), [send])
   useStayAwake()
+  // For repeat visitors, a small donation reminder drops in on the join screen (never during a game).
+  const [reminder, setReminder] = useState(isReminderDue)
   const { said, say } = useAnnouncer()
   const page = useRef<HTMLDivElement>(null)
 
@@ -186,6 +190,7 @@ export default function PlayApp() {
       >
         {body}
       </div>
+      {reminder && screen === 'join' && <SupportCard onClose={() => setReminder(false)} />}
       <Announcer text={said} />
     </div>
   )

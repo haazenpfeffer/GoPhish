@@ -44,6 +44,8 @@ export function LobbyScreen(props: {
   canStart: boolean
   /** How many questions each round of this game would get (empty: none match the settings). */
   dealt: readonly number[]
+  /** How many questions in the bank are new and not yet checked by a person (data/questions/generated). */
+  unreviewed: number
   onSettings: (change: Partial<GameSettings>) => void
   onRemove: (id: string) => void
   onStart: () => void
@@ -113,7 +115,7 @@ export function LobbyScreen(props: {
       {/* Right: who is here, the settings, and Start */}
       <div className="flex min-w-0 flex-1 flex-col gap-[0.7rem]">
         <PlayerGrid roster={roster} onRemove={props.onRemove} />
-        <SettingsPanel settings={settings} onSettings={props.onSettings} />
+        <SettingsPanel settings={settings} unreviewed={props.unreviewed} onSettings={props.onSettings} />
         <div className="flex items-center justify-end gap-[1rem]">
           <div className="text-right text-[0.7rem] leading-snug text-dim">
             <p>{questionNote(props.dealt, settings.perRound)}</p>
@@ -204,8 +206,16 @@ function Setting({ icon, label, note, children }: { icon: ReactNode; label: stri
 
 const ICON = 'h-[1.05em] w-[1.05em] shrink-0'
 
-/** The instructor's settings: rounds, questions per round, answer time, categories, Roast mode. */
-function SettingsPanel({ settings, onSettings }: { settings: GameSettings; onSettings: (change: Partial<GameSettings>) => void }) {
+/** The instructor's settings: rounds, questions per round, answer time, categories, Roast mode, and whether to use unreviewed questions. */
+function SettingsPanel({
+  settings,
+  unreviewed,
+  onSettings,
+}: {
+  settings: GameSettings
+  unreviewed: number
+  onSettings: (change: Partial<GameSettings>) => void
+}) {
   const plan = ROUND_PLANS[settings.rounds].map((tier) => ROUND_LOOKS[tier].label).join(' → ')
   const toggleCategory = (id: CategoryId, on: boolean) => {
     const next = on ? [...settings.categories, id] : settings.categories.filter((c) => c !== id)
@@ -215,7 +225,18 @@ function SettingsPanel({ settings, onSettings }: { settings: GameSettings; onSet
 
   return (
     <section aria-label="Game settings" className="flex flex-col gap-[0.45rem] rounded-[1.2rem] border border-line bg-panel/90 p-[0.85rem]">
-      <p className="eyebrow text-[0.75rem]">Game settings</p>
+      <div className="flex items-center justify-between gap-[0.8rem]">
+        <p className="eyebrow text-[0.75rem]">Game settings</p>
+        {/* Only shown when there are new questions nobody has checked yet. They stay out of games unless this is on. */}
+        {unreviewed > 0 && (
+          <Toggle
+            on={settings.unreviewed}
+            label={`Include ${unreviewed} unreviewed questions`}
+            onChange={(on) => onSettings({ unreviewed: on })}
+            className="text-[0.6rem]"
+          />
+        )}
+      </div>
       <div className="grid grid-cols-[auto_auto_auto_auto] justify-between gap-x-[0.8rem]">
         <Setting icon={<Layers className={ICON} aria-hidden="true" />} label="Rounds" note={plan}>
           <Segmented compact label="Rounds" value={settings.rounds} onChange={(rounds) => onSettings({ rounds })} options={ROUND_CHOICES.map((n) => [n, String(n)] as const)} />

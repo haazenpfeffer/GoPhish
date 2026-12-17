@@ -307,6 +307,8 @@ h2 {
 .browser-dot { display: block; width: 0.6em; height: 0.6em; border-radius: 999px; background: #b8c2cc; }
 .browser-address { background: #ffffff; color: #3b4652; border: 1px solid #cfd6de; }
 .popup-page { background: #f3f5f8; }
+/* A picture answer's text message or chat message (src/components/mockups/PictureTiles.tsx). */
+.sms-bubble { background: #e4e9ef; color: #1f2933; }
 .popup-card { background: #ffffff; border: 1px solid #d5dbe2; box-shadow: 0 0.3em 1em rgb(0 0 0 / 0.08); }
 .popup-card-captcha { border-top: 0.3em solid #e8731c; }
 .popup-check { border-color: #cfd6de; background: #fafbfc; }

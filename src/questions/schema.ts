@@ -103,7 +103,29 @@ export interface QuestionContent {
   scenario?: string
   /** The question itself, for multiple-choice (and any type that needs one written out). */
   question?: string
+  /**
+   * Multiple-choice only: five pictures to pick from, in the same order as the
+   * options (which become their short names, for the phones' buttons and the
+   * reveal). Each is drawn as a small mock-up: a text message, an inbox row, a
+   * sign-in window or a chat request.
+   */
+  pictures?: Picture[]
 }
+
+/** The looks a picture can have (see `Picture`). */
+export const PICTURE_LOOKS = ['text', 'inbox', 'signin', 'chat'] as const
+export type PictureLook = (typeof PICTURE_LOOKS)[number]
+
+/** A picture answer, drawn as a small mock-up (never a screenshot, never a real logo). */
+export type Picture =
+  /** A text message on a phone: who it's from (a name or a short code) and what it says. */
+  | { look: 'text'; from: string; text: string }
+  /** One row of an inbox: the sender's name, the subject, a line of the message, and when it came. */
+  | { look: 'inbox'; from: string; subject: string; preview?: string; time?: string }
+  /** A browser window on a sign-in page: its address (written defanged), its heading, and a line under it. */
+  | { look: 'signin'; address: string; title: string; note?: string }
+  /** A chat request (as in Teams): who sent it, their organization, the "External" label, and the first message. */
+  | { look: 'chat'; name: string; org?: string; external?: boolean; text: string }
 
 export interface PopupContent {
   /** The look: a full-screen browser locker, a "verify you are human" page, an update banner, or a plain dialog. */
@@ -115,6 +137,25 @@ export interface PopupContent {
   /** The address bar text, if the pop-up is in a browser. Display text only. */
   address?: string
 }
+
+/**
+ * A later part of a scenario told in stages (see `Question.stages`). It goes
+ * on with the same story: it starts with what you did at the last part (that
+ * part's right answer), then says what happens next.
+ */
+export interface ScenarioStage {
+  scenario: string
+  /** The one-line question on the phone. Leave it out to use the scenario's usual one. */
+  prompt?: string
+  /** Five options, as for any scenario. */
+  options: string[]
+  answer: string
+  deadWrong: string
+  why: string
+}
+
+/** The most parts a scenario in stages may have, the first included. */
+export const MAX_STORY_PARTS = 3
 
 /** One red flag (or, for a legit item, one reason it checks out), pointing at a part of the mock-up. */
 export interface Tell {
@@ -152,6 +193,19 @@ export interface Question {
   source?: string | null
   /** False for generated questions nobody has checked yet: the game skips them unless the lobby says otherwise. */
   reviewed?: boolean
+  /**
+   * Which-url and multiple-choice only: the question asks which option is the
+   * fake one ("Which one is the impostor?"), and the other four are real. Like
+   * phish-or-legit, it has no dead wrong pick: no wrong answer does more harm
+   * than another.
+   */
+  impostor?: boolean
+  /**
+   * Scenarios only: what happens next, part by part. A scenario with stages is
+   * a story in two or three parts (this question is the first), played as
+   * questions in a row, each with its own answer, reveal and points.
+   */
+  stages?: ScenarioStage[]
 }
 
 /** Turn a defanged address (hxxps://lookalike[.]com) back into the plain text shown on screen. */

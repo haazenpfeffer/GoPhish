@@ -6,6 +6,7 @@ import { UrlText } from '../ui/UrlText.tsx'
 import { Mark } from './Callouts.tsx'
 import { EmailMockup } from './EmailMockup.tsx'
 import { HeaderMockup } from './HeaderMockup.tsx'
+import { PictureTiles } from './PictureTiles.tsx'
 import { PopupMockup } from './PopupMockup.tsx'
 
 /**
@@ -37,6 +38,8 @@ export function QuestionView(props: {
   written?: (id: string) => string | null
   /** After the reveal: the right answer (a button's id, or for rank-it every id from first to last). */
   right?: string | readonly string[] | null
+  /** A part of a story (a scenario told in stages): which part, of how many. */
+  part?: { number: number; of: number } | null
 }) {
   const { content, type } = props
   return (
@@ -49,26 +52,29 @@ export function QuestionView(props: {
       {content.email && <EmailMockup email={content.email} />}
       {content.headers && <HeaderMockup headers={content.headers} />}
       {content.popup && <PopupMockup popup={content.popup} />}
-      {content.scenario && <ScenarioCard text={content.scenario} />}
+      {content.scenario && <ScenarioCard text={content.scenario} part={props.part ?? null} />}
       {content.question && content.question !== props.prompt && (
         <Mark anchor="question" as="p" className="text-[1.15em] leading-snug font-semibold">
           {content.question}
         </Mark>
       )}
-      {optionsInView(type) && (
+      {content.pictures ? (
+        <PictureTiles pictures={content.pictures} options={props.options} written={props.written} right={typeof props.right === 'string' ? props.right : null} />
+      ) : optionsInView(type) && (
         <OptionTiles options={props.options} mono={type === 'which-url'} written={props.written} right={props.right ?? null} />
       )}
     </div>
   )
 }
 
-/** A scenario's story, on a card of its own. */
-function ScenarioCard({ text }: { text: string }) {
+/** A scenario's story, on a card of its own. A story in parts says which part this is. */
+function ScenarioCard({ text, part }: { text: string; part: { number: number; of: number } | null }) {
+  const label = !part ? 'The situation' : `${part.number === 1 ? 'The situation' : 'What happens next'} · Part ${part.number} of ${part.of}`
   return (
     <Mark anchor="scenario" className="story rounded-[0.8em] px-[1.3em] pt-[0.9em] pb-[1.1em] shadow-xl">
       <p className="story-label flex items-center gap-[0.4em] text-[0.92em] font-bold tracking-wide uppercase">
         <MessagesSquare className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
-        The situation
+        {label}
       </p>
       <p className="mt-[0.4em] text-[1.35em] leading-snug font-semibold">{text}</p>
     </Mark>

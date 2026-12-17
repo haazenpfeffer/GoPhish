@@ -26,6 +26,7 @@ import { useGame, useSettings } from '../../state/useGame.ts'
 import { useStayAwake } from '../../state/useStayAwake.ts'
 import { joinAddress } from '../../utils/joinAddress.ts'
 import { markPageInUse } from '../../utils/offline.ts'
+import { isReminderDue } from '../../utils/support.ts'
 import { isBlockedName } from '../../utils/profanity.ts'
 import {
   moodFor,
@@ -59,6 +60,7 @@ import { LeaderboardScreen } from './LeaderboardScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
 import { QuestionStage } from './QuestionStage.tsx'
 import { RoundIntro } from './RoundIntro.tsx'
+import { SupportDialog } from './SupportDialog.tsx'
 import { WagerScreen } from './WagerScreen.tsx'
 
 /** A fresh random id for a game, from the browser's secure generator. */
@@ -66,6 +68,8 @@ function newGameId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** How many questions are new and not yet checked by a person; the lobby offers to include them. */
+const UNREVIEWED = BANK.filter((q) => !q.reviewed).length
 /** How long a notice (someone left) stays across the top of the screen. */
 const NOTICE_MS = 5000
 /** After this long with nothing happening, the room rests and the screen may sleep. */
@@ -372,6 +376,17 @@ export default function HostApp() {
     }
   }, [state, say])
 
+  // The donation reminder, for repeat visitors (src/utils/support.ts): it waits until the awards
+  // are done, so it never interrupts a game or covers the lobby's join QR code.
+  const [support, setSupport] = useState(false)
+  const ceremonyDone = state.phase === 'awards' && state.shown > 0 && state.shown > ceremonySteps(state.awards).length
+  useEffect(() => {
+    if (!ceremonyDone || !isReminderDue()) return
+    // A short pause first, so everyone sees the summary of awards.
+    const timer = window.setTimeout(() => setSupport(true), 2500)
+    return () => window.clearTimeout(timer)
+  }, [ceremonyDone])
+
   // Someone joined or left the lobby.
   const lobbyCount = state.phase === 'lobby' ? room.roster.length : -1
   const lastCount = useRef(lobbyCount)
@@ -492,6 +507,7 @@ export default function HostApp() {
         settings={state.settings}
         canStart={canStart}
         dealt={dealt}
+        unreviewed={UNREVIEWED}
         onSettings={(change) => act({ type: 'CONFIGURE', settings: change })}
         onRemove={(id) => removePlayer(id, true)}
         onStart={() => startGame()}
@@ -537,7 +553,7 @@ export default function HostApp() {
       />
     )
   } else if (state.phase === 'wager' && round) {
-    screen = <WagerScreen players={rankedPlayers(state.players)} wagers={state.wagers} round={round} offline={offline} onNext={next} />
+    screen = <WagerScreen players={rankedPlayers(state.players)} wagers={state.wagers} round={round} offline={offline} part={state.rounds[state.round]?.[state.index]?.part} onNext={next} />
   } else if (state.phase === 'awards') {
     screen = <AwardsScreen awards={state.awards} shown={state.shown} onNext={next} onPlayAgain={playAgain} onNewGame={newGame} />
   } else {
@@ -634,6 +650,8 @@ export default function HostApp() {
           <p>Everyone goes back to the lobby and the scores are cleared. Phones stay connected for the next game.</p>
         </Modal>
       )}
+
+      {support && state.phase === 'awards' && <SupportDialog onClose={() => setSupport(false)} />}
 
       {room.elsewhere && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-[1rem] bg-matte p-[2rem] text-center">

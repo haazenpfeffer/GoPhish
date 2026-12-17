@@ -15,7 +15,7 @@
  * This file must not import the question bank: the phone's download includes it.
  */
 import { OPTION_COUNT, OPTION_LETTERS, type QuestionContent, type QuestionType } from '../questions/schema.ts'
-import { type CardOption, cardAnswer, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
+import { type CardOption, cardAnswer, cardContent, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
 import { awardShown, ceremonySteps } from '../state/awards.ts'
 import type { GameState } from '../state/gameReducer.ts'
 import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, rankedPlayers, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
@@ -155,6 +155,8 @@ export interface PhoneQuestion {
   content: QuestionContent
   /** This is the Final Catch, the question everyone wagered on. */
   finalCatch: boolean
+  /** A part of a story (a scenario told in stages): which part, of how many. Null otherwise. */
+  part: { number: number; of: number } | null
 }
 
 export interface PhoneReveal {
@@ -285,8 +287,10 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
       prompt: cardPrompt(card),
       options: cardOptions(card),
       seconds: Math.round(game.limit / 1000),
-      content: card.question.content,
+      // Picture answers in the order of the buttons (it says nothing about which is right).
+      content: cardContent(card),
       finalCatch: catching,
+      part: card.part ?? null,
     },
     answered: game.phase === 'question' ? Object.keys(game.answers).length : 0,
     mine: card && mine ? { choice: mine.choice, report: mine.report } : null,

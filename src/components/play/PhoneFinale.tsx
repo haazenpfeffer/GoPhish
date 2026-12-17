@@ -5,6 +5,7 @@ import { DRUMROLL_MS } from '../../state/rules.ts'
 import { onConsolation, SCORING } from '../../state/scoring.ts'
 import { haptic, playGameOver, playLockIn } from '../../utils/sound.ts'
 import { formatPoints } from '../ui/points.ts'
+import { SupportLink } from '../ui/SupportLink.tsx'
 import { ordinal } from './PhoneRound.tsx'
 
 /**
@@ -200,7 +201,12 @@ export function PhoneEnding({ state, headingRef }: { state: PhoneState; headingR
           {ending.stats.avgSeconds !== null && <Stat Icon={Clock} label="Time on right answers" value={`${ending.stats.avgSeconds} s on average`} wide />}
         </dl>
       </div>
-      {ending.done && <p className="mt-auto text-dim">Thanks for playing! The instructor can start another game from the big screen.</p>}
+      {ending.done && (
+        <div className="mt-auto flex flex-col items-center gap-2">
+          <p className="text-dim">Thanks for playing! The instructor can start another game from the big screen.</p>
+          <SupportLink className="min-h-11 text-sm" />
+        </div>
+      )}
     </section>
   )
 }

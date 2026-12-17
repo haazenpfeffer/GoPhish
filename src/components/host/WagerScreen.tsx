@@ -17,6 +17,8 @@ export function WagerScreen(props: {
   wagers: Readonly<Record<string, number>>
   round: { number: number; total: number; name: string }
   offline: ReadonlySet<string>
+  /** When the Final Catch is the last part of a story: which part it is. */
+  part?: { number: number; of: number }
   onNext: () => void
 }) {
   // Someone with no points has nothing to wager: they count as ready.
@@ -30,7 +32,8 @@ export function WagerScreen(props: {
       </p>
       <h1 className="anim-sink-in font-display text-[3.6rem] leading-none font-black tracking-tight">The Final Catch</h1>
       <p className="mt-[0.6rem] max-w-[48rem] text-[1.05rem] leading-snug text-balance">
-        One hard question. Before you see it, wager <strong>up to half your points</strong> on your phone. Everyone can wager at least{' '}
+        {props.part ? `The story’s last part (part ${props.part.number} of ${props.part.of}).` : 'One hard question.'} Before you see it, wager{' '}
+        <strong>up to half your points</strong> on your phone. Everyone can wager at least{' '}
         {formatPoints(SCORING.wagerConsolation)}.
       </p>
       <p className="mt-[0.3rem] flex items-center gap-[1.2rem] text-[0.95rem] font-semibold">

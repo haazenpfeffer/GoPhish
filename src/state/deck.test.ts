@@ -6,6 +6,7 @@ import {
   canBeFinalCatch,
   cardAnswer,
   cardAnswerLabel,
+  cardContent,
   cardDeadWrong,
   cardOptions,
   cardPrompt,
@@ -15,10 +16,12 @@ import {
   placedRight,
   questionsAvailable,
   toCard,
+  toCards,
   writtenLetter,
 } from './deck.ts'
+import { validateQuestion } from '../questions/validate.ts'
 import { createInitialState, type GameSettings } from './gameReducer.ts'
-import { rankQuestion, sampleQuestion } from './testHelpers.ts'
+import { pictureQuestion, rankQuestion, sampleQuestion, storyQuestion } from './testHelpers.ts'
 
 const defaults = createInitialState().settings
 const settings = (change: Partial<GameSettings>): GameSettings => ({ ...defaults, ...change })
@@ -80,6 +83,74 @@ describe('dealing a game', () => {
     const deal = dealGame(bank, settings({ rounds: 2 }))
     expect(deal.finalCatch).toBe(false)
     expect(deal.rounds.at(-1)!.at(-1)!.question.id).toBe('R9')
+  })
+
+  it('shows picture answers in the order of the buttons, each with its own picture', () => {
+    for (let i = 0; i < 10; i++) {
+      const card = toCard(pictureQuestion('PIC1'), Math.random)
+      const pictures = cardContent(card).pictures ?? []
+      // Button A's picture is the one written for the option shown as A, and so on.
+      expect(pictures.map((p) => (p.look === 'text' ? p.from : ''))).toEqual(cardOptions(card).map((o) => o.label))
+    }
+    expect(validateQuestion(pictureQuestion('PIC1'), 'test', null)).toEqual([])
+  })
+
+  it('asks for the impostor, with no dead wrong pick, when a question says so', () => {
+    const { deadWrong: _, ...rest } = pictureQuestion('IMP1')
+    const card = toCard({ ...rest, content: { pictures: rest.content.pictures }, impostor: true }, Math.random)
+    expect(cardPrompt(card)).toBe('Which one is the impostor?')
+    expect(cardDeadWrong(card)).toBeNull()
+  })
+
+  it('deals a story as one card per part, in a row, each a sound question of its own', () => {
+    const cards = toCards(storyQuestion('ST1'), Math.random)
+    expect(cards.map((c) => c.question.id)).toEqual(['ST1', 'ST1-p2', 'ST1-p3'])
+    expect(cards.map((c) => c.part)).toEqual([
+      { number: 1, of: 3 },
+      { number: 2, of: 3 },
+      { number: 3, of: 3 },
+    ])
+    expect(cards[1]!.question.content.scenario).toBe('Part 2 of ST1.')
+    expect(cards.every((c) => c.question.stages === undefined && c.question.difficulty === 'hard')).toBe(true)
+    // Every part passes the checks a saved game puts it through.
+    for (const card of cards) expect(validateQuestion(card.question, 'test', null)).toEqual([])
+    // A question without stages is one card, with no part.
+    expect(toCards(sampleQuestion('Q1'), Math.random).map((c) => c.part)).toEqual([undefined])
+  })
+
+  it('keeps a story’s parts together in one round, one story a round, never cut short', () => {
+    const stories = [storyQuestion('SA', 'easy'), storyQuestion('SB', 'easy'), storyQuestion('SC', 'easy', 2)]
+    for (let i = 0; i < 30; i++) {
+      const deal = dealGame([...tinyBank(10), ...stories], settings({ rounds: 2, perRound: 5 }), Math.random)
+      const easy = deal.rounds[0]!
+      expect(easy).toHaveLength(5)
+      const parts = easy.filter((c) => c.part)
+      // At most one story in the round, and all of its parts, in order and next to each other.
+      const ids = new Set(parts.map((c) => c.question.id.replace(/-p\d$/, '')))
+      expect(ids.size).toBeLessThanOrEqual(1)
+      if (parts.length > 0) {
+        const start = easy.indexOf(parts[0]!)
+        expect(parts.map((c) => c.part!.number)).toEqual(Array.from({ length: parts[0]!.part!.of }, (_, n) => n + 1))
+        expect(easy.slice(start, start + parts.length)).toEqual(parts)
+      }
+    }
+    // A story too long for the places left isn't dealt at all: here the Final Catch story leaves one place.
+    const tight = dealGame([storyQuestion('SD'), storyQuestion('SE'), sampleQuestion('H1', 'hard')], settings({ rounds: 1, perRound: 4 }), Math.random)
+    const ids = tight.rounds[0]!.map((c) => c.question.id)
+    expect(ids).toHaveLength(3)
+    expect(ids.every((id) => id.startsWith(ids[0]!))).toBe(true)
+  })
+
+  it('makes a hard story the Final Catch when there is one: everyone wagers on its last part', () => {
+    const deal = dealGame([...tinyBank(10), storyQuestion('FIN')], defaults, Math.random)
+    expect(deal.finalCatch).toBe(true)
+    const last = deal.rounds[2]!
+    expect(last).toHaveLength(6)
+    expect(last.slice(-3).map((c) => c.question.id)).toEqual(['FIN', 'FIN-p2', 'FIN-p3'])
+    expect(canBeFinalCatch(last.at(-1)!.question)).toBe(true)
+    // Played last game, it gives way to a hard question that's new.
+    const again = dealGame([...tinyBank(10), storyQuestion('FIN')], defaults, Math.random, new Set(['FIN']))
+    expect(again.rounds.flat().some((c) => c.question.id.startsWith('FIN'))).toBe(false)
   })
 
   it('Play again deals new questions where the bank has enough', () => {

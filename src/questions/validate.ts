@@ -7,14 +7,16 @@
  * What it checks (SPEC.md, "Data files"): every required field, a known type,
  * difficulty and category, exactly one correct answer (a full order for
  * rank-it), five options (or rank-it's four items) and a dead wrong pick where the type needs them, a non-empty why, callouts
- * that point at something that exists, no misspelled field names, and no live
+ * that point at something that exists, a scenario's later stages (two or
+ * three parts in all, each with five options, an answer, a dead wrong pick
+ * and a why), no misspelled field names, and no live
  * links to real sites in any address field (link destinations, a pop-up's address
  * bar, which-url options).
  *
  * Plain TypeScript with no imports of data, so `node scripts/validate.ts` can run it directly.
  */
 import { CATEGORY_IDS, TIERS } from '../state/rules.ts'
-import { isQuestionType, lettersFor, OPTION_LETTERS, type OptionLetter, TYPE_INFO, VERDICTS } from './schema.ts'
+import { isQuestionType, lettersFor, MAX_STORY_PARTS, OPTION_LETTERS, type OptionLetter, TYPE_INFO, VERDICTS } from './schema.ts'
 
 type Json = Record<string, unknown>
 
@@ -22,8 +24,18 @@ const isRecord = (value: unknown): value is Json => typeof value === 'object' &&
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText)
 
-const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds', 'prompt', 'content', 'options', 'answer', 'deadWrong', 'tells', 'why', 'source', 'reviewed']
-const CONTENT_FIELDS = ['setup', 'email', 'headers', 'popup', 'scenario', 'question']
+const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds', 'prompt', 'content', 'options', 'answer', 'deadWrong', 'tells', 'why', 'source', 'reviewed', 'stages', 'impostor']
+const STAGE_FIELDS = ['scenario', 'prompt', 'options', 'answer', 'deadWrong', 'why']
+/** The ids a story's later parts get when dealt (see toCards in src/state/deck.ts): the story's id, then -p2, -p3. */
+const PART_ID = /-p\d+$/
+const CONTENT_FIELDS = ['setup', 'email', 'headers', 'popup', 'scenario', 'question', 'pictures']
+/** Each picture look's fields: the ones it must have, then the ones it may have. */
+const PICTURE_FIELDS: Record<string, { needs: string[]; may: string[] }> = {
+  text: { needs: ['from', 'text'], may: [] },
+  inbox: { needs: ['from', 'subject'], may: ['preview', 'time'] },
+  signin: { needs: ['address', 'title'], may: ['note'] },
+  chat: { needs: ['name', 'text'], may: ['org', 'external'] },
+}
 const EMAIL_FIELDS = ['fromName', 'fromAddress', 'replyTo', 'to', 'sent', 'subject', 'external', 'body', 'links', 'attachments', 'qr', 'quote']
 const POPUP_FIELDS = ['style', 'title', 'lines', 'buttons', 'address']
 const POPUP_STYLES = ['locker', 'captcha', 'update', 'dialog']
@@ -222,6 +234,7 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
     problems.push(`${where}: "source" should be an https:// address (or null).`)
   }
   if (q.reviewed !== undefined && typeof q.reviewed !== 'boolean') problems.push(`${where}: "reviewed" should be true or false.`)
+  if (q.stages !== undefined) checkStages(q, where, problems)
   checkPlainText(q, where, problems)
 
   const content = isRecord(q.content) ? q.content : null
@@ -248,6 +261,7 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
         break
     }
     if (content.email !== undefined && q.type !== 'phish-or-legit' && q.type !== 'spot-the-tell') checkEmail(content.email, `${where} email`, problems)
+    if (content.pictures !== undefined) checkPictures(content.pictures, q.type, `${where} pictures`, problems)
   }
 
   // Options and the answer.
@@ -270,8 +284,13 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
         problems.push(`${where}: "answer" should be one letter, "a" to "e" (the options in order).`)
       }
     }
-    // The dead wrong option: every five-option question has one, and nothing else does.
-    if (kind === 'pick') {
+    // The dead wrong option: every five-option question has one (except one that asks for the impostor), and nothing else does.
+    if (q.impostor !== undefined && (q.impostor !== true || (q.type !== 'which-url' && q.type !== 'multiple-choice'))) {
+      problems.push(`${where}: "impostor" is only for which-url and multiple-choice questions, written "impostor": true.`)
+    }
+    if (kind === 'pick' && q.impostor === true) {
+      if (q.deadWrong !== undefined) problems.push(`${where}: a question that asks for the impostor has no "deadWrong" (the other four are all real). Remove the field.`)
+    } else if (kind === 'pick') {
       if (!letters.includes(q.deadWrong)) problems.push(`${where}: needs "deadWrong", the letter ("a" to "e") of the option that would do real damage. Picking it costs points.`)
       else if (q.deadWrong === q.answer) problems.push(`${where}: "deadWrong" can't be the right answer.`)
     } else if (q.deadWrong !== undefined) {
@@ -294,6 +313,63 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
     })
   }
   return problems
+}
+
+/** Five pictures to pick from (multiple-choice only), one per option, each a known look with its fields. */
+function checkPictures(pictures: unknown, type: unknown, where: string, problems: string[]) {
+  if (type !== 'multiple-choice') {
+    problems.push(`${where}: only a multiple-choice question can have "pictures". Remove the field.`)
+    return
+  }
+  if (!Array.isArray(pictures) || pictures.length !== 5) {
+    problems.push(`${where}: should be a list of five pictures, one for each option, in the same order.`)
+    return
+  }
+  pictures.forEach((picture, i) => {
+    const at = `${where} ${OPTION_LETTERS[i]}`
+    const look = isRecord(picture) ? PICTURE_FIELDS[String(picture.look)] : undefined
+    if (!isRecord(picture) || !look) return problems.push(`${at}: needs a "look": ${Object.keys(PICTURE_FIELDS).join(', ')}.`)
+    unknownFields(picture, ['look', ...look.needs, ...look.may], at, problems)
+    for (const field of look.needs) if (!isText(picture[field])) problems.push(`${at}: needs "${field}".`)
+    for (const field of look.may) {
+      const value = picture[field]
+      if (value !== undefined && (field === 'external' ? typeof value !== 'boolean' : !isText(value))) problems.push(`${at}: "${field}" should be ${field === 'external' ? 'true or false' : 'text'}.`)
+    }
+    if (picture.look === 'signin' && isText(picture.address)) checkAddress(picture.address, `${at} address`, problems)
+  })
+}
+
+/**
+ * A scenario told in stages: `stages` lists the parts after the first (one or
+ * two of them), each a scenario of its own with five options, an answer, a
+ * dead wrong pick and a why.
+ */
+function checkStages(q: Json, where: string, problems: string[]) {
+  if (q.type !== 'scenario') {
+    problems.push(`${where}: only a scenario can have "stages". Remove the field.`)
+    return
+  }
+  const most = MAX_STORY_PARTS - 1
+  if (!Array.isArray(q.stages) || q.stages.length === 0 || q.stages.length > most) {
+    problems.push(`${where}: "stages" should list one or two later parts (a story has ${MAX_STORY_PARTS} parts at most).`)
+    return
+  }
+  // The later parts are dealt with ids of their own: this one plus "-p2", "-p3", which must still fit the id rules.
+  if (isText(q.id) && q.id.length > 21) problems.push(`${where}: a story's id should be 21 characters at most (its parts add "-p2", "-p3").`)
+  const letters = OPTION_LETTERS as readonly unknown[]
+  q.stages.forEach((stage, i) => {
+    const at = `${where} stage ${i + 2}`
+    if (!isRecord(stage)) return problems.push(`${at}: should be a part of the story, written { … }.`)
+    unknownFields(stage, STAGE_FIELDS, at, problems)
+    if (!isText(stage.scenario)) problems.push(`${at}: needs "scenario", what happens next.`)
+    if (stage.prompt !== undefined && (!isText(stage.prompt) || stage.prompt.length > 90)) problems.push(`${at}: "prompt" should be one short line (90 characters at most).`)
+    if (!isTextList(stage.options) || stage.options.length !== 5) problems.push(`${at}: needs exactly five "options".`)
+    else if (new Set(stage.options.map((o) => o.trim().toLowerCase())).size !== 5) problems.push(`${at}: two of the options are the same.`)
+    if (!letters.includes(stage.answer)) problems.push(`${at}: "answer" should be one letter, "a" to "e" (the options in order).`)
+    if (!letters.includes(stage.deadWrong)) problems.push(`${at}: needs "deadWrong", the letter ("a" to "e") of the option that would do real damage. Picking it costs points.`)
+    else if (stage.deadWrong === stage.answer) problems.push(`${at}: "deadWrong" can't be the right answer.`)
+    if (!isText(stage.why)) problems.push(`${at}: needs a "why": one or two sentences the reveal shows.`)
+  })
 }
 
 /** One question file, as read from disk: its path from the project folder and its parsed contents. */
@@ -325,6 +401,8 @@ export function validateBank(files: readonly BankFile[]): string[] {
       if (!isRecord(q) || !isText(q.id)) continue
       const earlier = seen.get(q.id)
       if (earlier) problems.push(`${file.path} ${q.id}: the id "${q.id}" is already used in ${earlier}. Every question needs its own id.`)
+      // (Only in the bank: a saved game's story parts do have such ids.)
+      if (PART_ID.test(q.id)) problems.push(`${file.path} ${q.id}: an id can't end in "-p" and a number: the game names a story's later parts that way.`)
       else seen.set(q.id, file.path)
       if (generated && q.reviewed === undefined) problems.push(`${file.path} ${q.id}: a generated question needs "reviewed": false until someone has checked it.`)
     }

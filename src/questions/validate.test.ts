@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { sampleQuestion } from '../state/testHelpers.ts'
+import { pickQuestion, pictureQuestion, sampleQuestion, storyQuestion } from '../state/testHelpers.ts'
 import { validateBank, validateQuestion } from './validate.ts'
 
 const problems = (q: unknown) => validateQuestion(q, 'email.json', 'email')
@@ -80,6 +80,48 @@ describe('the question checker', () => {
     expect(mc({ answer: 'e', deadWrong: 'a' })).toBe('')
     // Phish-or-legit (a yes/no call) and rank-it (an order) never have one.
     expect(problems(sampleQuestion('P99', 'easy', 'phishing', { deadWrong: 'a' })).join(' ')).toContain('Remove the field')
+  })
+
+  it('checks a scenario told in stages: one or two later parts, each a full set of options', () => {
+    const story = (extra: Record<string, unknown> = {}, stage: Record<string, unknown> = {}) =>
+      validateQuestion({ ...storyQuestion('ST9'), ...extra, stages: [{ ...storyQuestion('ST9').stages![0], ...stage }] }, 'physical.json', 'physical').join(' ')
+    expect(story()).toBe('')
+    expect(validateQuestion(storyQuestion('ST9'), 'physical.json', 'physical')).toEqual([])
+    expect(story({}, { options: ['v', 'w'] })).toContain('stage 2: needs exactly five "options"')
+    expect(story({}, { deadWrong: 'c' })).toContain("stage 2: \"deadWrong\" can't be the right answer")
+    expect(story({}, { why: '' })).toContain('stage 2: needs a "why"')
+    expect(story({}, { tells: [] })).toContain('unknown field "tells"')
+    expect(story({ id: 'A-very-long-story-id-1' })).toContain('21 characters at most')
+    expect(validateQuestion({ ...storyQuestion('ST9'), stages: [] }, 'physical.json', 'physical').join(' ')).toContain('one or two later parts')
+    // Only a scenario can go on in stages.
+    expect(problems(sampleQuestion('P99', 'easy', 'phishing', { stages: storyQuestion('ST9').stages })).join(' ')).toContain('only a scenario can have "stages"')
+    // In the bank, an id can't look like a story's later part.
+    expect(validateBank([{ path: 'data/questions/email.json', data: [sampleQuestion('P9-p2')] }]).join(' ')).toContain('can\'t end in "-p"')
+  })
+
+  it('checks picture answers: five known pictures, multiple-choice only, addresses defanged', () => {
+    const base = pictureQuestion('PIC9')
+    const pics = (pictures: unknown[], type = 'multiple-choice') =>
+      validateQuestion({ ...base, type, category: 'email', content: { ...base.content, pictures } }, 'email.json', 'email').join(' ')
+    const four = base.content.pictures!.slice(0, 4)
+    expect(pics(base.content.pictures!)).toBe('')
+    expect(pics(four)).toContain('five pictures')
+    expect(pics([...four, { look: 'poster', text: 'x' }])).toContain('needs a "look"')
+    expect(pics([...four, { look: 'inbox', from: 'HR' }])).toContain('needs "subject"')
+    expect(pics([...four, { look: 'chat', name: 'IT', text: 'hi', external: 'yes' }])).toContain('"external" should be true or false')
+    expect(pics([...four, { look: 'signin', title: 'Sign in', address: 'https://login.lookalike.com' }])).toContain('defanged')
+    expect(pics([...four, { look: 'signin', title: 'Sign in', address: 'hxxps://login[.]lookalike[.]com' }])).toBe('')
+    expect(pics(base.content.pictures!, 'scenario')).toContain('only a multiple-choice question can have "pictures"')
+  })
+
+  it('lets a question that asks for the impostor go without a dead wrong pick, and only then', () => {
+    const { deadWrong: _, ...noDead } = pickQuestion('M98')
+    const check = (q: Record<string, unknown>) => validateQuestion({ ...q, category: 'email' }, 'email.json', 'email').join(' ')
+    expect(check({ ...noDead, impostor: true })).toBe('')
+    expect(check({ ...pickQuestion('M98'), impostor: true })).toContain('has no "deadWrong"')
+    expect(check(noDead)).toContain('needs "deadWrong"')
+    expect(check({ ...noDead, impostor: 'yes' })).toContain('"impostor" is only for')
+    expect(check({ ...storyQuestion('ST8'), impostor: true })).toContain('"impostor" is only for')
   })
 
   it('catches an id used twice', () => {

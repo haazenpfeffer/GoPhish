@@ -7,6 +7,7 @@ import type { PhoneIdentity } from '../../utils/storage.ts'
 import { Button } from '../ui/Button.tsx'
 import { CodeTiles } from '../ui/CodeTiles.tsx'
 import { Logo } from '../ui/Logo.tsx'
+import { SupportLink } from '../ui/SupportLink.tsx'
 import { FishPicker } from './FishPicker.tsx'
 
 /** A typed room code, tidied: capitals, only the letters codes use, at most four. */
@@ -130,6 +131,7 @@ export function JoinForm(props: {
       </div>
 
       <FishPicker value={fish} onChange={setFish} />
+      <SupportLink className="min-h-11 self-center text-sm" />
 
       {/* The Join button stays in reach at the bottom while the fish list scrolls. */}
       <div className="sticky bottom-0 -mx-4 mt-auto bg-gradient-to-t from-matte via-matte/95 to-transparent px-4 pt-4 pb-1">

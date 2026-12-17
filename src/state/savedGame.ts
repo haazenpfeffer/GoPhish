@@ -12,7 +12,7 @@
  * instructor's settings).
  */
 
-import { lettersFor, type OptionLetter, type Question } from '../questions/schema.ts'
+import { lettersFor, MAX_STORY_PARTS, type OptionLetter, type Question } from '../questions/schema.ts'
 import { validateQuestion } from '../questions/validate.ts'
 import { isFishId } from '../utils/avatars.ts'
 import { readStored, writeStored } from '../utils/storage.ts'
@@ -59,7 +59,15 @@ function readCard(value: unknown): Card | null {
   if (letters.length === 0 ? order !== null : !Array.isArray(order) || order.length !== letters.length || !letters.every((letter) => order.includes(letter))) {
     return null
   }
-  return { question: value.question as Question, order: order as OptionLetter[] | null }
+  const card: Card = { question: value.question as Question, order: order as OptionLetter[] | null }
+  // A part of a story: which part, of how many (two or three). Saves from before stories have none.
+  const { part } = value
+  if (part === undefined) return card
+  if (!isRecord(part) || !Number.isInteger(part.of) || !Number.isInteger(part.number)) return null
+  const of = part.of as number
+  const number = part.number as number
+  if (of < 2 || of > MAX_STORY_PARTS || number < 1 || number > of) return null
+  return { ...card, part: { number, of } }
 }
 
 /** A table of entries by player id, each read by `read`; null if any entry is damaged. */

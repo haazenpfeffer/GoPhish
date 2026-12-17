@@ -78,7 +78,7 @@ export function LookCloser(props: { question: PhoneQuestion; countdown: ReactNod
     >
       <div style={{ fontSize: `${SIZES[size]}em` }}>
         <p className="mb-3 text-[1.15em] leading-snug font-bold">{question.prompt}</p>
-        <QuestionView type={question.type} content={question.content} prompt={question.prompt} options={question.options} />
+        <QuestionView type={question.type} content={question.content} prompt={question.prompt} options={question.options} part={question.part} />
       </div>
     </Modal>
   )

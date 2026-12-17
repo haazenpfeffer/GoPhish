@@ -1,7 +1,7 @@
 import { Check, ChevronRight, CircleCheck, Flag, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Card } from '../../state/deck.ts'
-import { cardAnswer, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
+import { cardAnswer, cardContent, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
 import type { Answer, Player } from '../../state/gameReducer.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
 import { Callouts, calloutsFor } from '../mockups/Callouts.tsx'
@@ -58,6 +58,7 @@ export function QuestionStage(props: {
         <p className="eyebrow text-[0.75rem]">
           Round {props.round.number} of {props.round.total} · {props.round.name} ·{' '}
           {props.finalCatch ? <span className="text-strong">The Final Catch</span> : `Question ${props.number} of ${props.count}`}
+          {card.part && ` · Part ${card.part.number} of ${card.part.of}`}
         </p>
         <h1 className={`${prompt.length > 70 ? 'text-[1.3rem]' : 'text-[1.6rem]'} leading-tight font-black tracking-tight`}>{prompt}</h1>
       </header>
@@ -69,11 +70,12 @@ export function QuestionStage(props: {
             <Callouts marks={marks}>
               <QuestionView
                 type={q.type}
-                content={q.content}
+                content={cardContent(card)}
                 prompt={prompt}
                 options={options}
                 written={(id) => writtenLetter(card, id)}
                 right={revealed ? cardAnswer(card) : null}
+                part={card.part}
               />
             </Callouts>
           </FitBox>

@@ -7,6 +7,11 @@
  * question becomes a card, kept whole in the game state (so a new version of
  * the site arriving mid-game can't change a question under the players).
  *
+ * A scenario told in stages (a "story") is dealt as one card per part, in a
+ * row, each part taking a place in its round. A round has one story at most,
+ * and the Final Catch is a hard story whenever one is to be had: its earlier
+ * parts close the last round, and everyone wagers on its last part.
+ *
  * Questions with options (five, or rank-it's four items) have them shuffled
  * when dealt, and are then lettered A–E by where they appear on screen. So the letter a phone sends
  * says nothing about how the question was written ("the answer is usually b").
@@ -14,7 +19,7 @@
  * This file is given the bank; it doesn't import it. So the rules stay easy to
  * test, and nothing here puts question data in a phone's download.
  */
-import { lettersFor, OPTION_LETTERS, type OptionLetter, type Question, QUESTION_TYPES, type QuestionType, refang, TYPE_INFO, verdictLabel, VERDICTS } from '../questions/schema.ts'
+import { lettersFor, OPTION_LETTERS, type OptionLetter, type Question, type QuestionContent, QUESTION_TYPES, type QuestionType, refang, TYPE_INFO, verdictLabel, VERDICTS } from '../questions/schema.ts'
 import { type GameSettings, ROUND_PLANS, scaledTimer, type Tier } from './rules.ts'
 
 /**
@@ -34,6 +39,8 @@ export interface Card {
    * phish-or-legit, whose two buttons never move.
    */
   order: OptionLetter[] | null
+  /** A part of a story (a scenario told in stages): which part, and how many it has. Left out otherwise. */
+  part?: { number: number; of: number }
 }
 
 /** One answer button as the players see it. `id` is what a phone sends back. */
@@ -67,20 +74,42 @@ export function shuffle<T>(list: readonly T[], random: () => number): T[] {
   return out
 }
 
+/** How many places a question takes in a round: one, or for a story, one per part. */
+export function partsOf(q: Question): number {
+  return 1 + (q.stages?.length ?? 0)
+}
+
+/** How many places these questions take in a round. */
+function placesOf(list: readonly Question[]): number {
+  return list.reduce((sum, q) => sum + partsOf(q), 0)
+}
+
 /**
- * Pick up to `count` questions, spreading them over the categories: one from
- * each category in turn (in a shuffled order), so a round isn't five
- * business-email questions in a row when other categories are switched on.
+ * Pick questions to fill up to `count` places, spreading them over the
+ * categories: one from each category in turn (in a shuffled order), so a
+ * round isn't five business-email questions in a row when other categories
+ * are switched on. A story takes a place per part, only if they all fit, and
+ * only if the round has no story yet (`story`).
  */
-function pickSpread(pool: readonly Dealable[], count: number, random: () => number): Dealable[] {
+function pickSpread(pool: readonly Dealable[], count: number, random: () => number, story = false): Dealable[] {
   const byCategory = new Map<string, Dealable[]>()
   for (const q of shuffle(pool, random)) byCategory.set(q.category, [...(byCategory.get(q.category) ?? []), q])
   const piles = shuffle([...byCategory.values()], random)
   const picked: Dealable[] = []
-  while (picked.length < count && piles.some((p) => p.length > 0)) {
+  let places = 0
+  while (places < count && piles.some((p) => p.length > 0)) {
     for (const pile of piles) {
-      const q = pile.shift()
-      if (q && picked.length < count) picked.push(q)
+      if (places >= count) break
+      // The next question in this pile that still fits.
+      const i = pile.findIndex((q) => partsOf(q) === 1 || (!story && partsOf(q) <= count - places))
+      if (i < 0) {
+        pile.length = 0
+        continue
+      }
+      const [q] = pile.splice(i, 1) as [Dealable]
+      picked.push(q)
+      places += partsOf(q)
+      if (partsOf(q) > 1) story = true
     }
   }
   return picked
@@ -94,20 +123,74 @@ export function toCard(question: Question, random: () => number): Card {
 }
 
 /**
- * Pick up to `count` questions as `pickSpread` does, preferring ones not in
- * `avoid` (the last game's, for Play again): those already played are only
- * used when there aren't enough new ones.
+ * A question made into its cards: one, or for a story, one card per part, in
+ * order. Each later part becomes a scenario of its own (same difficulty,
+ * category and timer), with its own id: the story's, then "-p2", "-p3".
  */
-function pickFresh(pool: readonly Dealable[], count: number, random: () => number, avoid: ReadonlySet<string>): Dealable[] {
-  const picked = pickSpread(pool.filter((q) => !avoid.has(q.id)), count, random)
-  if (picked.length < count) picked.push(...pickSpread(pool.filter((q) => avoid.has(q.id)), count - picked.length, random))
+export function toCards(question: Question, random: () => number): Card[] {
+  const { stages, ...first } = question
+  if (!stages || stages.length === 0) return [toCard(question, random)]
+  const of = stages.length + 1
+  const later = stages.map(
+    (stage, i): Question => ({
+      id: `${question.id}-p${i + 2}`,
+      type: question.type,
+      difficulty: question.difficulty,
+      category: question.category,
+      timerSeconds: question.timerSeconds,
+      ...(stage.prompt === undefined ? {} : { prompt: stage.prompt }),
+      content: { scenario: stage.scenario },
+      options: stage.options,
+      answer: stage.answer,
+      deadWrong: stage.deadWrong,
+      why: stage.why,
+      source: null,
+    }),
+  )
+  return [first, ...later].map((q, i) => ({ ...toCard(q, random), part: { number: i + 1, of } }))
+}
+
+/**
+ * Pick questions for `count` places as `pickSpread` does, preferring ones not
+ * in `avoid` (the last game's, for Play again): those already played are
+ * only used when there aren't enough new ones.
+ */
+function pickFresh(pool: readonly Dealable[], count: number, random: () => number, avoid: ReadonlySet<string>, story = false): Dealable[] {
+  const picked = pickSpread(
+    pool.filter((q) => !avoid.has(q.id)),
+    count,
+    random,
+    story,
+  )
+  const places = placesOf(picked)
+  if (places < count) {
+    picked.push(
+      ...pickSpread(
+        pool.filter((q) => avoid.has(q.id)),
+        count - places,
+        random,
+        story || picked.some((q) => partsOf(q) > 1),
+      ),
+    )
+  }
   return picked
+}
+
+/**
+ * The Final Catch: a hard story when there is a new one to be had (its parts
+ * build up to the wager), otherwise any hard question, new ones first.
+ */
+function pickFinalCatch(pool: readonly Dealable[], random: () => number, avoid: ReadonlySet<string>): Dealable | undefined {
+  const stories = pool.filter((q) => partsOf(q) > 1 && !avoid.has(q.id))
+  const from = stories.length > 0 ? stories : pool
+  const fresh = from.filter((q) => !avoid.has(q.id))
+  return shuffle(fresh.length > 0 ? fresh : from, random)[0]
 }
 
 /**
  * Whether a question can be the Final Catch: hard (as the spec asks), and with
  * one clear right answer, so the wager is simply won or lost (rank-it, with
- * its partial credit, is left out).
+ * its partial credit, is left out). For a story, the wager rides on its last part.
  */
 export function canBeFinalCatch(q: Question): boolean {
   return q.difficulty === 'hard' && TYPE_INFO[q.type].options !== 'order'
@@ -129,32 +212,39 @@ export interface Deal {
  *
  * The last question of the last round is the Final Catch: always a hard
  * question, whatever the round (so a one-round game in Open Ocean still ends
- * on a hard one). It is picked first, so no round deals it twice. With no
- * hard question to be had, the game has no Final Catch.
+ * on a hard one), and a story's last part whenever a hard story is to be had.
+ * It is picked first, so no round deals it twice. With no hard question to be
+ * had, the game has no Final Catch.
  *
  * `avoid`: questions to deal only if there aren't enough others (Play again
  * passes the last game's, so the next one is new where the bank allows).
  */
 export function dealGame(bank: readonly Dealable[], settings: GameSettings, random: () => number = Math.random, avoid: ReadonlySet<string> = new Set()): Deal {
   const tiers = ROUND_PLANS[settings.rounds]
-  const [finalCatch] = pickFresh(bank.filter((q) => usable(q, settings) && canBeFinalCatch(q)), 1, random, avoid)
+  const finalCatch = pickFinalCatch(
+    bank.filter((q) => usable(q, settings) && canBeFinalCatch(q)),
+    random,
+    avoid,
+  )
+  const finalParts = finalCatch ? partsOf(finalCatch) : 0
   const plan: Tier[] = []
   const rounds: Card[][] = []
   tiers.forEach((tier, i) => {
     const pool = bank.filter((q) => q.difficulty === tier && usable(q, settings) && q.id !== finalCatch?.id)
-    // The last round keeps its last place for the Final Catch.
-    const count = i === tiers.length - 1 && finalCatch ? settings.perRound - 1 : settings.perRound
-    const cards = pickFresh(pool, count, random, avoid).map((q) => toCard(q, random))
+    // The last round keeps its last places for the Final Catch (and, for a story, the parts before it).
+    const last = i === tiers.length - 1
+    const count = last ? Math.max(0, settings.perRound - finalParts) : settings.perRound
+    const cards = pickFresh(pool, count, random, avoid, last && finalParts > 1).flatMap((q) => toCards(q, random))
     if (cards.length === 0) return
     plan.push(tier)
     rounds.push(cards)
   })
   if (finalCatch) {
     const last = rounds.at(-1)
-    if (last) last.push(toCard(finalCatch, random))
+    if (last) last.push(...toCards(finalCatch, random))
     else {
       plan.push(tiers.at(-1) ?? 'hard')
-      rounds.push([toCard(finalCatch, random)])
+      rounds.push(toCards(finalCatch, random))
     }
   }
   return { plan, rounds, finalCatch: Boolean(finalCatch) }
@@ -172,6 +262,17 @@ export function cardOptions(card: Card): CardOption[] {
   const written = card.question.options ?? []
   const show = card.question.type === 'which-url' ? refang : (text: string) => text
   return card.order.map((letter, i) => ({ id: OPTION_LETTERS[i] as string, label: show(written[OPTION_LETTERS.indexOf(letter)] ?? '') }))
+}
+
+/**
+ * What the question shows. Picture answers (multiple-choice with `pictures`)
+ * come in the order the players see them, so each lines up with its button.
+ */
+export function cardContent(card: Card): QuestionContent {
+  const { content } = card.question
+  const { pictures } = content
+  if (!pictures || !card.order) return content
+  return { ...content, pictures: card.order.map((letter) => pictures[OPTION_LETTERS.indexOf(letter)]).filter((p) => p !== undefined) }
 }
 
 /** The written letter (as in the bank) of the option shown as `id`: for callouts, which are written against the bank's letters. */
@@ -214,7 +315,9 @@ export function cardAnswerLabel(card: Card): string {
  */
 export function cardPrompt(card: Card): string {
   const q = card.question
-  return q.prompt ?? (q.type === 'multiple-choice' ? q.content.question : undefined) ?? TYPE_INFO[q.type].prompt
+  if (q.prompt) return q.prompt
+  if (q.type === 'multiple-choice' && q.content.question) return q.content.question
+  return q.impostor ? 'Which one is the impostor?' : TYPE_INFO[q.type].prompt
 }
 
 /** How long the players get to answer (milliseconds), under the lobby's timer setting. */

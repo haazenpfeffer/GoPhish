@@ -14,12 +14,13 @@ import {
   standings,
   timeLeft,
 } from './gameReducer.ts'
+import type { Tier } from './rules.ts'
 import { ROOM_EXPIRY_MS, upgradeSavedGame } from './savedGame.ts'
 import { deadWrongPenalty, fairWager, maxWager, onConsolation, partialPoints, pointsFor, questionValue, SCORING, streakBonus, wagerResult } from './scoring.ts'
 import { AWARD_BOOK } from './awardBook.ts'
 import { ceremonySteps } from './awards.ts'
-import { toCard } from './deck.ts'
-import { fixedRandom, newcomer, pickQuestion, rankQuestion, sampleDeal, sampleQuestion, startedGame } from './testHelpers.ts'
+import { toCard, toCards } from './deck.ts'
+import { fixedRandom, newcomer, pickQuestion, rankQuestion, sampleDeal, sampleQuestion, startedGame, storyQuestion } from './testHelpers.ts'
 
 const started = startedGame
 
@@ -118,6 +119,16 @@ describe('saved games', () => {
     const restored = upgradeSavedGame({ savedAt: now - ROOM_EXPIRY_MS - 1, game }, now)
     expect(restored).toMatchObject({ phase: 'lobby', players: [] })
     expect(restored?.settings.timer).toBe(60)
+  })
+
+  it('keeps a story’s parts through a save, and drops a save with a broken one', () => {
+    const story = toCards(storyQuestion('ST1'), fixedRandom)
+    const deal = { plan: ['easy', 'medium', 'hard'] as Tier[], rounds: [sampleDeal().rounds[0]!, sampleDeal().rounds[1]!, [...sampleDeal().rounds[2]!, ...story]], finalCatch: true }
+    const game = gameReducer(createInitialState(), { type: 'START', players: [newcomer(1)], gameId: 'g1', deal })
+    expect(game.finalCatch).toBe(true)
+    expect(upgradeSavedGame({ savedAt: now, game }, now)).toEqual(game)
+    const broken = { ...game, rounds: [game.rounds[0], game.rounds[1], [...game.rounds[2]!.slice(0, -1), { ...story[2], part: { number: 4, of: 3 } }]] }
+    expect(upgradeSavedGame({ savedAt: now, game: broken }, now)).toBeNull()
   })
 
   it('does not trust a damaged save', () => {

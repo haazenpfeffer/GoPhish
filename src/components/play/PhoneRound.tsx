@@ -103,10 +103,12 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
         {question.finalCatch ? (
           <p className="eyebrow text-strong">
             The Final Catch{state.wager?.mine ? ` · wager ${formatPoints(state.wager.mine)}` : ''}
+            {question.part && ` · Part ${question.part.number} of ${question.part.of}`}
           </p>
         ) : (
           <p className="eyebrow">
             Question {question.number} of {question.count}
+            {question.part && ` · Part ${question.part.number} of ${question.part.of}`}
           </p>
         )}
         <Countdown msLeft={msLeft} total={total} paused={state.paused} />
