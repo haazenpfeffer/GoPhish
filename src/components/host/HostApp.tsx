@@ -52,6 +52,7 @@ import {
 
 import { Button } from '../ui/Button.tsx'
 import { Modal } from '../ui/Modal.tsx'
+import { OceanLife, Scene } from '../ui/OceanLife.tsx'
 import { AwardsScreen } from './AwardsScreen.tsx'
 import { HostFooter } from './HostFooter.tsx'
 import { LeaderboardScreen } from './LeaderboardScreen.tsx'
@@ -543,11 +544,22 @@ export default function HostApp() {
     screen = round && <RoundIntro round={round} players={state.players} offline={offline} onStart={next} />
   }
 
+  // Each new screen surfaces into view. A question and its reveal count as one screen, so the reveal doesn't flash.
+  const sceneKey =
+    state.phase === 'question' || state.phase === 'reveal'
+      ? `stage:${state.asked}`
+      : state.phase === 'leaderboard' || state.phase === 'intro'
+        ? `${state.phase}:${state.gameId}:${state.round}`
+        : `${state.phase}:${state.gameId}`
+
   const closeEnd = () => setConfirmEnd(false)
 
   return (
     <div className="ocean relative flex h-dvh flex-col overflow-hidden text-ink">
-      <div className="relative min-h-0 flex-1">{screen}</div>
+      <OceanLife />
+      <Scene key={sceneKey} className="min-h-0 flex-1">
+        {screen}
+      </Scene>
       <HostFooter code={room.code} join={join} phase={state.phase} turn={room.turn} reach={settings.reach} online={online} />
 
       {/* Top right: sound, fullscreen, and ending a game under way. */}

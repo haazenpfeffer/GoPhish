@@ -181,6 +181,79 @@ h2 {
   background: radial-gradient(ellipse 60% 55% at 50% 38%, rgb(255 201 60 / 0.16), transparent 70%);
 }
 
+/* ---- The water's life (src/components/ui/OceanLife.tsx) ---------------- */
+
+/* A fish crossing the whole screen, right to left (or turned round, left to right). */
+@keyframes swim-across {
+  from { transform: translateX(calc(100vw + 2rem)); }
+  to { transform: translateX(-8rem); }
+}
+@keyframes swim-across-right {
+  from { transform: translateX(-8rem) scaleX(-1); }
+  to { transform: translateX(calc(100vw + 2rem)) scaleX(-1); }
+}
+.swimmer {
+  position: absolute;
+  left: 0;
+  color: var(--color-ink);
+  animation: swim-across 70s linear infinite;
+}
+.swimmer-right { animation-name: swim-across-right; }
+/* A gentle up-and-down as it swims. */
+@keyframes wobble {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(0.35rem) rotate(2deg); }
+}
+.swimmer-wobble { animation: wobble 4.5s ease-in-out infinite; }
+/* Bubbles drifting all the way up the screen, slowly. */
+.drift-bubble {
+  bottom: -1rem;
+  opacity: 0;
+  border-color: rgb(200 240 255 / 0.25);
+}
+/*
+ * Light from the surface: soft beams, slanting down. They hold still on
+ * purpose: big moving see-through shapes are costly for a computer without a
+ * graphics card (a classroom PC over Remote Desktop, say).
+ */
+.light-ray {
+  position: absolute;
+  top: -5%;
+  height: 75%;
+  background: linear-gradient(180deg, rgb(140 230 240 / 0.07), transparent 85%);
+  transform: skewX(-12deg);
+  transform-origin: top;
+}
+
+/*
+ * A new screen surfacing: it comes into focus while a band of light sweeps up
+ * across it. It grows into place rather than sliding, so for that moment
+ * nothing sticks out of the page and makes it scroll.
+ */
+@keyframes scene-in {
+  from { transform: scale(0.97); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.anim-scene-in { position: relative; transform-origin: 50% 0; animation: scene-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+/* The band of light's frame: it starts below the screen, and must not make the page longer. */
+.scene-sweep-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+@keyframes sweep-up {
+  from { transform: translateY(100%); opacity: 1; }
+  to { transform: translateY(-100%); opacity: 0; }
+}
+.scene-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, transparent 0%, rgb(61 214 198 / 0.1) 45%, rgb(255 255 255 / 0.06) 50%, transparent 60%);
+  animation: sweep-up 0.8s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -190,7 +263,9 @@ h2 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .bubble { display: none; }
+  .bubble,
+  .swimmer,
+  .scene-sweep-frame { display: none; }
 }
 
 /*

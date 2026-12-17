@@ -9,6 +9,7 @@ import { isBlockedName } from '../../utils/profanity.ts'
 import { useSoundSwitch } from '../../utils/useSoundSwitch.ts'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
+import { Scene } from '../ui/OceanLife.tsx'
 import { FishPicker } from './FishPicker.tsx'
 import { PhoneEnding, PhoneWager } from './PhoneFinale.tsx'
 import { PhoneQuestion, PhoneReveal, PhoneStanding, type SendAnswer } from './PhoneRound.tsx'
@@ -170,7 +171,12 @@ export function PlayGame(props: {
       )}
 
       {/* Grayed while the line is down: what's shown may be out of date. */}
-      <div className={`flex flex-1 flex-col transition-opacity ${shaky || lost ? 'opacity-50' : ''}`}>{body}</div>
+      <div className={`flex flex-1 flex-col transition-opacity ${shaky || lost ? 'opacity-50' : ''}`}>
+        {/* Each new screen surfaces into view (a question and its answer are two screens here). */}
+        <Scene key={`${state.phase}:${state.gameId}:${state.round?.number ?? 0}:${state.question?.n ?? 0}:${editing}`} className="flex flex-1 flex-col">
+          {body}
+        </Scene>
+      </div>
     </div>
   )
 }

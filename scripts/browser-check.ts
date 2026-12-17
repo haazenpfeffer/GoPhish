@@ -212,7 +212,7 @@ async function checkReveal(host: Page, card: Card) {
   if (kind === 'phish-or-legit') await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
   else if (kind === 'pick') await expect(host.getByRole('list', { name: 'How the room answered' }).getByText('Right answer')).toBeVisible()
   else await expect(host.getByRole('list', { name: 'How the room ranked them' })).toBeVisible()
-  await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  await settled(host)
   const badges = await host.locator('.callout-badge').count()
   const tells = card.question.tells?.length ?? 0
   if (badges !== tells) problems.push(`The reveal of ${card.question.id} drew ${badges} callouts for ${tells} tells`)
@@ -281,7 +281,15 @@ interface Phone {
 
 /** A phone-sized window. `pretty` ones are drawn at twice the pixels, for screenshots people will look at. */
 function phoneContext(browser: Browser, pretty = false): Promise<BrowserContext> {
-  return browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: pretty ? 2 : 1 })
+  return browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: pretty ? 2 : 1,
+    // The background's swimming fish never stop. Real phones each draw their own; here one computer with no
+    // graphics card draws every phone, so only the phones in screenshots have them.
+    reducedMotion: pretty ? 'no-preference' : 'reduce',
+  })
 }
 
 /** Opens the join page from the QR code's address, fills in a name (and a fish), and joins. */
@@ -299,6 +307,18 @@ async function openPhone(browser: Browser, name: string, code: string, fish: str
 }
 
 /** The names on the host screen's player grid, in order. */
+/** Waits until everything moving on the page has stopped, except what never stops (the fish swimming in the background). */
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => {})),
+    ),
+  )
+}
+
 async function gridNames(host: Page): Promise<string[]> {
   return host
     .getByRole('region', { name: 'Players' })
@@ -411,7 +431,7 @@ try {
   const names = ['Bartholomew Jon', 'Cy', 'Dana', 'Esmeralda Moon', 'Fitz', 'Gwendolyn Rose', 'Hal', 'Ignatius', 'Jo', 'Kwame', 'Lin', 'Marisol', 'Nadia', 'Oskar', 'Priya', 'Quinn', 'Rafael', 'Sofia', 'Tomasz', 'Uma', 'Vikram', 'Wren']
   for (const name of names) extras.push(await openPhone(browser, name, code, null))
   await expect(host.getByRole('region', { name: 'Players' }).getByLabel(`${MAX_PLAYERS} of ${MAX_PLAYERS}`)).toBeVisible()
-  await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  await settled(host)
   const fish = await host
     .getByRole('region', { name: 'Players' })
     .locator('li svg[data-fish]')
@@ -708,7 +728,7 @@ try {
   // Latecomer joined after the start: playing along, so named under the leaderboard but not on it.
   await expect(host.getByRole('list', { name: 'Top players' }).getByText('Latecomer')).toHaveCount(0)
   await expect(host.getByText('Playing along (joined partway through): Latecomer')).toBeVisible()
-  await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  await settled(host)
   await host.waitForTimeout(1800)
   await fitsWindow(host, 'Leaderboard')
   await shot(host, 'host-8-leaderboard')

@@ -10,6 +10,7 @@ import { hasVisibleText } from '../../utils/names.ts'
 import { haptic, playJoined, unlockSound } from '../../utils/sound.ts'
 import { loadPhoneIdentity } from '../../utils/storage.ts'
 import { Button } from '../ui/Button.tsx'
+import { OceanLife } from '../ui/OceanLife.tsx'
 import { CodeTiles } from '../ui/CodeTiles.tsx'
 import { JoinForm } from './JoinForm.tsx'
 import { PlayGame } from './PlayGame.tsx'
@@ -176,10 +177,11 @@ export default function PlayApp() {
   }
 
   return (
-    <div className="ocean min-h-dvh text-ink">
+    <div className="ocean relative min-h-dvh text-ink">
+      <OceanLife few />
       <div
         ref={page}
-        className="mx-auto flex min-h-dvh max-w-md flex-col px-4"
+        className="relative mx-auto flex min-h-dvh max-w-md flex-col px-4"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
       >
         {body}
