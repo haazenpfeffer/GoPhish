@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.vite
+.netlify
+npm-debug.log*
+*.tsbuildinfo
+test-results
+playwright-report

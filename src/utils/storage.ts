@@ -1,0 +1,132 @@
+/**
+ * Saving to the browser's localStorage: this device's settings, the room a
+ * host screen has open and what a phone remembers about itself. (The game
+ * itself is saved by src/state/savedGame.ts, which uses `readStored` and
+ * `writeStored`.) Every call is wrapped because storage can be full, blocked,
+ * or unavailable in private windows; the game must keep working regardless.
+ *
+ * This file must not import the question bank: phones use it, and the phone's
+ * download carries no questions or answers.
+ */
+
+import { isRoomReach, type RoomReach } from '../net/roomApi.ts'
+import { isFishId } from './avatars.ts'
+
+const SETTINGS_KEY = 'gone-phishin:settings:v1'
+
+/** Read a saved value, or null if there is none or it can't be read. */
+export function readStored(key: string): unknown {
+  try {
+    const raw = window.localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+/** Save a value. Fails quietly: the game works without storage, it just forgets on refresh. */
+export function writeStored(key: string, value: unknown): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Nothing useful to do: the game simply won't survive a refresh.
+  }
+}
+
+export function removeStored(key: string): void {
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // nothing to clean up
+  }
+}
+
+// ---- This device's settings ----------------------------------------------------
+
+export interface Settings {
+  /**
+   * How phones may reach this host screen. `far` (the default) tries a direct
+   * link, then Cloudflare's TURN relay, then the site relay, because classroom
+   * networks often block direct links between devices. `near` is same-Wi-Fi
+   * only; `relay` sends every phone through the site relay (for testing).
+   */
+  reach: RoomReach
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  reach: 'far',
+}
+
+export function loadSettings(): Settings {
+  const saved = readStored(SETTINGS_KEY)
+  if (typeof saved !== 'object' || saved === null) return DEFAULT_SETTINGS
+  const s = saved as Partial<Record<keyof Settings, unknown>>
+  return {
+    reach: isRoomReach(s.reach) ? s.reach : DEFAULT_SETTINGS.reach,
+  }
+}
+
+export function saveSettings(settings: Settings): void {
+  writeStored(SETTINGS_KEY, settings)
+}
+
+// ---- Phone rooms ---------------------------------------------------------------
+
+const ROOM_KEY = 'gone-phishin:room:v1'
+const PHONE_KEY = 'gone-phishin:phone:v1'
+
+/** The room this host screen has open, kept so a page refresh does not strand the phones. */
+export interface SavedRoom {
+  code: string
+  /** Proves to the room service that this host screen owns the code. */
+  hostKey: string
+  /** Everyone who joined, in the order they joined. `id` is safe to show other phones; `token` is private. */
+  roster: { token: string; id: string; name: string; fish: string }[]
+  /** Phone tokens in seating order, fixed when the game starts (empty in the lobby). */
+  seats: string[]
+}
+
+export function loadRoom(): SavedRoom | null {
+  const saved = readStored(ROOM_KEY)
+  if (typeof saved !== 'object' || saved === null) return null
+  const r = saved as Partial<SavedRoom>
+  const ok =
+    typeof r.code === 'string' &&
+    typeof r.hostKey === 'string' &&
+    Array.isArray(r.roster) &&
+    r.roster.every((p) => p && typeof p.token === 'string' && typeof p.id === 'string' && typeof p.name === 'string' && isFishId(p.fish)) &&
+    Array.isArray(r.seats) &&
+    r.seats.every((t) => typeof t === 'string')
+  if (!ok) return null
+  return { code: r.code!, hostKey: r.hostKey!, roster: r.roster!, seats: r.seats! }
+}
+
+export function saveRoom(room: SavedRoom | null): void {
+  if (room) writeStored(ROOM_KEY, room)
+  else removeStored(ROOM_KEY)
+}
+
+/** What a phone remembers about itself, so it is recognized when it reconnects. */
+export interface PhoneIdentity {
+  token: string
+  name: string
+  fish: string
+  /** The room this phone last joined. */
+  room: string
+}
+
+export function loadPhoneIdentity(): Partial<PhoneIdentity> {
+  const saved = readStored(PHONE_KEY)
+  if (typeof saved !== 'object' || saved === null) return {}
+  const p = saved as Record<string, unknown>
+  return {
+    token: typeof p.token === 'string' ? p.token : undefined,
+    name: typeof p.name === 'string' ? p.name : undefined,
+    fish: isFishId(p.fish) ? p.fish : undefined,
+    room: typeof p.room === 'string' ? p.room : undefined,
+  }
+}
+
+export function savePhoneIdentity(identity: Partial<PhoneIdentity>): void {
+  writeStored(PHONE_KEY, identity)
+}

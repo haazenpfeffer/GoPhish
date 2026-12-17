@@ -1,0 +1,11 @@
+{
+  "note": "Names are checked against these lists on the phone and again on the host screen. 'words' are blocked only as a whole word, so names that merely contain them (Cassidy, Scunthorpe, Essex, Hancock) are fine. 'anywhere' is blocked even inside a longer name, so keep it to strings that never turn up in real names. Lower-case letters only; spaces, digits and symbols are ignored when checking (f.u.c.k and fvck-style spellings are caught too).",
+  "words": [
+    "anal", "arse", "ass", "chink", "cock", "coon", "cum", "cunt", "dick", "dicks", "fag", "fags", "gook", "hoe", "jizz",
+    "kike", "nazi", "piss", "prick", "rape", "sex", "spic", "tit", "tits", "tranny"
+  ],
+  "anywhere": [
+    "asshole", "bastard", "bitch", "bollock", "bullshit", "dickhead", "dildo", "faggot", "fuck", "hitler", "motherf", "nigga",
+    "nigger", "penis", "porn", "pussy", "rapist", "retard", "shit", "slut", "twat", "vagina", "wank", "wetback", "whore"
+  ]
+}

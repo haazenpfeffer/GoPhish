@@ -1,0 +1,355 @@
+import { Maximize2, Minimize2, RefreshCw, Square } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
+import { type RoomHost, type RoomPace, useRoomHost } from '../../net/useRoomHost.ts'
+import { currentRound, type GameAction, MAX_PLAYERS, MIN_PLAYERS } from '../../state/gameReducer.ts'
+import { Announcer, useAnnouncer } from '../../state/useAnnouncer.tsx'
+import { useGame, useSettings } from '../../state/useGame.ts'
+import { useStayAwake } from '../../state/useStayAwake.ts'
+import { joinAddress } from '../../utils/joinAddress.ts'
+import { isBlockedName } from '../../utils/profanity.ts'
+import { Button } from '../ui/Button.tsx'
+import { Modal } from '../ui/Modal.tsx'
+import { HostFooter } from './HostFooter.tsx'
+import { LobbyScreen } from './LobbyScreen.tsx'
+import { RoundIntro } from './RoundIntro.tsx'
+
+/** A fresh random id for a game, from the browser's secure generator. */
+function newGameId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** How long a notice (someone left) stays across the top of the screen. */
+const NOTICE_MS = 5000
+/** After this long with nothing happening, the room rests and the screen may sleep. */
+const IDLE_MS = 30 * 60_000
+
+/** Whether a key press belongs to a text box or button that has the focus (so it isn't a game shortcut). */
+function typingOrPressing(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName)
+}
+
+/**
+ * The host screen: the computer plugged into the projector. It holds the one
+ * true copy of the game, keeps the room open for phones, and shows each phase.
+ * The instructor drives it with the mouse or the keyboard:
+ *
+ *   Space or Enter  next          F  fullscreen
+ *   Esc             pause timer   S  skip question   (from milestone 2)
+ */
+export default function HostApp() {
+  const { state, dispatch, latest, stop: stopGame } = useGame()
+  const [settings] = useSettings()
+  const { said, say } = useAnnouncer()
+  const lastActivity = useRef(Date.now())
+  const roomView = useRef<RoomHost | null>(null)
+  const [confirmEnd, setConfirmEnd] = useState(false)
+
+  /** A short message across the top of the screen (someone left), cleared after a few seconds. */
+  const [notice, setNotice] = useState<string | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  /**
+   * Phones the instructor removed during this game, by their private token.
+   * They can't come back as late arrivals until the next game. (Removing
+   * someone in the lobby only takes them off the list: they can join again.)
+   */
+  const removed = useRef(new Set<string>())
+
+  // ---- starting, removing, and the phones' requests ---------------------------------
+
+  const startGame = () => {
+    const room = roomView.current
+    if (!room || latest().phase !== 'lobby') return
+    const ready = room.roster.filter((p) => p.online)
+    if (ready.length < MIN_PLAYERS) {
+      say('A game needs at least one player with their phone connected.')
+      return
+    }
+    // The players are built from the seats actually taken, so the two always line up.
+    // (A phone that is listed but not connected right now can join again as a late arrival.)
+    const seats = room.takeSeats(ready.slice(0, MAX_PLAYERS).map((p) => p.token))
+    const players = seats.flatMap((token) => {
+      const phone = ready.find((p) => p.token === token)
+      return phone ? [{ id: phone.id, name: phone.name, fish: phone.fish }] : []
+    })
+    removed.current.clear()
+    act({ type: 'START', players, gameId: newGameId() })
+  }
+
+  /**
+   * Take someone out: they tapped Leave, or the instructor removed them. Off the
+   * room's list (their phone is told) and out of a game under way.
+   */
+  const removePlayer = (id: string, byInstructor: boolean) => {
+    const room = roomView.current
+    const entry = room?.roster.find((p) => p.id === id)
+    if (byInstructor && entry && latest().phase !== 'lobby') removed.current.add(entry.token)
+    room?.remove(id)
+    act({ type: 'REMOVE_PLAYER', playerId: id })
+  }
+
+  /** Run an action from the host screen's own controls. */
+  const act = (action: GameAction) => {
+    lastActivity.current = Date.now()
+    if (action.type === 'LOBBY') {
+      roomView.current?.clearSeats()
+      removed.current.clear()
+    }
+    dispatch(action)
+  }
+
+  const handlePhoneMessage = (token: string, message: GuestMessage) => {
+    lastActivity.current = Date.now()
+    const entry = roomView.current?.roster.find((p) => p.token === token)
+    // Someone who taps Leave comes off the list, at any point. (A phone that only loses
+    // its connection keeps its place, shown grayed out, and can come back.)
+    if (message.t === 'bye' && entry) removePlayer(entry.id, false)
+    // Answers, rankings and wagers arrive in the next milestones.
+  }
+
+  const room = useRoomHost({
+    enabled: true,
+    pace: (): RoomPace => {
+      const idle = Date.now() - lastActivity.current
+      if (idle > IDLE_MS) return 'paused'
+      // Look often while people are arriving or someone has dropped out; otherwise now and then.
+      const waiting = latest().phase === 'lobby' || (roomView.current?.roster.some((p) => !p.online) ?? false)
+      return waiting && idle < 5 * 60_000 ? 'fast' : 'slow'
+    },
+    reach: settings.reach,
+    idle: () => Date.now() - lastActivity.current,
+    admit: ({ token, name, known, headcount }) => {
+      const inLobby = latest().phase === 'lobby'
+      // A new name is checked against the word list (in the lobby a known phone may be renaming itself).
+      if ((inLobby || !known) && isBlockedName(name)) return 'name-blocked'
+      if (removed.current.has(token)) return 'removed'
+      if (known) return null
+      // Anyone may join until 24 are listed, mid-game too: late arrivals play from 0 points.
+      return headcount < MAX_PLAYERS ? null : 'full'
+    },
+    onMessage: handlePhoneMessage,
+  })
+  roomView.current = room
+
+  // Someone who joined after the start has been given a seat at the end: they play from here, at 0 points.
+  const { roster, seats } = room
+  useEffect(() => {
+    if (state.phase === 'lobby') return
+    for (const phone of roster) {
+      if (seats.includes(phone.token) && !state.players.some((p) => p.id === phone.id)) {
+        dispatch({ type: 'ADD_PLAYER', player: { id: phone.id, name: phone.name, fish: phone.fish } })
+        say(`${phone.name} joined the game.`)
+      }
+    }
+  }, [roster, seats, state.phase, state.players, dispatch, say])
+
+  // ---- sending each phone its view -------------------------------------------------
+
+  const { code: roomCode, send: sendToPhone } = room
+  const rosterKey = JSON.stringify(room.roster)
+  useEffect(() => {
+    lastActivity.current = Date.now()
+    if (!roomCode) return
+    const now = Date.now()
+    for (const phone of room.roster) {
+      if (!phone.online) continue
+      sendToPhone(phone.token, { v: PROTOCOL_VERSION, t: 'state', state: buildPhoneState({ game: state, room: roomCode, roster: room.roster, token: phone.token, now }) })
+    }
+    // `rosterKey` stands in for the roster list, which is rebuilt on every render.
+  }, [state, roomCode, rosterKey, sendToPhone])
+
+  // Keep the projector's screen on: nobody touches the host computer for long stretches.
+  useStayAwake(!room.elsewhere)
+
+  // Once the room has moved to another tab, this tab's copy of the game stands still: no saves.
+  // (A layout effect, so it runs before any save of this same update.)
+  const elsewhere = room.elsewhere
+  useLayoutEffect(() => {
+    if (elsewhere) stopGame()
+  }, [elsewhere, stopGame])
+
+  // ---- spoken notices as people come and go -------------------------------------------
+
+  const previous = useRef(state)
+  useEffect(() => {
+    const before = previous.current
+    previous.current = state
+    if (before === state) return
+    if (before.gameId === state.gameId && before.phase !== 'lobby' && state.players.length < before.players.length) {
+      const gone = before.players.filter((p) => !state.players.some((q) => q.id === p.id)).map((p) => p.name)
+      const words = `${gone.join(' and ')} left the game.`
+      say(words)
+      setNotice(words)
+    }
+    const round = currentRound(state)
+    if (state.phase === 'intro' && round && (before.phase !== 'intro' || before.round !== state.round)) {
+      say(`Round ${round.number} of ${round.total}: ${round.name}. ${round.label}.`)
+    }
+  }, [state, say])
+
+  // Someone joined or left the lobby.
+  const lobbyCount = state.phase === 'lobby' ? room.roster.length : -1
+  const lastCount = useRef(lobbyCount)
+  useEffect(() => {
+    const before = lastCount.current
+    lastCount.current = lobbyCount
+    if (before < 0 || lobbyCount <= before) return
+    say(`${room.roster[room.roster.length - 1]?.name ?? 'Someone'} joined. ${lobbyCount} of ${MAX_PLAYERS}.`)
+    // Only the count matters here; the names are read when it changes.
+  }, [lobbyCount])
+
+  // ---- keyboard ------------------------------------------------------------------------
+
+  const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement))
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else void document.documentElement.requestFullscreen?.().catch(() => {})
+  }, [])
+
+  const online = room.roster.filter((p) => p.online).length
+  const canStart = online >= MIN_PLAYERS && room.code !== null
+
+  // Read through a ref, so the key listener below is added once and still sees the newest screen.
+  const keys = useRef({ next: () => {} })
+  keys.current.next = () => {
+    if (state.phase === 'lobby' && canStart) startGame()
+    // Each later phase gets its "next" in the next milestones.
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      // An open dialog keeps its keys to itself.
+      if (document.querySelector('[role="dialog"]')) return
+      lastActivity.current = Date.now()
+      if (e.key === 'f' || e.key === 'F') {
+        if (typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON') return
+        e.preventDefault()
+        toggleFullscreen()
+        return
+      }
+      // Space and Enter on a focused button already press that button; only otherwise are they "next".
+      if ((e.key === ' ' || e.key === 'Enter') && !typingOrPressing(e.target)) {
+        e.preventDefault()
+        keys.current.next()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggleFullscreen])
+
+  // ---- what's on screen ------------------------------------------------------------------
+
+  const join = joinAddress(window.location, room.code)
+  const round = currentRound(state)
+  const offline = new Set(state.players.filter((p) => !room.roster.some((r) => r.id === p.id && r.online)).map((p) => p.id))
+
+  let screen
+  if (state.phase === 'lobby') {
+    screen = (
+      <LobbyScreen
+        code={room.code}
+        join={join}
+        problem={room.problem}
+        roster={room.roster}
+        settings={state.settings}
+        canStart={canStart}
+        onSettings={(change) => act({ type: 'CONFIGURE', settings: change })}
+        onRemove={(id) => removePlayer(id, true)}
+        onStart={startGame}
+      />
+    )
+  } else {
+    // Milestone 1 stops at the first round's title card; the questions arrive in milestone 2.
+    screen = round && <RoundIntro round={round} players={state.players} offline={offline} />
+  }
+
+  const closeEnd = () => setConfirmEnd(false)
+
+  return (
+    <div className="ocean relative flex h-dvh flex-col overflow-hidden text-ink">
+      <div className="relative min-h-0 flex-1">{screen}</div>
+      <HostFooter code={room.code} join={join} phase={state.phase} turn={room.turn} reach={settings.reach} online={online} />
+
+      {/* Top right: fullscreen, and ending a game under way. */}
+      <div className="absolute top-[0.8rem] right-[1rem] flex items-center gap-[0.5rem]">
+        {state.phase !== 'lobby' && (
+          <Button size="sm" onClick={() => setConfirmEnd(true)} className="text-[0.7rem]!">
+            <Square className="h-[1em] w-[1em]" aria-hidden="true" />
+            End game
+          </Button>
+        )}
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={fullscreen ? 'Leave fullscreen (F)' : 'Fullscreen (F)'}
+          title={fullscreen ? 'Leave fullscreen (F)' : 'Fullscreen (F)'}
+          className="rounded-[0.5rem] border border-line bg-panel p-[0.4rem] text-dim hover:text-ink"
+        >
+          {fullscreen ? <Minimize2 className="h-[1rem] w-[1rem]" aria-hidden="true" /> : <Maximize2 className="h-[1rem] w-[1rem]" aria-hidden="true" />}
+        </button>
+      </div>
+
+      {notice && (
+        // Hidden from screen readers: the same words were already said aloud.
+        <p
+          aria-hidden="true"
+          className="anim-rise-in absolute top-[0.8rem] left-1/2 z-40 -translate-x-1/2 rounded-full border border-line bg-raised px-[1.1rem] py-[0.4rem] text-[0.8rem] font-semibold shadow-lg"
+        >
+          {notice}
+        </p>
+      )}
+      {room.status === 'trouble' && state.phase !== 'lobby' && !room.elsewhere && room.problem && (
+        <p role="alert" className="absolute bottom-[2.2rem] left-1/2 -translate-x-1/2 rounded-xl bg-panel px-[1rem] py-[0.4rem] text-[0.7rem] text-warn shadow-lg">
+          {room.problem}
+        </p>
+      )}
+
+      {confirmEnd && (
+        <Modal
+          title="End this game?"
+          onClose={closeEnd}
+          footer={
+            <>
+              <Button onClick={closeEnd} data-autofocus="">
+                Keep playing
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  closeEnd()
+                  act({ type: 'LOBBY' })
+                }}
+              >
+                End game
+              </Button>
+            </>
+          }
+        >
+          <p>Everyone goes back to the lobby and the scores are cleared. Phones stay connected for the next game.</p>
+        </Modal>
+      )}
+
+      {room.elsewhere && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-[1rem] bg-matte p-[2rem] text-center">
+          <p className="max-w-[36rem] text-[1.1rem]">{room.problem}</p>
+          <Button variant="primary" size="xl" onClick={() => window.location.reload()}>
+            <RefreshCw className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+            Bring the game back here
+          </Button>
+        </div>
+      )}
+      <Announcer text={said} />
+    </div>
+  )
+}

@@ -1,0 +1,44 @@
+# Netlify build settings for Gone Phishin' (a static site plus one small function).
+# Same layout as GuessHue: see DEPLOY.md for the step-by-step setup.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# One small on-demand function (no server kept running): the "mailbox" phones
+# use to find the host screen when they join. It is reached at
+# /.netlify/functions/room and stores a few short-lived notes in Netlify Blobs.
+# It also hands out short-lived Cloudflare TURN passes so phones on guest
+# Wi-Fi or mobile data can still reach the host screen. That needs two
+# environment variables set in Netlify's settings: CLOUDFLARE_TURN_KEY_ID and
+# CLOUDFLARE_TURN_API_TOKEN (see DEPLOY.md).
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# A build file that no longer exists (an old page asking for a file a newer
+# deploy replaced) gets a real "not found", not the page. Only applies when the
+# file is missing, because it isn't forced.
+[[redirects]]
+  from = "/assets/*"
+  to = "/404.html"
+  status = 404
+
+# Every other address serves the app: /host, /play and /play/ABCD all boot it.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/asset-manifest.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Hashed build assets never change, so let browsers cache them hard.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

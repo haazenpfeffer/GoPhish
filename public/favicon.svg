@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Gone Phishin' mark: a hook whose barb is a pointer's arrowhead. Original artwork. -->
+  <rect width="48" height="48" rx="11" fill="#041722"/>
+  <path d="M27 4 V20" stroke="#eef7fa" stroke-width="3.2" stroke-linecap="round" fill="none" opacity="0.7"/>
+  <path d="M27 18 V31 a9 9 0 0 1 -18 0 V27" stroke="#ffc93c" stroke-width="4.4" stroke-linecap="round" fill="none"/>
+  <path d="M9 20 L3.5 28.5 L9 26.6 L14.5 28.5 Z" fill="#ffc93c"/>
+  <circle cx="27" cy="18" r="3.4" fill="#3dd6c6"/>
+</svg>

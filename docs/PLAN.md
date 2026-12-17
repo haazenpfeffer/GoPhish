@@ -1,0 +1,71 @@
+# Gone Phishin' — architecture plan and build order
+
+This is the plan the spec (`SPEC.md`) asks for before code. It was written after reading GuessHue, Non-Standard Units and Short-Term Melody end to end.
+
+## The big finding: GuessHue does not run a Cloudflare Worker
+
+The spec says realtime sync "runs on Cloudflare, exactly the way GuessHue does it", and asks for the Worker, Durable Object and KV setup to be documented. GuessHue (and its two siblings) don't use any of those. Their actual pattern is:
+
+| Piece | What it is | Where it lives |
+| --- | --- | --- |
+| **The TV (host) browser is the server** | Holds the one true game state, runs the rules, keeps the answer key, decides what each phone may see | `src/state/`, `src/components/host/` |
+| **Direct phone ↔ TV links** | WebRTC data channels: browser to browser, no server in the middle | `src/net/peer.ts` |
+| **The join "mailbox"** | One on-demand Netlify Function backed by Netlify Blobs. Phones drop a connection offer; the TV picks it up and leaves an answer. Used for a few seconds per join, not for game traffic | `netlify/functions/room.mts`, `src/net/roomApi.ts` |
+| **Cloudflare** | Only Cloudflare's **TURN relay service** (Realtime TURN): when a phone can't reach the TV directly (guest Wi-Fi with client isolation, phones on 5G), the link bounces through Cloudflare instead. Two Netlify environment variables hold the key | `src/net/turn.ts` |
+| **Site relay (last resort)** | If neither direct nor TURN works, messages go through the mailbox. Slow and it costs Netlify function calls | `src/net/relay.ts` |
+
+**Decision:** copy that real pattern (the spec's higher-priority rule is "do not introduce a second backend, a different framework, or a different hosting layout"). Building a Worker + Durable Object would be exactly that second backend. `DEPLOY.md` documents the Cloudflare piece that actually exists (a TURN key) plus the Netlify settings.
+
+### Can the pattern handle what this game needs?
+
+| Requirement | Supported? | How |
+| --- | --- | --- |
+| 24 concurrent players | Yes | GuessHue's shotgun mode already runs 24 phones; the relay and pass limits are sized for 24 |
+| Per-player private state (answers hidden from other phones) | Yes | The TV builds a separate snapshot for each phone (`buildPhoneState`). The answer key never leaves the TV until the reveal |
+| Reconnect to slot | Yes | Each phone keeps a private token in `localStorage`; the TV recognizes it and hands back the same seat and the current snapshot |
+| Host reload restores the room | Yes, from the TV's own browser storage | The TV saves the game after every change (versioned save). Reloading the host page reopens the same room code and phones reconnect by themselves |
+| Shared timer | Yes | The TV owns the deadline. Phones receive "milliseconds left" and count down locally, so a phone with a wrong clock still agrees with the projector |
+| Classroom networks | **Needs one change** | See below |
+
+**The one change:** the siblings default to "same Wi-Fi only" and treat far-away phones as experimental. A business classroom is the worst case for direct links: guest Wi-Fi often blocks device-to-device traffic, and plenty of people will be on cellular. So Gone Phishin' **defaults to `far`** (try direct, fall back to Cloudflare TURN, then the site relay), and `DEPLOY.md` treats the Cloudflare TURN key as a required setup step, not optional.
+
+## How the spec's technical requirements map onto that pattern
+
+| Spec says | Built as |
+| --- | --- |
+| Two static front ends, `/host` and `/play` | One Vite app with two separately-downloaded screens. `/` and `/host` open the host; `/play` and `/play/ABCD` open the phone. The phone's download never includes the host's code or the question bank |
+| Full question bank "in the Worker or a host-only fetch, never in the `/play` bundle" | The bank is imported only by host code (its own download). After every build, `scripts/check-phone-bundle.ts` scans every file the phone loads and fails the build if any `why`, tell, answer text or source URL turns up (copied from Non-Standard Units) |
+| Room is the single source of truth | The TV's reducer (`src/state/gameReducer.ts`) |
+| Phones send only `join`, `answer`, `wager`, `rankOrder` | Exactly those, plus `bye` (tapping Leave). Every message carries `v: 1` and is schema-checked on the TV (`parseGuestMessage`); malformed ones are dropped and logged |
+| Host sends `start`, `next`, `skip`, `pause`, `settings` | Those are the TV's own keyboard and buttons, dispatched straight into its reducer |
+| Timer end is a server timestamp | The TV's timestamp; phones get time-left, as above |
+| Rooms expire 2 h after last activity | A saved game older than 2 h is discarded when the host page opens; the mailbox forgets a room 2 min after its TV stops checking in |
+| Worker enforces 24-cap and duplicate names | The TV enforces both when a phone says hello: the 25th phone gets "This room is full: 24 players is the most a game can take. Pair up…"; a duplicate name gets "Someone in this room already has that name" with a one-tap "Use “Dana2”" |
+| `npm run validate`, fail the build | Runs as part of `npm run build`, so Netlify refuses to deploy a broken bank |
+
+## Interpretations of things the spec leaves open
+
+These are my calls; each is easy to change.
+
+1. **Answer timer setting.** Each question type has its own timer (25–45 s), and the host setting is "answer timer, default 30 s". I treat the setting as a scale: at 30 s every question uses its own timer; at 45 s every timer is 1.5× longer, and so on. Choices: 20, 30, 45, 60.
+2. **Number of rounds.** 3 rounds = Shallow Water, Open Ocean, Deep Sea. 2 rounds = Shallow Water, Deep Sea. 1 round = Open Ocean. The Final Catch is always a hard-tier question, whatever the last round's tier.
+3. **Late arrivals.** Someone who joins after Start is let in at 0 points (up to 24), rather than being turned away. Classrooms have latecomers.
+4. **Fish avatars** are drawn as SVG from `data/avatars.json` (body shape, tail, pattern, colors, name). Each fish has a name and a distinct shape, so no two players are told apart by color alone. If a chosen fish is taken, the TV gives the player the first free one.
+5. **`[ORG NAME]`** was not filled in, so the host screen is generic. `data/branding.json` has an empty `orgName`; put a name there and the host screen shows "Presented by …".
+6. **Profanity filter**: `data/profanity.json` has two lists: whole words (so "Cass" and "Scunthorpe" are fine) and a short list of strings blocked anywhere. Checked on the phone (instant feedback) and again on the TV (the one that counts).
+
+## What is reused from the siblings, and what is left out
+
+**Copied and adapted:** the whole `src/net/` layer and its tests, the Netlify Function, the local mailbox stand-in for `npm run dev`, the phone bundle check, saved-game versioning, the slide-style host layout (the page scales like a 16:9 slide, so 1080p and 4K projectors look the same), name cleaning (no invisible characters, emoji never split), screen-reader announcements, wake lock, the theme tokens approach, and (in m5) the synthesized sound engine and service worker.
+
+**Left out on purpose:** TV-remote / game-controller navigation and the old-smart-TV stylesheet (the host is a desktop browser on a projector; keyboard shortcuts per the spec instead), the "first phone is the host" role (the instructor drives from the laptop), the setup wizard, and the Ko-fi reminder.
+
+## Build order (each milestone tagged and shown before the next)
+
+1. **`m1-lobby`** — project scaffold, network layer, lobby (QR, room code, join URL, live roster x/24, settings panel), phone join (code, name, fish), 25th-player refusal, duplicate names, reconnect by token, host reload, Start → round intro, persistent footer, `DEPLOY.md` so it can be tried on real phones.
+2. **`m2-phish-or-legit`** — question bank loader + schema, `npm run validate` (built early so bad data can never ship), the 8 `phish-or-legit` seed questions, email renderer, question → reveal (bars, numbered callouts, why) → leaderboard, keyboard shortcuts.
+3. **`m3-all-types`** — the other seven renderers and phone controls; all 36 seed questions.
+4. **`m4-scoring-awards`** — `scoring.js` constants, full stats, Final Catch wager, awards ceremony, play again / new game.
+5. **`m5-polish`** — sounds, transitions, fish-themed polish, offline support, Lighthouse pass, README.
+
+After that: grow the bank to 120 in `data/questions/generated/` with `"reviewed": false`.

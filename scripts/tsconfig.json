@@ -1,0 +1,10 @@
+{
+  // The scripts run on your computer with Node (not in the browser), so they
+  // may use Node's own modules, such as reading and writing files. The parts of
+  // src/ they import are checked along with them.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."]
+}

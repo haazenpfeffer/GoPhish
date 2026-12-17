@@ -1,0 +1,54 @@
+# CI: checks that the project still installs, passes its tests and builds.
+# This is only a check. It does not deploy anything; Netlify deploys `main`
+# on its own.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Adds a "Run workflow" button on the Actions tab for manual runs.
+  workflow_dispatch:
+
+# The job only needs to read the code, so that is all it is allowed to do.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      # Node 22 matches NODE_VERSION in netlify.toml. `cache: npm` saves npm's
+      # download cache between runs so installs are faster.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci` installs exactly what package-lock.json lists.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      # Type-checks (tsc --noEmit), builds the site with Vite, and checks the
+      # phone's files hold nothing from the question bank.
+      - name: Type-check and build
+        run: npm run build
+
+      # A host screen and up to 25 phones go through the lobby in a headless
+      # browser against the site just built. First it downloads the browser it needs.
+      - name: Install the browser for the browser check
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser check
+        run: npm run test:browser

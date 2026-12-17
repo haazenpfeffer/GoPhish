@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/*
+ * The look of Gone Phishin': deep water (navy fading to near-black, with a
+ * glow of light from the surface), and the yellow of a fishing lure for
+ * whatever matters most (the main button, the highlight). Phishing and legit
+ * have their own colors, coral and seafoam, but are never told apart by color
+ * alone: each always comes with its icon and its word.
+ *
+ * Every text color here keeps at least 4.5:1 contrast against the panels it
+ * sits on.
+ */
+@theme static {
+  --color-matte: #041722;
+  --color-panel: #0a2433;
+  --color-raised: #10324a;
+  --color-line: #23506a;
+  --color-ink: #eef7fa;
+  --color-dim: #a6c2cf;
+  /* Placeholders and quiet separators: dimmer than "dim", still readable. */
+  --color-faint: #8fb0bf;
+  /* A border that stands out a little more than "line". */
+  --color-edge: #5a8aa3;
+  --color-hover: #15405c;
+  /* "strong" is the brightest thing on screen: the main button, the chosen option, the focus ring. Lure yellow. */
+  --color-strong: #ffc93c;
+  --color-strong-hover: #ffd96e;
+  --color-on-strong: #1c1400;
+  /* The sea's own accent (headings' details, the timer). */
+  --color-sea: #3dd6c6;
+  --color-on-sea: #03211e;
+  /* Phishing and legit: always with an icon and a word as well. */
+  --color-phish: #ff7468;
+  --color-on-phish: #2a0705;
+  --color-legit: #3fe09a;
+  --color-on-legit: #032312;
+  --color-warn: #ffcf70;
+  /* The shade behind an open dialog. */
+  --color-scrim: rgb(2 10 16 / 0.85);
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  color-scheme: dark;
+}
+
+/*
+ * The host screen is laid out like a slide, 60 by 33.75 rem (16:9): the base
+ * size grows with the window, so a 1080p projector and a 4K TV show the same
+ * picture (1 rem is 32 px at 1920 × 1080). It never drops below the browser's
+ * own size (100%). Phones use the browser's own text size.
+ */
+html.host {
+  font-size: max(100%, min(100vw / 60, 100vh / 33.75));
+}
+
+body {
+  margin: 0;
+  background: var(--color-matte);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 0.15rem solid var(--color-strong);
+  outline-offset: 0.15rem;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
+/*
+ * The water behind every screen: light from the surface at the top, fading
+ * to the deep. Gradients only (no pictures, no blur), so it costs nothing to draw.
+ */
+.ocean {
+  background-color: var(--color-matte);
+  background-image:
+    radial-gradient(70rem 26rem at 50% -8%, rgb(61 214 198 / 0.17), transparent 70%),
+    radial-gradient(30rem 18rem at 12% 0%, rgb(120 200 255 / 0.08), transparent 70%),
+    linear-gradient(180deg, #0a2c40 0%, #061d2b 45%, #03111a 100%);
+  background-attachment: fixed;
+}
+
+/* A small label in capitals above a heading ("PHONES OUT"). */
+.eyebrow {
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+/* ---- Motion ------------------------------------------------------------ */
+
+@keyframes rise-in {
+  from { transform: translateY(0.6rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.anim-rise-in { animation: rise-in 0.35s ease-out backwards; }
+
+@keyframes modal-in {
+  from { transform: translateY(0.9rem) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.anim-modal-in { animation: modal-in 0.22s ease-out both; }
+
+/* A room-code tile (or a fish) bobbing up to the surface. */
+@keyframes bob-up {
+  0% { transform: translateY(0.8em) scale(0.6); opacity: 0; }
+  65% { transform: translateY(-0.08em) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.anim-bob-up { animation: bob-up 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+
+/* A fish idling in the water. */
+@keyframes swim {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-0.06em) rotate(-3deg); }
+}
+.anim-swim { animation: swim 3.2s ease-in-out infinite; }
+
+/* The round's title sinking into place. */
+@keyframes sink-in {
+  from { transform: translateY(-1.2rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.anim-sink-in { animation: sink-in 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+
+/* Bubbles rising behind the round's title. */
+@keyframes bubble {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  15% { opacity: 0.55; }
+  100% { transform: translateY(-34rem) scale(1.15); opacity: 0; }
+}
+.bubble {
+  position: absolute;
+  bottom: -2rem;
+  border-radius: 9999px;
+  border: 0.08rem solid rgb(200 240 255 / 0.5);
+  background: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.04) 60%);
+  animation: bubble var(--rise, 9s) linear var(--delay, 0s) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .bubble { display: none; }
+}
+
+/*
+ * A room-code tile measures itself, and its letter is sized from that
+ * measurement ("cqw" is a percentage of the tile's width), so the letter
+ * always fills its tile.
+ */
+.code-tile { container-type: inline-size; }
+.code-tile-letter { font-size: 70cqw; }
+
+/*
+ * Windows contrast themes (forced colors) repaint every button the same way,
+ * which would hide which option is chosen. Give chosen options an outline in
+ * the system highlight color there.
+ */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  [aria-checked='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
