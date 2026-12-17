@@ -14,6 +14,7 @@ Cloudflare Worker or database**:
 | :--- | :--- | :--- |
 | The website (host screen at `/`, phones at `/play`) | Netlify, as static files | Everything you see. The host screen’s browser *is* the game server: it holds the scores and the answer key. |
 | The join “mailbox” (`netlify/functions/room.mts`) | Netlify Functions + Netlify Blobs | When a phone joins, it leaves a note here for the host screen and picks up the reply. After that, phones talk to the host screen directly. Also the last-resort relay. |
+| The offline store (`public/sw.js`) | Each device’s browser | After one visit, keeps a copy of the game’s own files on that device (phones keep only the phone’s), so pages open fast and without a connection. Joining and playing always use the network. |
 | The fast relay (TURN) | Cloudflare Realtime | For networks that block device-to-device traffic (most corporate and school Wi-Fi, and phones on mobile data), phones and the host screen both connect out to Cloudflare, which passes the traffic along. |
 
 Netlify Functions and Blobs come with every Netlify site: there is nothing to
@@ -123,3 +124,5 @@ on the same Wi-Fi as your computer connect directly.)
 | “This room is full” on a phone | 24 phones are already in. Pair the newcomer up with someone. |
 | The host screen says another tab has the room | The game was opened in a second tab or window. Close the other one, or click “Bring the game back here”. |
 | Host computer restarted mid-game | Open the site again in the same browser: the game and room code come back (within 2 hours), and phones reconnect by themselves. |
+| No sound from the host screen | Click anywhere on the page or press a key once (browsers start sound only after that), and check the speaker button at the top right (or press M). Then check the computer’s own volume and which speakers it is using. |
+| A device still shows the old version after a deploy | It updates by itself on its next visit (or within a minute, if nobody has touched it yet). To update it now, reload the page. |

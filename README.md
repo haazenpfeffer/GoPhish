@@ -10,18 +10,63 @@ the phish before it hooks you.
   the build order: [docs/PLAN.md](docs/PLAN.md). Putting it online:
   [DEPLOY.md](DEPLOY.md).
 
-> **Status: build step 4 of 5 (scoring, the Final Catch and the awards).**
-> A game deals from all 37 seed questions across the eight question types,
-> each with its reveal and callouts, and a leaderboard after each round.
-> Every pick-one question has five answers, one of them **dead wrong** (it
-> costs points). The game ends on the **Final Catch** (a wager on one hard
-> question), then an **awards ceremony** where everyone gets an award, and
-> **Play again** or **New game**. Sounds and polish arrive in step 5.
+> **Status: all five build steps done.** A game deals from all 37 seed
+> questions across the eight question types, each with its reveal and
+> callouts, a leaderboard after each round, the **Final Catch** wager and an
+> **awards ceremony**. It has its own sounds (made in the browser, no sound
+> files), screen transitions and life in the water, works offline once
+> visited, and scores 100 for accessibility in Lighthouse (the host screen
+> on a computer, the phone pages on a phone).
 
-## Running a session
+## Run it locally
+
+You need [Node.js](https://nodejs.org) 22 (the LTS installer for Windows is
+fine). Then, in a terminal in this folder:
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open the address it prints. To join from a phone on the same Wi-Fi, open the
+host screen at the **Network** address `npm run dev` prints (not `localhost`,
+which a phone can’t reach); the QR code then points to the right place.
+
+The join mailbox runs inside the dev server, in memory, so nothing else is
+needed locally.
+
+## Adding or changing a question
+
+Questions are plain text files: one per category in `data/questions/`
+(`email.json`, `bec.json`, …). [data/SCHEMA.md](data/SCHEMA.md) explains
+every field, with an example of each question type.
+
+1. Open the category’s file and copy a question that looks like the one you
+   want. Give it a new `id`.
+2. Change the email (or whatever the question shows), the answer, the tells
+   (the numbered callouts) and the one-sentence `why`. A pick-one question
+   needs five short, plain options and a `deadWrong` letter: see
+   [data/SCHEMA.md](data/SCHEMA.md#five-options-and-the-dead-wrong-one).
+3. Write any lookalike address “defanged”: `hxxps://lookalike[.]com/login`
+   (the game shows it normally, as text). Only `example.com` addresses can be
+   written as they are.
+4. Check it:
+
+   ```bash
+   npm run validate
+   ```
+
+   It names the file, the question and what to fix. The build runs the same
+   check, so a broken question never reaches the live site.
+
+## Running a game
 
 1. Open the site on the computer connected to the projector, in Chrome or Edge.
-   Press **F** for fullscreen.
+   Press **F** for fullscreen, and click anywhere once so the browser lets the
+   game play sound.
 2. People scan the QR code with their phone camera (or open the address shown
    and type the four-letter room code). They pick a name and a fish.
 3. Choose the settings on the right: rounds, questions per round, answer time,
@@ -42,12 +87,12 @@ the phish before it hooks you.
    comes the leaderboard; everyone sees their own place on their phone.
 6. **The Final Catch** is the last question of the game, always a hard one.
    Before it appears, everyone wagers up to half their points on their phone
-   (a slider, or Nothing / A quarter / Half). Everyone can wager at least 500,
-   so a player with a low score, or none, still has something riding on it. The big screen shows who has
-   wagered, never how much. Right answer: they win the wager on top of the
-   question’s points. Wrong, or no answer: they lose it. Press **Space** when
-   you’re ready; anyone who hasn’t wagered by then plays for the question’s
-   points alone.
+   (a slider, or quick picks). Everyone can wager at least 500, so a player
+   with a low score, or none, still has something riding on it. The big
+   screen shows who has wagered, never how much. Right answer: they win the
+   wager on top of the question’s points. Wrong, or no answer: they lose it.
+   Press **Space** when you’re ready; anyone who hasn’t wagered by then plays
+   for the question’s points alone.
 7. After the final standings, **On to the awards**. Every player gets exactly
    one award. **Space** steps through them: first any “rest of the crew”
    titles together, then each award with a drumroll, The Big Catch (top
@@ -78,14 +123,31 @@ purpose, nothing in the game warns about it or names it: the only sign is the
 points a player loses (shown on their phone, and in the round’s total on the
 leaderboard). Phish-or-legit and rank-it have none.
 
+### Keys on the host screen
+
 | Key | Does |
 | :--- | :--- |
 | Space or Enter | Next: start, show the question, reveal now, next question, next round, next award |
 | Esc | Pause the timer (and again to carry on) |
 | S | Skip the question: it counts for nobody, and nobody’s streak breaks |
 | F | Fullscreen on and off |
+| M | Sound on and off (also the speaker button, top right) |
 
-Things that are handled for you:
+### Sound
+
+The host screen plays the room’s sounds: players joining, each round and
+question, answers coming in, the last five seconds, the reveal (cheerier when
+more of the room got it right), the leaderboard tally, the wagers, and a
+drumroll before each award. Phones play only their own moments, with a
+buzz on phones that can: joining, locking in, their result, their
+award. Each phone has its own speaker button at the top. All the sounds are
+made by the browser as it plays (no sound files), and a dead wrong answer
+sounds the same as any wrong one.
+
+Browsers only allow sound after someone clicks or presses a key on the page,
+so the host screen says “Click or press a key for sound” until then.
+
+### Things that are handled for you
 
 - **25th phone:** turned away with a friendly “pair up with someone” message.
 - **Same name twice:** the second person is offered a free one (“Dana2”).
@@ -99,33 +161,18 @@ Things that are handled for you:
 - **End game** (top corner) stops the game at any point and goes back to the
   lobby with everyone still in the room. **New game** at the end of the
   awards is the one that empties the room.
+- **A shaky connection:** after a first visit, the game’s own files are
+  stored on each device, so the host screen and the phone page open quickly,
+  even with no connection. Joining and playing still need the network. Each
+  phone stores only the phone’s files, never the host screen’s (which hold
+  the questions and answers). The site can also be installed as an app from
+  the browser’s menu.
+- **Less motion:** on a device set to reduce motion (Windows: Settings,
+  Accessibility, Visual effects, Animation effects off), the fish, bubbles
+  and screen transitions stay still.
 
 To put your organization’s name on the host screen (“Presented by …”), set
 `orgName` in `data/branding.json`. Leave it empty to stay generic.
-
-## Adding or changing a question
-
-Questions are plain text files: one per category in `data/questions/`
-(`email.json`, `bec.json`, …). [data/SCHEMA.md](data/SCHEMA.md) explains
-every field, with an example of each question type.
-
-1. Open the category’s file and copy a question that looks like the one you
-   want. Give it a new `id`.
-2. Change the email (or whatever the question shows), the answer, the tells
-   (the numbered callouts) and the one-sentence `why`. A pick-one question
-   needs five short, plain options and a `deadWrong` letter: see
-   [data/SCHEMA.md](data/SCHEMA.md#five-options-and-the-dead-wrong-one).
-3. Write any lookalike address “defanged”: `hxxps://lookalike[.]com/login`
-   (the game shows it normally, as text). Only `example.com` addresses can be
-   written as they are.
-4. Check it:
-
-   ```bash
-   npm run validate
-   ```
-
-   It names the file, the question and what to fix. The build runs the same
-   check, so a broken question never reaches the live site.
 
 ## Changing the awards
 
@@ -140,26 +187,6 @@ left over. `npm run validate` checks the file too.
 
 Keep descriptions kind: a roast award’s name can tease, but its description
 should be something the player is happy to have read out.
-
-## Run it locally
-
-You need [Node.js](https://nodejs.org) 22 (the LTS installer for Windows is
-fine). Then, in a terminal in this folder:
-
-```bash
-npm install
-```
-
-```bash
-npm run dev
-```
-
-Open the address it prints. To join from a phone on the same Wi-Fi, open the
-host screen at the **Network** address `npm run dev` prints (not `localhost`,
-which a phone can’t reach); the QR code then points to the right place.
-
-The join mailbox runs inside the dev server, in memory, so nothing else is
-needed locally.
 
 ## Checks
 
@@ -177,24 +204,28 @@ npm run test:browser
 
 - `npm test` runs the unit tests (game rules, scoring, the Final Catch
   wager, stats and every award rule, dealing, messages, the question
-  checker, the email mock-up, names, the join mailbox).
+  checker, the email mock-up, names, the join mailbox, the sounds and the
+  offline store).
 - `npm run build` type-checks, checks the question bank and the awards
-  (`npm run validate`),
-  builds the site into `dist/`, and checks that nothing from the question bank
-  ended up in the phone page’s files.
+  (`npm run validate`), builds the site into `dist/`, and checks that nothing
+  from the question bank ended up in the phone page’s files.
 - `npm run test:browser` opens a host screen and up to 25 phones in a headless
   browser against the built site (run `npm run build` first, or add
-  `-- --dev`): fills the room, turns the 25th away, reloads phones and the host
-  mid-game, then plays every round and every question type (answers, a
-  reload while locked in, pause, skip, Look closer, rank-it with Undo, dead
-  wrong answers, reveals, leaderboards), the Final Catch wagers (won and
-  lost), the whole awards ceremony with each phone’s award, Play again, and
-  New game. It checks no phone ever shows an answer early and nothing runs
-  off the screen. Screenshots go in
-  `test-results/browser-check/`.
+  `-- --dev`): fills the room, turns the 25th away, switches sound off and on,
+  reloads phones and the host mid-game, checks each device stores only its
+  own screen’s files and that a phone opens with no connection, then plays
+  every round and every question type (answers, a reload while locked in,
+  pause, skip, Look closer, rank-it with Undo, dead wrong answers, reveals,
+  leaderboards), the Final Catch wagers (won, lost and the 500 minimum), the
+  whole awards ceremony with each phone’s award, Play again, and New game. It
+  checks no phone ever shows an answer early and nothing runs off the screen.
+  Screenshots go in `test-results/browser-check/`.
 
 GitHub runs the same checks on every push to `main` and every pull request
 (`.github/workflows/ci.yml`).
+
+After changing the logo (`public/favicon.svg`), `npm run icons` redraws the
+app icons from it.
 
 ## How it works, briefly
 
@@ -210,10 +241,13 @@ or through Cloudflare’s relay when the network keeps devices apart. Details in
 | `src/components/host/` | The host screen (lobby, round title card, question and reveal, leaderboard, Final Catch wagers, awards) |
 | `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result, wager, your award) |
 | `src/components/mockups/` | What a question shows (email, raw headers, pop-up, story card, option tiles) and the reveal’s numbered callouts |
+| `src/components/ui/` | Shared pieces: buttons, the fish, the logo, the life in the water and screen transitions (`OceanLife.tsx`) |
 | `src/state/` | The game rules (`gameReducer.ts`, `rules.ts`), dealing questions (`deck.ts`), every scoring number (`scoring.ts`), each player’s stats (`stats.ts`), who wins which award (`awards.ts`) and saving |
+| `src/utils/` | Sounds and buzzes (`sound.ts`), offline support (`offline.ts`), names, saved settings |
 | `src/questions/` | The question format, the checker, and the loader |
 | `src/net/` | Joining and messaging (shared with the sibling games) |
 | `data/questions/` | The questions, one file per category ([how they’re written](data/SCHEMA.md)) |
 | `data/` | Also: awards, fish, word list, branding |
+| `public/sw.js` | The offline store (the service worker) |
 | `netlify/functions/room.mts` | The join mailbox |
-| `scripts/` | The phone-page check and the browser check |
+| `scripts/` | The phone-page check, the browser check, and the icon drawer |
