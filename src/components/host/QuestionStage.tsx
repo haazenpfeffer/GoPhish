@@ -1,14 +1,12 @@
 import { Check, ChevronRight, CircleCheck, Flag, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Card } from '../../state/deck.ts'
-import { cardAnswer, cardDeadWrong, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
+import { cardAnswer, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
 import type { Answer, Player } from '../../state/gameReducer.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
 import { Callouts, calloutsFor } from '../mockups/Callouts.tsx'
 import { OptionTiles, optionsInView, QuestionView } from '../mockups/QuestionView.tsx'
-import { deadWrongPenalty } from '../../state/scoring.ts'
 import { Button } from '../ui/Button.tsx'
-import { DeadWrongTag, DeadWrongWarning } from '../ui/DeadWrong.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { VERDICT_LOOK } from '../ui/Verdict.tsx'
@@ -50,15 +48,13 @@ export function QuestionStage(props: {
   const prompt = cardPrompt(card)
   const options = cardOptions(card)
   // Five options that aren't on the left already are listed beside the timer.
-  const pick = TYPE_INFO[q.type].options === 'pick'
-  const listedBeside = pick && !optionsInView(q.type)
+  const listedBeside = TYPE_INFO[q.type].options === 'pick' && !optionsInView(q.type)
 
   return (
     <main className="flex h-full flex-col px-[1.4rem] pt-[0.8rem] pb-[0.5rem]">
       <header className="pr-[9rem]">
         <p className="eyebrow text-[0.75rem]">
           Round {props.round.number} of {props.round.total} · {props.round.name} · Question {props.number} of {props.count}
-          {pick && !revealed && <DeadWrongWarning className="ml-[0.8rem] align-[-0.1em] text-[0.9rem] tracking-normal normal-case" />}
         </p>
         <h1 className={`${prompt.length > 70 ? 'text-[1.3rem]' : 'text-[1.6rem]'} leading-tight font-black tracking-tight`}>{prompt}</h1>
       </header>
@@ -75,7 +71,6 @@ export function QuestionStage(props: {
                 options={options}
                 written={(id) => writtenLetter(card, id)}
                 right={revealed ? cardAnswer(card) : null}
-                dead={revealed ? cardDeadWrong(card) : null}
               />
             </Callouts>
           </FitBox>
@@ -85,9 +80,9 @@ export function QuestionStage(props: {
           {revealed ? (
             <RevealPanel card={card} answers={props.answers} playerCount={props.players.length} lastInRound={props.lastInRound} onNext={props.onNext} />
           ) : (
-            <TimerPanel {...props} compact={listedBeside}>
+            <TimerPanel {...props} compact={listedBeside} fitKey={`${q.id}:options`}>
               {listedBeside && (
-                <div className="w-full text-[0.9rem]">
+                <div className="w-full text-[0.9em]">
                   <OptionTiles options={options} />
                 </div>
               )}
@@ -118,9 +113,17 @@ function FitBox({ fitKey, min = 0.875, className = '', children }: { fitKey: str
       content.style.fontSize = natural > room ? `${Math.max(min, room / natural)}em` : '1em'
     }
     fit()
+    // Fit again when the box changes size, when what's inside does (a long answer wrapping), and once the fonts
+    // have loaded (text drawn in a stand-in font first can take a different amount of room).
     const watcher = new ResizeObserver(fit)
     if (box.current) watcher.observe(box.current)
-    return () => watcher.disconnect()
+    if (inner.current) watcher.observe(inner.current)
+    let live = true
+    void document.fonts?.ready.then(() => live && fit())
+    return () => {
+      live = false
+      watcher.disconnect()
+    }
   }, [fitKey, min])
   return (
     <div ref={box} data-fit-box={fitKey} className={`min-h-0 flex-1 overflow-hidden ${className}`}>
@@ -145,6 +148,8 @@ function TimerPanel(props: {
   limit: number
   paused: boolean
   compact?: boolean
+  /** Changes with each question, so the listed options are fitted again. */
+  fitKey: string
   children?: ReactNode
   onPause: () => void
   onResume: () => void
@@ -196,7 +201,12 @@ function TimerPanel(props: {
         })}
       </ul>
 
-      {props.children}
+      {/* Options listed here shrink a little, rather than spill, when long ones wrap onto a second line. */}
+      {props.children && (
+        <FitBox fitKey={props.fitKey} min={0.75} className="w-full text-[1rem]">
+          {props.children}
+        </FitBox>
+      )}
 
       <div className="mt-auto flex flex-wrap justify-center gap-[0.4rem]">
         {props.paused ? (
@@ -326,15 +336,14 @@ function tellsHeading(type: Card['question']['type'], legit: boolean, count: num
 
 /**
  * How the room answered: one bar per button, the right one marked with a
- * check and the words "Right answer", the dead wrong one in red with what it
- * cost. When the options are on the left already, each bar names its option
- * on one line; otherwise in full.
+ * check and the words "Right answer". When the options are on the left
+ * already, each bar names its option on one line; otherwise in full. (The
+ * dead wrong option looks like any other wrong one: on purpose, the only sign
+ * of it is the points a player loses.)
  */
 function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Readonly<Record<string, Answer>>; playerCount: number }) {
   const options = cardOptions(card)
   const answer = cardAnswer(card)
-  const dead = cardDeadWrong(card)
-  const penalty = deadWrongPenalty(card.question.difficulty)
   const chosen = Object.values(answers)
   const short = optionsInView(card.question.type)
   return (
@@ -351,7 +360,6 @@ function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Reado
             count={count}
             of={playerCount}
             highlight={right}
-            danger={option.id === dead}
             icon={icon}
             label={option.label}
             short={short || Boolean(look)}
@@ -360,12 +368,6 @@ function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Reado
               <span className="flex items-center gap-[0.2em] text-[0.8em] text-strong">
                 <CircleCheck className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
                 Right answer
-              </span>
-            )}
-            {option.id === dead && (
-              <span className="flex items-center gap-[0.3em] text-[0.8em]">
-                <DeadWrongTag />
-                <span className="text-phish tabular-nums">{penalty.toLocaleString('en-US').replace('-', '−')}</span>
               </span>
             )}
           </Bar>
@@ -417,17 +419,14 @@ function Bar(props: {
   count: number
   of: number
   highlight: boolean
-  /** The dead wrong option: drawn in red. */
-  danger?: boolean
   icon: ReactNode
   label: string
   short: boolean
   children?: ReactNode
 }) {
   const share = props.of > 0 ? props.count / props.of : 0
-  const frame = props.highlight ? 'border-strong bg-raised' : props.danger ? 'border-phish bg-phish/10' : 'border-line bg-panel/70'
   return (
-    <li className={`rounded-[0.5em] border px-[0.6em] py-[0.2em] ${frame}`}>
+    <li className={`rounded-[0.5em] border px-[0.6em] py-[0.2em] ${props.highlight ? 'border-strong bg-raised' : 'border-line bg-panel/70'}`}>
       <div className="flex items-center gap-[0.4em] text-[0.85em] font-bold">
         {props.icon}
         <span className={`min-w-0 flex-1 leading-snug ${props.short ? 'truncate' : ''}`}>{props.label}</span>
@@ -438,7 +437,7 @@ function Bar(props: {
       </div>
       <div className="mt-[0.15em] h-[0.4em] overflow-hidden rounded-full bg-matte" aria-hidden="true">
         <div
-          className={`anim-bar-grow h-full rounded-full ${props.highlight ? 'bg-strong' : props.danger ? 'bg-phish' : 'bg-edge'}`}
+          className={`anim-bar-grow h-full rounded-full ${props.highlight ? 'bg-strong' : 'bg-edge'}`}
           style={{ width: `${share * 100}%`, animationDelay: `${props.index * 0.12}s` }}
         />
       </div>

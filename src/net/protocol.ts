@@ -121,13 +121,12 @@ export interface PhoneReveal {
   answerLabel: string
   /** Whether this phone was right; null when it didn't answer. */
   correct: boolean | null
+  /** Below zero when this phone picked the dead wrong option: the phone shows only the loss. */
   points: number
   /** Correct answers in a row, now. */
   streak: number
   /** For rank-it: how many of this phone's items were in their right place (null for other types, or no answer). */
   placed: number | null
-  /** This phone picked the dead wrong option (and lost points: `points` is below zero). */
-  deadWrong: boolean
   why: string
 }
 
@@ -252,7 +251,6 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
               points: result?.points ?? 0,
               streak: result?.streak ?? 0,
               placed: choice === undefined ? null : placedRight(card, choice),
-              deadWrong: result?.deadWrong ?? false,
               why: card.question.why,
             }
           })()

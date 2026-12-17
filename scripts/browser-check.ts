@@ -83,6 +83,14 @@ async function cardsFit(page: Page, what: string) {
   for (const card of spilled) problems.push(`${what}: the contents of “${card}” spill out of it`)
 }
 
+/** The dead wrong answer is never warned about or named on any screen: the only sign of it is the points lost. */
+async function neverNamed(pages: Page[], what: string) {
+  for (const page of pages) {
+    const text = await page.evaluate(() => document.body.innerText)
+    if (/dead wrong|costs points|lose points|skull/i.test(text)) problems.push(`${what}: a screen mentions the dead wrong answer`)
+  }
+}
+
 /**
  * No text runs out of its box. A long word with nowhere to break (a web
  * address, say) pokes out past its box's edge even when the page and the card
@@ -199,16 +207,7 @@ async function answer(phone: Phone, card: Card, right: boolean, undo = false, de
 async function checkReveal(host: Page, card: Card) {
   const kind = TYPE_INFO[card.question.type].options
   if (kind === 'phish-or-legit') await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
-  else if (kind === 'pick') {
-    const bars = host.getByRole('list', { name: 'How the room answered' })
-    await expect(bars.getByText('Right answer')).toBeVisible()
-    // The dead wrong option is marked, with what it costs.
-    await expect(bars.getByText('Dead wrong')).toBeVisible()
-    await expect(bars.getByText(formatChange(deadWrongPenalty(card.question.difficulty)), { exact: true })).toBeVisible()
-    if (await host.getByRole('list', { name: 'The options' }).count()) {
-      await expect(host.getByRole('list', { name: 'The options' }).getByText('Dead wrong')).toBeVisible()
-    }
-  }
+  else if (kind === 'pick') await expect(host.getByRole('list', { name: 'How the room answered' }).getByText('Right answer')).toBeVisible()
   else await expect(host.getByRole('list', { name: 'How the room ranked them' })).toBeVisible()
   await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
   const badges = await host.locator('.callout-badge').count()
@@ -532,18 +531,15 @@ try {
   /**
    * Every phone answers (Ana and Bart right, ana2 wrong), the reveal comes
    * early, and it's checked. On every other five-option question ana2 picks
-   * the dead wrong answer.
+   * the dead wrong answer, and sees only the points it cost: nothing on any
+   * screen warns about it or names it.
    */
   let picks = 0
   async function playQuestion(card: Card) {
     const { id, type } = card.question
     const pick = TYPE_INFO[type].options === 'pick'
     const dead = pick && picks++ % 2 === 0
-    // Players are warned before they answer: one of the five costs points.
-    if (pick) {
-      await expect(host.getByText('One answer costs points')).toBeVisible()
-      await expect(ana.page.getByText('One answer costs points')).toBeVisible()
-    }
+    await neverNamed([host, ana.page], `Question ${id}`)
     const scale = await mockupFits(host, `Question ${id}`)
     await fitsWindow(host, `Question ${id}`)
     await cardsFit(host, `Question ${id}`)
@@ -565,13 +561,14 @@ try {
       await expect(twin.page.getByRole('heading', { name: 'Partly right' })).toBeVisible()
       await expect(twin.page.getByText('2 of 4 in the right place')).toBeVisible()
     } else if (dead) {
-      await expect(twin.page.getByRole('heading', { name: 'Dead wrong' })).toBeVisible()
+      await expect(twin.page.getByRole('heading', { name: 'Not this time' })).toBeVisible()
       await expect(twin.page.getByText(formatChange(deadWrongPenalty(card.question.difficulty)), { exact: true })).toBeVisible()
     } else {
       await expect(twin.page.getByRole('heading', { name: 'Not this time' })).toBeVisible()
     }
     await expect(twin.page.getByText(card.question.why)).toBeVisible()
     await textFits(twin.page, `ana2's phone on the ${id} reveal`)
+    await neverNamed([host, ana.page, twin.page], `Reveal ${id}`)
     await shot(host, `host-reveal-${id}`)
     if (!phoneShots.has(type)) await shot(twin.page, `phone-reveal-${type}`)
     if (dead && !phoneShots.has('dead-wrong')) {

@@ -60,8 +60,8 @@ which-url, pop-up, scenario and multiple-choice) has **five options**:
 Scoring: the best answer earns the usual points. The in-between answers earn
 nothing and end the player's streak. The dead wrong answer **costs half the
 question's value**: −500 on an easy question, −750 on a medium one, −1,000 on a
-hard one, and a score can go below zero. Players are warned during the
-question ("One answer costs points"), and the reveal marks it in red.
+hard one, and a score can go below zero. On purpose, nothing in the game
+warns about it or names it: the only sign is the points a player loses.
 
 Writing the options:
 

@@ -117,7 +117,7 @@ describe('questions on the phone', () => {
     let game = onQuestion()
     game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 1, choice: 'phishing', report: false, now: T0 })
     game = gameReducer(game, { type: 'REVEAL', now: T0 + 30_000 })
-    expect(phone(game).reveal).toEqual({ answer: 'phishing', answerLabel: 'Phishing', correct: true, points: 1500, streak: 1, placed: null, deadWrong: false, why: 'The why of Q00.' })
+    expect(phone(game).reveal).toEqual({ answer: 'phishing', answerLabel: 'Phishing', correct: true, points: 1500, streak: 1, placed: null, why: 'The why of Q00.' })
     expect(phone(game, 'token-ben-123').reveal).toMatchObject({ correct: null, points: 0 })
     expect(phone(game).msLeft).toBeNull()
   })

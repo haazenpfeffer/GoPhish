@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Skull, Undo2, ZoomIn } from 'lucide-react'
+import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Undo2, ZoomIn } from 'lucide-react'
 import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
 import type { PhoneQuestion as Question, PhoneState } from '../../net/protocol.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
@@ -9,7 +9,6 @@ import { UrlText } from '../ui/UrlText.tsx'
 import { VERDICT_LOOK } from '../ui/Verdict.tsx'
 import { LookCloser } from './LookCloser.tsx'
 import { formatChange, formatPoints } from '../ui/points.ts'
-import { DeadWrongWarning } from '../ui/DeadWrong.tsx'
 
 /**
  * The phone during a round: the answer buttons while a question runs (with
@@ -138,11 +137,7 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
       ) : kind === 'pick' ? (
         <>
           <div className="flex items-center justify-between gap-3">
-            <p className="leading-snug text-dim">
-              Your first tap is final.
-              <br />
-              <DeadWrongWarning />
-            </p>
+            <p className="text-dim">Your first tap is final.</p>
             {lookCloser}
           </div>
           <OptionButtons options={question.options} mono={question.type === 'which-url'} disabled={state.paused} onPick={answer} />
@@ -376,15 +371,13 @@ function ChoiceLabel({ options, choice, rank, mono }: { options: readonly CardOp
 
 export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingRef: Ref<HTMLHeadingElement> }) {
   const reveal = state.reveal
-  // A small buzz when the answer arrives: one for right, two for wrong, two long ones for dead wrong.
+  // A small buzz when the answer arrives: one for right, two for wrong.
   const correct = reveal?.correct
-  const dead = reveal?.deadWrong ?? false
   const n = state.question?.n
   useEffect(() => {
     if (correct === true) navigator.vibrate?.(60)
-    else if (dead) navigator.vibrate?.([150, 80, 150])
     else if (correct === false) navigator.vibrate?.([40, 60, 40])
-  }, [correct, dead, n])
+  }, [correct, n])
   if (!reveal) return null
 
   const options = state.question?.options ?? []
@@ -395,9 +388,7 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
   const result =
     reveal.correct === true
       ? { Icon: CircleCheck, title: 'Correct!', className: 'text-legit' }
-      : reveal.deadWrong
-        ? { Icon: Skull, title: 'Dead wrong', className: 'text-phish' }
-        : partly
+      : partly
         ? { Icon: CircleDot, title: 'Partly right', className: 'text-warn' }
         : reveal.correct === false
           ? { Icon: CircleX, title: 'Not this time', className: 'text-phish' }
@@ -413,11 +404,9 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
       </h1>
       {reveal.correct || partly ? (
         <p className="text-3xl font-black text-strong tabular-nums">{formatChange(reveal.points)}</p>
-      ) : reveal.deadWrong ? (
-        <>
-          <p className="text-3xl font-black text-phish tabular-nums">{formatChange(reveal.points)}</p>
-          <p className="text-lg text-dim">That one costs points.</p>
-        </>
+      ) : reveal.points < 0 ? (
+        // The dead wrong answer: nothing names it, the player just sees the points it cost.
+        <p className="text-3xl font-black text-phish tabular-nums">{formatChange(reveal.points)}</p>
       ) : (
         <p className="text-lg text-dim">{reveal.correct === false ? 'No points this time.' : 'Your answer didn’t arrive in time.'}</p>
       )}

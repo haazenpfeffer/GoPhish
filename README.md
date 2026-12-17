@@ -48,9 +48,10 @@ the phish before it hooks you.
 | Rank-it, partly right | A quarter of the value for each item in its right place (no speed or streak bonus) |
 
 Every question with five answers has one dead wrong answer: the choice that
-would do real damage, like calling the number on a fake virus warning. Players
-are warned during the question (“One answer costs points”), and the reveal
-marks it in red. Phish-or-legit and rank-it have none.
+would do real damage, like calling the number on a fake virus warning. On
+purpose, nothing in the game warns about it or names it: the only sign is the
+points a player loses (shown on their phone, and in the round’s total on the
+leaderboard). Phish-or-legit and rank-it have none.
 
 | Key | Does |
 | :--- | :--- |
