@@ -1,6 +1,6 @@
 import { Check, ChevronRight, Hourglass, WifiOff } from 'lucide-react'
 import type { Player } from '../../state/gameReducer.ts'
-import { maxWager } from '../../state/scoring.ts'
+import { maxWager, SCORING } from '../../state/scoring.ts'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 import { formatPoints } from '../ui/points.ts'
@@ -9,7 +9,8 @@ import { formatPoints } from '../ui/points.ts'
  * Before the last question (the Final Catch): everyone wagers on their phone.
  * The big screen shows the rules, who has wagered (never how much: that stays
  * a surprise until the answer), and a way on to the question. Anyone who
- * hasn't wagered by then plays it for the question's points alone.
+ * hasn't wagered by then plays it for the question's points alone. Even a
+ * player with no points can wager a small consolation amount (see scoring.ts).
  */
 export function WagerScreen(props: {
   players: readonly Player[]
@@ -29,7 +30,8 @@ export function WagerScreen(props: {
       </p>
       <h1 className="anim-sink-in font-display text-[3.6rem] leading-none font-black tracking-tight">The Final Catch</h1>
       <p className="mt-[0.6rem] max-w-[48rem] text-[1.05rem] leading-snug text-balance">
-        One hard question. Before you see it, wager <strong>up to half your points</strong> on your phone.
+        One hard question. Before you see it, wager <strong>up to half your points</strong> on your phone. Everyone can wager at least{' '}
+        {formatPoints(SCORING.wagerConsolation)}.
       </p>
       <p className="mt-[0.3rem] flex items-center gap-[1.2rem] text-[0.95rem] font-semibold">
         <span className="text-legit">Right answer: you win your wager.</span>
@@ -38,14 +40,14 @@ export function WagerScreen(props: {
 
       {/* The chips sit in the middle of the free space, however many players there are. */}
       <div className="flex min-h-0 w-full flex-1 items-center justify-center py-[0.8rem]">
-        <ul aria-label="Wagers" className="grid w-full max-w-[52rem] grid-cols-4 gap-[0.4rem]">
+        <ul aria-label="Wagers" className="flex w-full max-w-[52rem] flex-wrap justify-center gap-[0.4rem]">
           {ranked.map((p) => {
             const away = props.offline.has(p.id)
             const isIn = ready(p)
             return (
               <li
                 key={p.id}
-                className={`flex items-center gap-[0.4rem] rounded-[0.6rem] border px-[0.45rem] py-[0.25rem] text-left ${isIn ? 'border-strong bg-raised' : 'border-line bg-panel/80'}`}
+                className={`flex w-[12.6rem] items-center gap-[0.4rem] rounded-[0.6rem] border px-[0.45rem] py-[0.25rem] text-left ${isIn ? 'border-strong bg-raised' : 'border-line bg-panel/80'}`}
               >
                 <FishAvatar fish={p.fish} dim={away} className="h-[1.4rem] w-[1.4rem] shrink-0" />
                 <span className="min-w-0 flex-1 leading-tight">

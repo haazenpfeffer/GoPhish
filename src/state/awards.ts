@@ -106,7 +106,7 @@ interface Rule {
   value: (s: PlayerStats) => number[]
 }
 
-const climb = (s: PlayerStats) => (s.rankAfterRound[0] ?? s.rank) - s.rank
+const climb = (s: PlayerStats) => (s.rank === null ? 0 : (s.rankAfterRound[0] ?? s.rank) - s.rank)
 const enough = (s: PlayerStats) => s.answered >= 2 && s.answered >= ENOUGH_ANSWERED * s.asked
 const steady = (s: PlayerStats) => enough(s) && s.accuracy >= STEADY_ACCURACY && s.avgCorrectMs !== null
 
@@ -166,9 +166,10 @@ function better(rule: Rule, a: PlayerStats, b: PlayerStats): number {
 /** Who could win award `id`, best first (player ids), whoever already holds an award. For the tests, and for a curious instructor. */
 export function ranking(id: AwardId, state: GameState): string[] {
   const rule = RULES[id]
-  const ctx: Context = { rounds: state.plan.length, players: state.players.length }
-  return playerStats(state)
-    .filter((s) => rule.eligible?.(s, ctx) ?? true)
+  const stats = playerStats(state)
+  const ctx: Context = { rounds: state.plan.length, players: stats.filter((s) => !s.late).length }
+  return stats
+    .filter((s) => !s.late && (rule.eligible?.(s, ctx) ?? true))
     .sort((a, b) => better(rule, a, b))
     .map((s) => s.id)
 }
@@ -176,7 +177,8 @@ export function ranking(id: AwardId, state: GameState): string[] {
 /** Hand out the awards for the game in `state`, as `book` names them. In the order they were decided, fallbacks last. */
 export function giveAwards(state: GameState, book: AwardBook): GivenAward[] {
   const stats = playerStats(state)
-  const ctx: Context = { rounds: state.plan.length, players: stats.length }
+  // Only players there from the start compete for the awards; anyone who joined late gets a crew title.
+  const ctx: Context = { rounds: state.plan.length, players: stats.filter((s) => !s.late).length }
   const who = new Map(state.players.map((p) => [p.id, p]))
   const given: GivenAward[] = []
   const holders = new Set<string>()
@@ -189,11 +191,13 @@ export function giveAwards(state: GameState, book: AwardBook): GivenAward[] {
   for (const entry of book.awards) {
     const rule = RULES[entry.id]
     if (!rule || (entry.roast && !state.settings.roast)) continue
-    const [winner] = stats.filter((s) => !holders.has(s.id) && (rule.eligible?.(s, ctx) ?? true)).sort((a, b) => better(rule, a, b))
+    const [winner] = stats.filter((s) => !s.late && !holders.has(s.id) && (rule.eligible?.(s, ctx) ?? true)).sort((a, b) => better(rule, a, b))
     if (winner) hand(winner, entry, entry.roast, false)
   }
-  // Everyone else, highest score first, gets a fallback title.
-  const rest = stats.filter((s) => !holders.has(s.id)).sort((a, b) => b.score - a.score || a.arrival - b.arrival)
+  // Everyone else gets a fallback title: highest score first, then anyone who joined late, in the order they came.
+  const rest = stats
+    .filter((s) => !holders.has(s.id))
+    .sort((a, b) => Number(a.late) - Number(b.late) || (a.late ? 0 : b.score - a.score) || a.arrival - b.arrival)
   rest.forEach((s, i) => {
     const title = book.fallbacks[i % Math.max(1, book.fallbacks.length)]
     if (title) hand(s, title, false, true)

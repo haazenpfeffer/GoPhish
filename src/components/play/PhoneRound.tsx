@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Undo2, ZoomIn } from 'lucide-react'
+import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Undo2, Users, ZoomIn } from 'lucide-react'
 import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
 import type { PhoneQuestion as Question, PhoneState } from '../../net/protocol.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
@@ -408,7 +408,10 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
       <h1 ref={headingRef} tabIndex={-1} className="font-display text-4xl font-black tracking-tight outline-none">
         {result.title}
       </h1>
-      {reveal.correct || partly ? (
+      {state.late ? (
+        // Joined partway through: playing along, so no points to show.
+        <p className="text-lg text-dim">You’re playing along this game, without points.</p>
+      ) : reveal.correct || partly ? (
         <p className="text-3xl font-black text-strong tabular-nums">{formatChange(reveal.points)}</p>
       ) : reveal.points < 0 ? (
         // The dead wrong answer: nothing names it, the player just sees the points it cost.
@@ -448,6 +451,20 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
 
 export function PhoneStanding({ state, headingRef }: { state: PhoneState; headingRef: Ref<HTMLHeadingElement> }) {
   const standing = state.standing
+  if (state.late) {
+    // Joined partway through: no place on the leaderboard this game.
+    return (
+      <section className="anim-rise-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <Users className="h-16 w-16 text-strong" aria-hidden="true" />
+        <h1 ref={headingRef} tabIndex={-1} className="font-display text-4xl font-black tracking-tight outline-none">
+          Playing along
+        </h1>
+        <p className="max-w-xs text-lg text-dim">
+          You joined partway through, so you’re not on the leaderboard this game. Keep answering: next game, you’re in from the start.
+        </p>
+      </section>
+    )
+  }
   if (!standing) {
     return (
       <section className="flex flex-1 flex-col items-center justify-center text-center">

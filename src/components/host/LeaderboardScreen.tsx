@@ -17,7 +17,10 @@ const ROW = 2.55
  * earned and how many places they moved (as an arrow and in words).
  */
 export function LeaderboardScreen(props: {
+  /** The players on the leaderboard: everyone there from the start. */
   players: readonly Player[]
+  /** Anyone playing along (joined after the start): named, but not ranked. */
+  along: readonly Player[]
   /** Points each player earned this round. */
   gained: Readonly<Record<string, number>>
   round: { number: number; total: number; name: string }
@@ -88,6 +91,11 @@ export function LeaderboardScreen(props: {
       {rest > 0 && (
         <p className="mt-[0.5rem] text-[0.8rem] text-dim">
           …and {rest} more. Everyone can see their own place on their phone.
+        </p>
+      )}
+      {props.along.length > 0 && (
+        <p className="mt-[0.4rem] max-w-[40rem] text-center text-[0.8rem] text-dim">
+          Playing along (joined partway through): {props.along.map((p) => p.name).join(', ')}
         </p>
       )}
 

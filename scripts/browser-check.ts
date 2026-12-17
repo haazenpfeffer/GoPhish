@@ -28,8 +28,8 @@ import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
 import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
 import { type Card, cardAnswer, cardDeadWrong, cardOptions, cardPrompt } from '../src/state/deck.ts'
-import { deadWrongPenalty, maxWager } from '../src/state/scoring.ts'
-import { formatChange } from '../src/components/ui/points.ts'
+import { deadWrongPenalty, maxWager, SCORING } from '../src/state/scoring.ts'
+import { formatChange, formatPoints } from '../src/components/ui/points.ts'
 import { MAX_PLAYERS } from '../src/state/rules.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -474,7 +474,7 @@ try {
   await shot(host, 'host-4-round-intro')
   await shot(ana.page, 'phone-5-round-intro')
 
-  step('Someone joins after the start, at 0 points')
+  step('Someone joins after the start, to play along without a score')
   {
     const context = await phoneContext(browser)
     const page = await context.newPage()
@@ -676,6 +676,9 @@ try {
   await expect(host.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
   await expect(ana.page.getByRole('heading', { name: '1st' })).toBeVisible()
   await expect(twin.page.getByText(/behind Bartholomew Jon$/)).toBeVisible()
+  // Latecomer joined after the start: playing along, so named under the leaderboard but not on it.
+  await expect(host.getByRole('list', { name: 'Top players' }).getByText('Latecomer')).toHaveCount(0)
+  await expect(host.getByText('Playing along (joined partway through): Latecomer')).toBeVisible()
   await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
   await host.waitForTimeout(1800)
   await fitsWindow(host, 'Leaderboard')
@@ -694,8 +697,8 @@ try {
 
   /**
    * Before the Final Catch: everyone wagers (Ana half, Bart a quarter; ana2,
-   * who picked the dead wrong answer on purpose, has no points to wager),
-   * and nobody sees the question yet.
+   * who picked the dead wrong answer on purpose and is below zero, wagers the
+   * consolation amount everyone gets), and nobody sees the question yet.
    */
   async function wagerRound() {
     const { card } = await onScreen(host)
@@ -719,17 +722,26 @@ try {
     for (const phone of [ana, bart]) await expect(phone.page.getByText('Wager locked in')).toBeVisible()
     const before = await savedGame()
     const score = (name: string) => before.players.find((p) => p.name === name)?.score ?? 0
-    if (maxWager(score('ana2')) === 0) await expect(twin.page.getByText('No points to wager this time.')).toBeVisible()
-    else {
-      await twin.page.getByRole('button', { name: 'Lock in my wager' }).click()
-      await expect(twin.page.getByText('Wager locked in')).toBeVisible()
-    }
-    await shot(twin.page, 'phone-15-wager-nothing')
-    // Latecomer (offline, no points) has nothing to wager either, so counts as in.
-    await expect(host.getByText('4 of 4 wagers in')).toBeVisible()
+    // Below zero: the limit is the consolation amount, not half her points.
+    const consolation = maxWager(score('ana2'))
+    if (score('ana2') > 0 || consolation !== SCORING.wagerConsolation) problems.push(`ana2 should be below zero with a ${SCORING.wagerConsolation} wager limit, not ${score('ana2')} and ${consolation}`)
+    await expect(twin.page.getByText(`Everyone can wager at least ${formatPoints(consolation)}`)).toBeVisible()
+    await twin.page.getByRole('button', { name: formatPoints(consolation), exact: true }).click()
+    await expect(twin.page.locator('output')).toHaveText(formatPoints(consolation))
+    await textFits(twin.page, 'ana2’s consolation wager')
+    await shot(twin.page, 'phone-15-wager-consolation')
+    await twin.page.getByRole('button', { name: 'Lock in my wager' }).click()
+    await expect(twin.page.getByText('Wager locked in')).toBeVisible()
+    // Latecomer is playing along (joined after the start), so has no wager to make.
+    await expect(host.getByRole('list', { name: 'Wagers' }).getByText('Latecomer')).toHaveCount(0)
+    await expect(host.getByText('3 of 3 wagers in')).toBeVisible()
     await shot(ana.page, 'phone-16-wager-locked')
     const game = await savedGame()
-    const expected: Record<string, number> = { 'Ana B': maxWager(score('Ana B')), 'Bartholomew Jon': Math.floor(score('Bartholomew Jon') * 0.25) }
+    const expected: Record<string, number> = {
+      'Ana B': maxWager(score('Ana B')),
+      'Bartholomew Jon': Math.floor(maxWager(score('Bartholomew Jon')) / 2),
+      ana2: consolation,
+    }
     for (const [name, amount] of Object.entries(expected)) {
       const id = game.players.find((p) => p.name === name)?.id ?? ''
       if (game.wagers[id] !== amount) problems.push(`${name} wagered ${game.wagers[id]}, not ${amount}`)
@@ -746,7 +758,7 @@ try {
     await host.keyboard.press('Space')
     for (;;) {
       if ((await onScreen(host)).phase === 'wager') {
-        step('Before the last question, the Final Catch: everyone wagers up to half their points, without seeing it')
+        step('Before the last question, the Final Catch: everyone wagers up to half their points (or the consolation amount), without seeing it')
         wagers = await wagerRound()
         await host.keyboard.press('Space')
         const card = await nextQuestion()
@@ -773,6 +785,7 @@ try {
   step('The last leaderboard is the final standings, then on to the awards')
   await expect(host.getByRole('heading', { name: 'Final standings' })).toBeVisible()
   await expect(ana.page.getByText('Final standings')).toBeVisible()
+  await expect(host.getByRole('list', { name: 'Top players' }).getByRole('listitem')).toHaveCount(3)
   await host.waitForTimeout(1800)
   await shot(host, 'host-9-final')
   await shot(ana.page, 'phone-11-final')
@@ -791,6 +804,15 @@ try {
   }, SAVED_GAME)) as { player: string; title: string; fallback: boolean }[]
   if (awardNames.length !== 4 || new Set(awardNames.map((a) => a.player)).size !== 4) problems.push(`Four players should get one award each: ${JSON.stringify(awardNames)}`)
   const named = awardNames.filter((a) => !a.fallback)
+  // First the crew titles together (here, Latecomer's: playing along wins no named award).
+  if (awardNames.some((a) => a.fallback)) {
+    await host.keyboard.press('Space')
+    await expect(host.getByRole('heading', { name: 'For the rest of the crew' })).toBeVisible()
+    for (const a of awardNames.filter((x) => x.fallback)) await expect(host.getByRole('list', { name: 'Titles' }).getByText(a.player, { exact: true })).toBeVisible()
+    await fitsWindow(host, 'Crew titles')
+    await textFits(host, 'Crew titles')
+    await shot(host, 'host-12-crew')
+  }
   for (let i = named.length - 1; i >= 0; i--) {
     const award = named[i]!
     await host.keyboard.press('Space')
@@ -804,6 +826,8 @@ try {
     if (i === 0) await shot(host, 'host-13-big-catch')
   }
   if (named[0]?.title !== 'The Big Catch') problems.push(`The Big Catch should be decided first and shown last: ${JSON.stringify(named)}`)
+  // Playing along: a crew title, never a named award.
+  if (!awardNames.some((a) => a.player === 'Latecomer' && a.fallback)) problems.push(`Latecomer (joined late) should get a crew title: ${JSON.stringify(awardNames)}`)
   // Every phone now shows its player's award.
   for (const phone of inGame) {
     const mine = awardNames.find((a) => a.player === phone.name)

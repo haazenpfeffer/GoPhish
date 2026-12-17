@@ -14,6 +14,7 @@ import {
   isLastRound,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  rankedPlayers,
   ROUND_LOOKS,
   roundPoints,
   timeLeft,
@@ -181,7 +182,7 @@ export default function HostApp() {
       if ((inLobby || !known) && isBlockedName(name)) return 'name-blocked'
       if (removed.current.has(token)) return 'removed'
       if (known) return null
-      // Anyone may join until 24 are listed, mid-game too: late arrivals play from 0 points.
+      // Anyone may join until 24 are listed, mid-game too: late arrivals play along, without a score, until the next game.
       return headcount < MAX_PLAYERS ? null : 'full'
     },
     onMessage: handlePhoneMessage,
@@ -428,7 +429,8 @@ export default function HostApp() {
     screen = (
       <LeaderboardScreen
         key={state.round}
-        players={state.players}
+        players={rankedPlayers(state.players)}
+        along={state.players.filter((p) => p.late)}
         gained={roundPoints(state, state.round)}
         round={round}
         final={isLastRound(state)}
@@ -438,7 +440,7 @@ export default function HostApp() {
       />
     )
   } else if (state.phase === 'wager' && round) {
-    screen = <WagerScreen players={state.players} wagers={state.wagers} round={round} offline={offline} onNext={next} />
+    screen = <WagerScreen players={rankedPlayers(state.players)} wagers={state.wagers} round={round} offline={offline} onNext={next} />
   } else if (state.phase === 'awards') {
     screen = <AwardsScreen awards={state.awards} shown={state.shown} onNext={next} onPlayAgain={playAgain} onNewGame={newGame} />
   } else {

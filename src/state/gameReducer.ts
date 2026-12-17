@@ -47,6 +47,18 @@ export interface Player {
   arrival: number
   /** Correct answers in a row, up to now. */
   streak: number
+  /**
+   * Joined after the game started. They play along (answer, and see the
+   * answers on their phone), but aren't on the leaderboard or the final
+   * standings, don't wager, and get a crew title rather than an award:
+   * they weren't there from the beginning. They play in full from the next game.
+   */
+  late: boolean
+}
+
+/** The players who count on the leaderboard: everyone who was there from the start. */
+export function rankedPlayers<P extends { late: boolean }>(players: readonly P[]): P[] {
+  return players.filter((p) => !p.late)
 }
 
 /** One player's answer to the question on screen. */
@@ -320,7 +332,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (plan.length === 0 || plan.length !== rounds.length || rounds.some((r) => r.length === 0)) return state
       // The Final Catch is always a hard question.
       if (finalCatch && rounds.at(-1)?.at(-1)?.question.difficulty !== 'hard') return state
-      const players = action.players.slice(0, MAX_PLAYERS).map((p, i) => ({ id: p.id, name: p.name, fish: p.fish, score: 0, arrival: i, streak: 0 }))
+      const players = action.players.slice(0, MAX_PLAYERS).map((p, i) => ({ id: p.id, name: p.name, fish: p.fish, score: 0, arrival: i, streak: 0, late: false }))
       return {
         ...createInitialState(state.settings),
         gameId: action.gameId,
@@ -338,7 +350,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.players.some((p) => p.id === action.player.id)) return state
       const arrival = Math.max(-1, ...state.players.map((p) => p.arrival)) + 1
       const { id, name, fish } = action.player
-      return { ...state, players: [...state.players, { id, name, fish, score: 0, arrival, streak: 0 }] }
+      // Joining partway through: they play along, without a place on the leaderboard (see `Player.late`).
+      return { ...state, players: [...state.players, { id, name, fish, score: 0, arrival, streak: 0, late: true }] }
     }
 
     case 'REMOVE_PLAYER': {
@@ -378,7 +391,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'WAGER': {
       if (state.phase !== 'wager' || state.wagers[action.playerId] !== undefined) return state
       const player = state.players.find((p) => p.id === action.playerId)
-      if (!player) return state
+      // Someone playing along (joined late) has no score to wager with.
+      if (!player || player.late) return state
       return { ...state, wagers: { ...state.wagers, [player.id]: fairWager(action.amount, player.score) } }
     }
 

@@ -7,10 +7,11 @@
  * worked out from it whenever they're needed, so they can never disagree.
  *
  * A question the instructor skipped doesn't count for anything. A player who
- * joined late is only counted for the questions they were there for.
+ * joined late is only counted for the questions they were there for, and
+ * has no place in the standings (they play along: see `Player.late`).
  */
 import type { QuestionType } from '../questions/schema.ts'
-import type { GameState } from './gameReducer.ts'
+import { type GameState, rankedPlayers } from './gameReducer.ts'
 import type { CategoryId } from './rules.ts'
 
 /** How many questions were answered, and how many of those were right. */
@@ -24,6 +25,8 @@ export interface PlayerStats {
   score: number
   /** Order of arrival in the room (0 = first). */
   arrival: number
+  /** Joined after the start: plays along, without a place in the standings or a named award. */
+  late: boolean
   /** Questions this player was in the game for (skipped ones aside). */
   asked: number
   answered: number
@@ -33,10 +36,10 @@ export interface PlayerStats {
   /** Average time taken on right answers, in milliseconds; null with none right. */
   avgCorrectMs: number | null
   longestStreak: number
-  /** Their place at the end of each round (1 = first); null for a round they weren't there at the end of. */
+  /** Their place at the end of each round (1 = first); null for a round they weren't there at the end of (or played along). */
   rankAfterRound: (number | null)[]
-  /** Their place now. */
-  rank: number
+  /** Their place now; null for someone playing along. */
+  rank: number | null
   /** Points from hard questions (the dead wrong answer's loss included, the wager not). */
   hardPoints: number
   byCategory: Partial<Record<CategoryId, Tally>>
@@ -70,13 +73,14 @@ const tallyUp = (tally: Tally | undefined, correct: boolean): Tally => ({ answer
 export function playerStats(state: GameState): PlayerStats[] {
   const cards = new Map(state.rounds.flat().map((c) => [c.question.id, c]))
   const ranks = roundRanks(state)
-  const now = new Map(standings(state.players).map((p) => [p.id, p.rank]))
+  const now = new Map(standings(rankedPlayers(state.players)).map((p) => [p.id, p.rank]))
 
   return state.players.map((player) => {
     const s: PlayerStats = {
       id: player.id,
       score: player.score,
       arrival: player.arrival,
+      late: player.late,
       asked: 0,
       answered: 0,
       correct: 0,
@@ -84,7 +88,7 @@ export function playerStats(state: GameState): PlayerStats[] {
       avgCorrectMs: null,
       longestStreak: 0,
       rankAfterRound: ranks.map((r) => r.get(player.id) ?? null),
-      rank: now.get(player.id) ?? state.players.length,
+      rank: now.get(player.id) ?? null,
       hardPoints: 0,
       byCategory: {},
       byType: {},
@@ -137,7 +141,7 @@ export function playerStats(state: GameState): PlayerStats[] {
 /**
  * Everyone's place at the end of each round played so far (for a round
  * still under way, as it stands). Only the players who were there at the
- * round's last question are placed.
+ * round's last question are placed, and only those there from the start.
  */
 function roundRanks(state: GameState): Map<string, number>[] {
   const totals = new Map<string, number>()
@@ -147,7 +151,7 @@ function roundRanks(state: GameState): Map<string, number>[] {
     const last = played.at(-1)
     if (!last) break
     for (const p of played) for (const [id, r] of Object.entries(p.results)) totals.set(id, (totals.get(id) ?? 0) + r.points + r.wager)
-    const there = state.players.filter((p) => p.id in last.results).map((p) => ({ id: p.id, score: totals.get(p.id) ?? 0 }))
+    const there = rankedPlayers(state.players).filter((p) => p.id in last.results).map((p) => ({ id: p.id, score: totals.get(p.id) ?? 0 }))
     out.push(new Map(standings(there).map((p) => [p.id, p.rank])))
   }
   return out

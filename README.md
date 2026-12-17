@@ -26,8 +26,11 @@ the phish before it hooks you.
    and type the four-letter room code). They pick a name and a fish.
 3. Choose the settings on the right: rounds, questions per round, answer time,
    which categories, and Roast mode (the teasing awards at the end).
-4. Press **Start the game** (or **Space**). Latecomers can still join, at 0
-   points: the join address and code stay along the bottom of the screen.
+4. Press **Start the game** (or **Space**). Latecomers can still join (the
+   join address and code stay along the bottom of the screen) and **play
+   along**: they answer every question and see the answers on their phone,
+   but they weren’t there from the beginning, so they have no score, aren’t
+   on the leaderboard and don’t wager. They play in full from the next game.
 5. Each round opens on its title card. **Space** shows the first question.
    Phones show the answer buttons (Phishing and Legit, five lettered answers,
    or four items to tap in order for rank-it); a player’s first tap is final.
@@ -39,7 +42,8 @@ the phish before it hooks you.
    comes the leaderboard; everyone sees their own place on their phone.
 6. **The Final Catch** is the last question of the game, always a hard one.
    Before it appears, everyone wagers up to half their points on their phone
-   (a slider, or Nothing / A quarter / Half). The big screen shows who has
+   (a slider, or Nothing / A quarter / Half). Everyone can wager at least 500,
+   so a player with a low score, or none, still has something riding on it. The big screen shows who has
    wagered, never how much. Right answer: they win the wager on top of the
    question’s points. Wrong, or no answer: they lose it. Press **Space** when
    you’re ready; anyone who hasn’t wagered by then plays for the question’s
@@ -63,7 +67,7 @@ the phish before it hooks you.
 | Wrong, or no answer | 0, and the streak ends |
 | **Dead wrong** | Half the question’s value lost: −500 easy, −750 medium, −1,000 hard. Scores can go below zero |
 | Rank-it, partly right | A quarter of the value for each item in its right place (no speed or streak bonus) |
-| Final Catch wager | The question scores as above, plus the wager if right, or minus the wager if wrong or unanswered. The wager is 0 to half the player’s points; with no points there’s nothing to wager |
+| Final Catch wager | The question scores as above, plus the wager if right, or minus the wager if wrong or unanswered. The wager is 0 to half the player’s points, and everyone can wager at least 500 (so a low score still has something to play for) |
 
 Every number above is in one place, `src/state/scoring.ts`, so it can be
 tuned without touching anything else.

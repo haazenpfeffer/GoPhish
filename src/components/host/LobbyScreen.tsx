@@ -116,7 +116,7 @@ export function LobbyScreen(props: {
           <div className="text-right text-[0.7rem] leading-snug text-dim">
             <p>{questionNote(props.dealt, settings.perRound)}</p>
             {noQuestions ? null : (
-              <p>{props.canStart ? 'Late arrivals can still join after the start, at 0 points.' : 'Start unlocks when the first phone joins.'}</p>
+              <p>{props.canStart ? 'Late arrivals can join after the start and play along, without a score.' : 'Start unlocks when the first phone joins.'}</p>
             )}
           </div>
           <Button variant="primary" size="xl" disabled={!props.canStart} onClick={props.onStart}>

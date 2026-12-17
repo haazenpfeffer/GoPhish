@@ -86,6 +86,17 @@ export function PlayGame(props: {
     body = <PhoneStanding state={state} headingRef={heading} />
   } else if (state.phase === 'wager' && state.wager) {
     body = <PhoneWager key={state.gameId} state={state} headingRef={heading} onWager={props.onWager} />
+  } else if (state.phase === 'wager' && state.late) {
+    // Joined partway through: no score, so nothing to wager. They still answer the Final Catch.
+    body = (
+      <section className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <p className="eyebrow">Last question · Hard</p>
+        <h1 ref={heading} tabIndex={-1} className="font-display text-5xl leading-none font-black tracking-tight outline-none">
+          The Final Catch
+        </h1>
+        <p className="max-w-xs text-lg text-dim">You’re playing along this game, so there’s no wager for you. Get ready to answer: the question is coming up.</p>
+      </section>
+    )
   } else if (state.phase === 'awards' && state.ending) {
     body = <PhoneEnding state={state} headingRef={heading} />
   } else if (state.phase === 'intro' && state.round) {

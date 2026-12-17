@@ -1,8 +1,8 @@
-import { Award, Check, Clock, Flame, Lock, Target, Trophy } from 'lucide-react'
+import { Award, Check, Clock, Flame, Lock, Target, Trophy, Users } from 'lucide-react'
 import { type Ref, useEffect, useState } from 'react'
 import type { PhoneState } from '../../net/protocol.ts'
 import { DRUMROLL_MS } from '../../state/rules.ts'
-import { SCORING } from '../../state/scoring.ts'
+import { onConsolation, SCORING } from '../../state/scoring.ts'
 import { formatPoints } from '../ui/points.ts'
 import { ordinal } from './PhoneRound.tsx'
 
@@ -14,8 +14,8 @@ import { ordinal } from './PhoneRound.tsx'
 
 // ---- the Final Catch wager ----------------------------------------------------------
 
-/** The slider's stops, as shares of the player's points: 0%, 5% … 50%. */
-const STOPS = Math.round(SCORING.wagerMax / SCORING.wagerStep)
+/** The slider's stops: nothing, then ten even steps up to the most this player may wager. */
+const STOPS = Math.round(1 / SCORING.wagerStep)
 
 export function PhoneWager(props: { state: PhoneState; headingRef: Ref<HTMLHeadingElement>; onWager: (amount: number) => void }) {
   const wager = props.state.wager
@@ -34,9 +34,22 @@ export function PhoneWager(props: { state: PhoneState; headingRef: Ref<HTMLHeadi
   }, [unconfirmed, sent, onWager])
 
   if (!wager) return null
-  const amount = Math.min(wager.max, Math.floor((wager.score * stop * SCORING.wagerStep) + 1e-9))
+  const amount = Math.min(wager.max, Math.floor((wager.max * stop) / STOPS))
   const locked = wager.mine ?? sent
-  const of = props.state.players.length
+  // A low score (or none): the limit is the consolation amount everyone gets, not half their points.
+  const consolation = onConsolation(wager.score)
+  const presets = consolation
+    ? [
+        { label: 'Nothing', to: 0 },
+        { label: formatPoints(Math.floor(wager.max / 2)), to: Math.round(STOPS / 2) },
+        { label: formatPoints(wager.max), to: STOPS },
+      ]
+    : [
+        { label: 'Nothing', to: 0 },
+        { label: 'A quarter', to: Math.round(STOPS / 2) },
+        { label: 'Half', to: STOPS },
+      ]
+  const of = wager.of
 
   const lock = () => {
     setSent(amount)
@@ -51,7 +64,12 @@ export function PhoneWager(props: { state: PhoneState; headingRef: Ref<HTMLHeadi
         The Final Catch
       </h1>
       <p className="text-lg leading-snug">
-        Wager up to half your points before you see the question. <span className="font-semibold text-legit">Right: you win your wager.</span>{' '}
+        {consolation ? (
+          <>Everyone can wager at least {formatPoints(wager.max)}, so you can wager up to {formatPoints(wager.max)} before you see the question.</>
+        ) : (
+          <>Wager up to half your points before you see the question.</>
+        )}{' '}
+        <span className="font-semibold text-legit">Right: you win your wager.</span>{' '}
         <span className="font-semibold text-phish">Wrong, or no answer: you lose it.</span>
       </p>
       <p className="rounded-2xl bg-raised px-4 py-2 text-center text-lg">
@@ -92,15 +110,11 @@ export function PhoneWager(props: { state: PhoneState; headingRef: Ref<HTMLHeadi
             step={1}
             value={stop}
             onChange={(e) => setStop(Number(e.target.value))}
-            aria-valuetext={`${formatPoints(amount)} points, ${stop * 5}% of your points`}
+            aria-valuetext={consolation ? `${formatPoints(amount)} points` : `${formatPoints(amount)} points, ${Math.round((stop * SCORING.wagerMax * 100) / STOPS)}% of your points`}
             className="h-12 w-full accent-strong"
           />
           <div className="grid grid-cols-3 gap-2">
-            {[
-              { label: 'Nothing', to: 0 },
-              { label: 'A quarter', to: Math.round(STOPS / 2) },
-              { label: 'Half', to: STOPS },
-            ].map((b) => (
+            {presets.map((b) => (
               <button
                 key={b.label}
                 type="button"
@@ -170,8 +184,14 @@ export function PhoneEnding({ state, headingRef }: { state: PhoneState; headingR
       <div className="w-full rounded-2xl border border-line bg-panel p-4 text-left">
         <p className="mb-2 text-sm font-bold tracking-wide text-dim uppercase">Your game</p>
         <dl className="grid grid-cols-2 gap-3">
-          <Stat Icon={Trophy} label="Final place" value={`${ordinal(ending.rank)} of ${ending.of}`} />
-          <Stat Icon={Target} label="Points" value={formatPoints(ending.score)} />
+          {ending.rank !== null && ending.score !== null ? (
+            <>
+              <Stat Icon={Trophy} label="Final place" value={`${ordinal(ending.rank)} of ${ending.of}`} />
+              <Stat Icon={Target} label="Points" value={formatPoints(ending.score)} />
+            </>
+          ) : (
+            <Stat Icon={Users} label="This game" value="Played along (joined partway through)" wide />
+          )}
           <Stat Icon={Check} label="Right answers" value={`${ending.stats.correct} of ${ending.stats.asked}`} />
           <Stat Icon={Flame} label="Longest streak" value={String(ending.stats.longestStreak)} />
           {ending.stats.avgSeconds !== null && <Stat Icon={Clock} label="Time on right answers" value={`${ending.stats.avgSeconds} s on average`} wide />}

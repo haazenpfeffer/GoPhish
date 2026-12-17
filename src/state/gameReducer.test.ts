@@ -8,13 +8,14 @@ import {
   type GameState,
   isFinalCatch,
   MAX_PLAYERS,
+  rankedPlayers,
   roundPoints,
   scaledTimer,
   standings,
   timeLeft,
 } from './gameReducer.ts'
 import { ROOM_EXPIRY_MS, upgradeSavedGame } from './savedGame.ts'
-import { deadWrongPenalty, fairWager, maxWager, partialPoints, pointsFor, questionValue, SCORING, streakBonus, wagerResult } from './scoring.ts'
+import { deadWrongPenalty, fairWager, maxWager, onConsolation, partialPoints, pointsFor, questionValue, SCORING, streakBonus, wagerResult } from './scoring.ts'
 import { AWARD_BOOK } from './awardBook.ts'
 import { ceremonySteps } from './awards.ts'
 import { toCard } from './deck.ts'
@@ -82,9 +83,12 @@ describe('starting a game', () => {
 })
 
 describe('players during a game', () => {
-  it('lets a late arrival in at 0 points, last in arrival order', () => {
+  it('lets a late arrival in at 0 points, last in arrival order, to play along', () => {
     const state = gameReducer(started(2), { type: 'ADD_PLAYER', player: newcomer(9) })
-    expect(state.players.at(-1)).toMatchObject({ id: 'p9', score: 0, arrival: 2 })
+    expect(state.players.at(-1)).toMatchObject({ id: 'p9', score: 0, arrival: 2, late: true })
+    expect(state.players.map((p) => p.late)).toEqual([false, false, true])
+    // Only those there from the start are on the leaderboard.
+    expect(rankedPlayers(state.players).map((p) => p.id)).toEqual(['p0', 'p1'])
   })
 
   it('never seats more than 24, or the same player twice', () => {
@@ -373,12 +377,13 @@ describe('the Final Catch', () => {
     expect(isFinalCatch(state)).toBe(true)
     expect(currentCard(state)).toBeNull()
 
-    // Wagers: more than half your points is cut down to half; the first one counts; nobody bets points they don't have.
+    // Wagers: more than half your points is cut down to half; the first one counts; someone with
+    // no points can still wager the consolation amount (500), and no more.
     state = gameReducer(state, { type: 'WAGER', playerId: 'p0', amount: 999_999 })
     state = gameReducer(state, { type: 'WAGER', playerId: 'p0', amount: 10 })
     state = gameReducer(state, { type: 'WAGER', playerId: 'p1', amount: 1000 })
-    state = gameReducer(state, { type: 'WAGER', playerId: 'p2', amount: 500 })
-    expect(state.wagers).toEqual({ p0: 2550, p1: 1000, p2: 0 })
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p2', amount: 900 })
+    expect(state.wagers).toEqual({ p0: 2550, p1: 1000, p2: 500 })
     expect(gameReducer(state, { type: 'WAGER', playerId: 'stranger', amount: 5 })).toBe(state)
 
     // The Final Catch itself: p0 wrong, p1 right, p2 no answer.
@@ -387,13 +392,27 @@ describe('the Final Catch', () => {
     expect(gameReducer(state, { type: 'WAGER', playerId: 'p2', amount: 0 })).toBe(state)
     state = playOut(state, { p0: 'legit', p1: 'phishing' }, T0 + 30_000)
     const results = state.history.at(-1)!
-    expect(results.wagers).toEqual({ p0: 2550, p1: 1000, p2: 0 })
-    expect([results.results.p0?.wager, results.results.p1?.wager, results.results.p2?.wager]).toEqual([-2550, 1000, -0])
-    // The question still scores as usual: p1 gets its points plus the wager.
-    expect(state.players.map((p) => p.score)).toEqual([5100 - 2550, 2500 + 2500 + 1000, 0])
-    expect(roundPoints(state, 0)).toEqual({ p0: 2550, p1: 6000, p2: 0 })
+    expect(results.wagers).toEqual({ p0: 2550, p1: 1000, p2: 500 })
+    expect([results.results.p0?.wager, results.results.p1?.wager, results.results.p2?.wager]).toEqual([-2550, 1000, -500])
+    // The question still scores as usual: p1 gets its points plus the wager; p2's lost consolation wager goes below zero.
+    expect(state.players.map((p) => p.score)).toEqual([5100 - 2550, 2500 + 2500 + 1000, -500])
+    expect(roundPoints(state, 0)).toEqual({ p0: 2550, p1: 6000, p2: -500 })
     expect(state.wagers).toEqual({})
     expect(gameReducer(state, { type: 'NEXT', now: T0 + 40_000 }).phase).toBe('leaderboard')
+  })
+
+  it('someone playing along (joined late) answers the Final Catch but has nothing to wager', () => {
+    let state = gameReducer(catchGame(), { type: 'NEXT', now: T0 })
+    state = playOut(state, { p0: 'phishing' })
+    state = gameReducer(state, { type: 'ADD_PLAYER', player: newcomer(7) })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = playOut(state, { p7: 'legit' })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    expect(state.phase).toBe('wager')
+    expect(gameReducer(state, { type: 'WAGER', playerId: 'p7', amount: 500 })).toBe(state)
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = playOut(state, { p7: 'phishing' })
+    expect(state.history.at(-1)?.results.p7).toMatchObject({ correct: true, wager: 0 })
   })
 
   it('a skipped Final Catch settles no wagers, and someone who leaves takes their wager with them', () => {
@@ -415,8 +434,11 @@ describe('the Final Catch', () => {
 
   it('wagers follow the spec’s numbers', () => {
     expect(SCORING.wagerMax).toBe(0.5)
-    expect([maxWager(5101), maxWager(0), maxWager(-750)]).toEqual([2550, 0, 0])
-    expect([fairWager(-5, 1000), fairWager(300.7, 1000), fairWager(Number.NaN, 1000)]).toEqual([0, 300, 0])
+    expect(SCORING.wagerConsolation).toBe(500)
+    // Half your points, but never less than the consolation amount (so a low score isn't worse off than none).
+    expect([maxWager(5101), maxWager(1000), maxWager(999), maxWager(200), maxWager(0), maxWager(-750), maxWager(Number.NaN)]).toEqual([2550, 500, 500, 500, 500, 500, 500])
+    expect([onConsolation(5101), onConsolation(1000), onConsolation(999), onConsolation(0), onConsolation(-750)]).toEqual([false, false, true, true, true])
+    expect([fairWager(-5, 1000), fairWager(300.7, 1000), fairWager(Number.NaN, 1000), fairWager(800, 0)]).toEqual([0, 300, 0, 500])
     expect([wagerResult(400, true), wagerResult(400, false), wagerResult(400, null)]).toEqual([400, -400, -400])
   })
 })

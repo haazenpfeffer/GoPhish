@@ -18,7 +18,7 @@ import { OPTION_COUNT, OPTION_LETTERS, type QuestionContent, type QuestionType }
 import { type CardOption, cardAnswer, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
 import { awardShown, ceremonySteps } from '../state/awards.ts'
 import type { GameState } from '../state/gameReducer.ts'
-import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
+import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, rankedPlayers, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
 import type { Phase, Tier } from '../state/rules.ts'
 import { maxWager } from '../state/scoring.ts'
 import { playerStats } from '../state/stats.ts'
@@ -81,6 +81,12 @@ export interface PhoneState {
   you: { id: string; name: string; fish: string }
   /** Whether this phone plays in the current game (false in the lobby). */
   playing: boolean
+  /**
+   * This phone joined after the game started: it plays along (answers, and
+   * sees the answers), but has no score, no place on the leaderboard and no
+   * wager this game.
+   */
+  late: boolean
   /** In the lobby, everyone in the room; during a game, the players. */
   players: PhonePlayer[]
   round: { number: number; total: number; tier: Tier; name: string } | null
@@ -106,12 +112,13 @@ export interface PhoneState {
 export interface PhoneWager {
   /** This phone's points. */
   score: number
-  /** The most it may wager (half its points; nothing without points). */
+  /** The most it may wager (half its points, or the consolation amount if that's more). */
   max: number
   /** Its wager once locked in, null until then. */
   mine: number | null
-  /** How many players have wagered so far. */
+  /** How many players have wagered so far, out of how many wager (everyone but those playing along). */
   locked: number
+  of: number
 }
 
 export interface PhoneEnding {
@@ -119,9 +126,10 @@ export interface PhoneEnding {
   award: { title: string; description: string } | null
   /** The ceremony is over: every award has been shown. */
   done: boolean
-  rank: number
+  /** Final place and points: null for someone who played along (joined late). */
+  rank: number | null
   of: number
-  score: number
+  score: number | null
   /** A few of this player's numbers for the whole game. */
   stats: { asked: number; answered: number; correct: number; longestStreak: number; avgSeconds: number | null }
 }
@@ -262,6 +270,7 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
     phase: game.phase,
     you: { id: entry?.id ?? '', name: entry?.name ?? '', fish: entry?.fish ?? '' },
     playing: !inLobby && game.players.some((p) => p.id === entry?.id),
+    late: !inLobby && me?.late === true,
     players: inLobby
       ? roster.map((p) => ({ id: p.id, name: p.name, fish: p.fish, score: 0, online: p.online }))
       : game.players.map((p) => ({ id: p.id, name: p.name, fish: p.fish, score: p.score, online: online.has(p.id) })),
@@ -302,12 +311,13 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
         : null,
     standing: game.phase === 'leaderboard' ? standingOf(game, you) : null,
     wager:
-      catching && me
+      catching && me && !me.late
         ? {
             score: me.score,
             max: maxWager(me.score),
             mine: (game.phase === 'reveal' ? played?.wagers[you] : game.wagers[you]) ?? null,
             locked: Object.keys(game.phase === 'reveal' ? (played?.wagers ?? {}) : game.wagers).length,
+            of: rankedPlayers(game.players).length,
           }
         : null,
     ending: game.phase === 'awards' ? endingOf(game, you) : null,
@@ -323,8 +333,8 @@ function endingOf(game: GameState, id: string): PhoneEnding | null {
     award: award && awardShown(game.awards, game.shown, id) ? { title: award.title, description: award.description } : null,
     done: game.shown > ceremonySteps(game.awards).length,
     rank: stats.rank,
-    of: game.players.length,
-    score: stats.score,
+    of: rankedPlayers(game.players).length,
+    score: stats.late ? null : stats.score,
     stats: {
       asked: stats.asked,
       answered: stats.answered,
@@ -337,7 +347,8 @@ function endingOf(game: GameState, id: string): PhoneEnding | null {
 
 /** Where one player stands, for their phone's leaderboard card. */
 function standingOf(game: GameState, id: string): PhoneStanding | null {
-  const table = standings(game.players)
+  // Only the players there from the start are on the leaderboard; anyone playing along has no place.
+  const table = standings(rankedPlayers(game.players))
   const place = table.findIndex((p) => p.id === id)
   const me = table[place]
   if (!me) return null

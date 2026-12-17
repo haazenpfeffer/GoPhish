@@ -32,8 +32,14 @@ export const SCORING = {
    * A right answer wins the wager; a wrong answer, or none, loses it.
    */
   wagerMax: 0.5,
-  /** The phone's wager slider moves in steps of this share of the player's points (5%, 10% … 50%). */
-  wagerStep: 0.05,
+  /**
+   * Final Catch: everyone may wager at least this many points, even with
+   * nothing (or less than nothing) to their name, so nobody sits the last
+   * question out. Losing it can take a score below zero, like any lost wager.
+   */
+  wagerConsolation: 500,
+  /** The phone's wager slider moves in steps of this share of the most the player may wager (10 steps from nothing to all of it). */
+  wagerStep: 0.1,
 } as const
 
 /** What a correct answer to a question of this tier is worth, before speed and streak. */
@@ -71,9 +77,18 @@ export function deadWrongPenalty(tier: Tier): number {
   return -Math.round(questionValue(tier) * SCORING.deadWrongShare)
 }
 
-/** The most a player with `score` points may wager on the Final Catch (nothing without points to wager). */
+/** The most a player with `score` points may wager on the Final Catch: half their points, or the consolation amount if that's more. */
 export function maxWager(score: number): number {
-  return Math.max(0, Math.floor(score * SCORING.wagerMax))
+  return Math.max(0, SCORING.wagerConsolation, shareOfPoints(score))
+}
+
+/** True when a player's wager limit is the consolation amount rather than half their points (a low score, or none). */
+export function onConsolation(score: number): boolean {
+  return SCORING.wagerConsolation > 0 && shareOfPoints(score) < SCORING.wagerConsolation
+}
+
+function shareOfPoints(score: number): number {
+  return Number.isFinite(score) ? Math.floor(score * SCORING.wagerMax) : 0
 }
 
 /** A wager as the host screen accepts it: whole points, from 0 up to `maxWager`. */

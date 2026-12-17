@@ -119,12 +119,42 @@ describe('stats', () => {
     state = gameReducer(state, { type: 'NEXT', now: 0 })
     state = gameReducer(state, { type: 'REVEAL', now: 0 })
     const [ace, bo] = playerStats(state)
-    expect(ace).toMatchObject({ asked: 2, timeouts: 2 })
-    expect(bo).toMatchObject({ asked: 1, timeouts: 1, arrival: 1 })
+    expect(ace).toMatchObject({ asked: 2, timeouts: 2, late: false, rank: 1 })
+    // Bo joined partway through: counted for what he was there for, but with no place in the standings.
+    expect(bo).toMatchObject({ asked: 1, timeouts: 1, arrival: 1, late: true, rank: null, rankAfterRound: [null] })
   })
 })
 
 describe('awards', () => {
+  it('go only to players there from the start: someone who joined late gets a crew title, after everyone else', () => {
+    let state = gameReducer(createInitialState(), {
+      type: 'START',
+      players: [
+        { id: 'p0', name: 'Ace', fish: 'guppy' },
+        { id: 'p1', name: 'Bea', fish: 'koi' },
+      ],
+      gameId: 'g',
+      deal: { plan: ['easy'], rounds: [[card(sampleQuestion('A', 'easy')), card(sampleQuestion('B', 'easy'))]] },
+    })
+    // Ace gets the first one right; Bea answers nothing. Then Cal joins and gets the second right, fast:
+    // the best score in the room, but he wasn't there from the start.
+    state = gameReducer(state, { type: 'NEXT', now: 0 })
+    state = gameReducer(state, { type: 'ANSWER', playerId: 'p0', n: 1, choice: 'phishing', report: false, now: 20_000 })
+    state = gameReducer(state, { type: 'REVEAL', now: 20_000 })
+    state = gameReducer(state, { type: 'ADD_PLAYER', player: { id: 'p2', name: 'Cal', fish: 'eel' } })
+    state = gameReducer(state, { type: 'NEXT', now: 30_000 })
+    state = gameReducer(state, { type: 'ANSWER', playerId: 'p2', n: 2, choice: 'phishing', report: false, now: 30_000 })
+    state = gameReducer(state, { type: 'REVEAL', now: 30_000 })
+    expect(state.players.find((p) => p.id === 'p2')!.score).toBeGreaterThan(state.players.find((p) => p.id === 'p0')!.score)
+    expect(ranking('big-catch', state)).toEqual(['p0', 'p1'])
+    const awards = giveAwards({ ...state, settings: { ...state.settings, roast: true } }, AWARD_BOOK)
+    expect(awards.map((a) => [a.player, a.id])).toEqual([
+      ['Ace', 'big-catch'],
+      ['Bea', 'gone-fishin'],
+      ['Cal', 'solid-citizen'],
+    ])
+  })
+
   it('give everyone exactly one, the serious ones first, as the spec orders them', () => {
     const awards = giveAwards(sixPlayerGame(), AWARD_BOOK)
     expect(awards.map((a) => [a.player, a.id])).toEqual([

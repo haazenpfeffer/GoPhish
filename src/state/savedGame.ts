@@ -44,8 +44,10 @@ const isTimeOrNull = (value: unknown): value is number | null => value === null 
 function readPlayer(value: unknown): Player | null {
   if (!isRecord(value)) return null
   const { id, name, fish, score, arrival, streak } = value
-  if (!isText(id) || !isText(name) || !isFishId(fish) || !isNumber(score) || !isCount(arrival) || !isCount(streak)) return null
-  return { id, name, fish, score, arrival, streak }
+  // Saves from before latecomers played along have no "late": everyone in them counts.
+  const late = value.late ?? false
+  if (!isText(id) || !isText(name) || !isFishId(fish) || !isNumber(score) || !isCount(arrival) || !isCount(streak) || typeof late !== 'boolean') return null
+  return { id, name, fish, score, arrival, streak, late }
 }
 
 /** A dealt question: the question must still pass every check of `npm run validate`. */
