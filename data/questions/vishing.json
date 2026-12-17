@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "id": "N04",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your inbox suddenly floods with 300 newsletter sign-ups. Ten minutes later, an outside Teams account named “IT Protection Department” messages to offer help, then calls. They ask you to open Quick Assist and read them the code."
+    },
+    "options": [
+      "Accept: they’re clearly IT",
+      "Hang up, call the help desk at the number you already know, and report it",
+      "Give them the code but refuse admin rights",
+      "Ask them to email you instead"
+    ],
+    "answer": "b",
+    "why": "This is the exact playbook of the 2026 Spring Ring campaign that hit 150+ employees at 10+ companies. The flood is the setup; the “help” is the attack.",
+    "source": "https://unit42.paloaltonetworks.com/spring-ring-voice-phishing-campaigns/"
+  }
+]

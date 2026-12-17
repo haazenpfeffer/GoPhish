@@ -10,11 +10,12 @@
  * questions), which keeps the rules easy to test and lets a saved game pick up
  * exactly where it was.
  *
- * Build step 2 plays every round through: title card, questions, reveals and
- * the leaderboard. The Final Catch wager and the awards arrive in step 4.
+ * Every round plays through: title card, questions (all eight types),
+ * reveals and the leaderboard. The Final Catch wager and the awards arrive in
+ * step 4.
  */
 
-import { type Card, cardAnswer, cardLimit, isCardChoice } from './deck.ts'
+import { type Card, cardAnswer, cardLimit, isCardChoice, placedRight } from './deck.ts'
 import {
   CATEGORY_IDS,
   DEFAULT_GAME_SETTINGS,
@@ -25,7 +26,7 @@ import {
   ROUND_LOOKS,
   type Tier,
 } from './rules.ts'
-import { pointsFor } from './scoring.ts'
+import { partialPoints, pointsFor } from './scoring.ts'
 
 // The fixed numbers and names live in rules.ts (phones use them too); passed on from here for convenience.
 export * from './rules.ts'
@@ -55,7 +56,11 @@ export interface Answer {
   report: boolean
 }
 
-/** How one player did on one question. `correct` is null when they didn't answer. */
+/**
+ * How one player did on one question. `correct` is null when they didn't
+ * answer. A rank-it order with only some items in place isn't correct (the
+ * streak ends) but still earns partial points.
+ */
 export interface Result {
   correct: boolean | null
   points: number
@@ -208,7 +213,7 @@ function afterQuestion(state: GameState, now: number): GameState {
   return { ...state, phase: 'leaderboard', deadline: null, pausedLeft: null }
 }
 
-/** Whether `choice` is the right answer. (Rank-it's partial credit arrives in step 3.) */
+/** Whether `choice` is the right answer (for rank-it: the whole order). */
 function isCorrect(card: Card, choice: string): boolean {
   const answer = cardAnswer(card)
   return Array.isArray(answer) ? answer.join('') === choice : answer === choice
@@ -224,7 +229,9 @@ function reveal(state: GameState): GameState {
     const correct = answer ? isCorrect(card, answer.choice) : null
     // A wrong answer, or none, ends the streak.
     const streak = correct ? p.streak + 1 : 0
-    const points = correct && answer ? pointsFor({ tier: card.question.difficulty, left: answer.left, limit: state.limit, streak }) : 0
+    const tier = card.question.difficulty
+    const placed = answer ? placedRight(card, answer.choice) : null
+    const points = !answer ? 0 : correct ? pointsFor({ tier, left: answer.left, limit: state.limit, streak }) : placed ? partialPoints(tier, placed) : 0
     results[p.id] = { correct, points, streak }
     return { ...p, score: p.score + points, streak }
   })

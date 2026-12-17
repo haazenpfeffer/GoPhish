@@ -39,7 +39,12 @@ export default function PlayApp() {
   const guest = useRoomGuest()
   const { join, retry, send } = guest
   // An answer to question `n` (the host screen checks it is in time, and keeps only the first).
-  const sendAnswer = useCallback((n: number, choice: string, report: boolean) => send({ v: PROTOCOL_VERSION, t: 'answer', n, choice, report }), [send])
+  // A rank-it order goes as its own message, the ids from first to last.
+  const sendAnswer = useCallback(
+    (n: number, choice: string, report: boolean, rank: boolean) =>
+      send(rank ? { v: PROTOCOL_VERSION, t: 'rankOrder', n, order: [...choice] } : { v: PROTOCOL_VERSION, t: 'answer', n, choice, report }),
+    [send],
+  )
   useStayAwake()
   const { said, say } = useAnnouncer()
   const page = useRef<HTMLDivElement>(null)

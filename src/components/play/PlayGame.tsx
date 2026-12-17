@@ -9,7 +9,7 @@ import { isBlockedName } from '../../utils/profanity.ts'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 import { FishPicker } from './FishPicker.tsx'
-import { PhoneQuestion, PhoneReveal, PhoneStanding } from './PhoneRound.tsx'
+import { PhoneQuestion, PhoneReveal, PhoneStanding, type SendAnswer } from './PhoneRound.tsx'
 
 /**
  * The phone once it is in a room: whatever the player needs right now. The
@@ -23,7 +23,7 @@ export function PlayGame(props: {
   status: GuestStatus
   problem: string | null
   onRename: (name: string, fish: string) => void
-  onAnswer: (n: number, choice: string, report: boolean) => void
+  onAnswer: SendAnswer
   onReconnect: () => void
   onLeave: () => void
 }) {

@@ -1,1 +1,156 @@
-[]
+[
+  {
+    "id": "H01",
+    "type": "header-hunt",
+    "difficulty": "easy",
+    "category": "headers-urls",
+    "timerSeconds": 45,
+    "content": {
+      "setup": "An email from “Microsoft Security” lands in your inbox. These are its headers:",
+      "headers": [
+        "From: \"Microsoft Security\" <security@bluegrassfreight.com>",
+        "Return-Path: <bounce@mailer.notify-center.ru>",
+        "Received: from 203.0.113.44",
+        "Authentication-Results: spf=fail smtp.mailfrom=bluegrassfreight.com; dkim=none; dmarc=fail action=none header.from=bluegrassfreight.com"
+      ]
+    },
+    "options": ["The From line", "The Return-Path line", "The Received line", "The Authentication-Results line"],
+    "answer": "d",
+    "tells": [
+      { "anchor": "header:1", "text": "It claims to come from our own domain. Anyone can type that." },
+      { "anchor": "header:2", "text": "Bounces go to a .ru address: odd, but not proof on its own." },
+      { "anchor": "header:4", "text": "SPF and DMARC both fail for our own domain: our mail servers didn’t send this." }
+    ],
+    "why": "SPF fail plus DMARC fail for our own domain means our mail servers did not send it.",
+    "source": null
+  },
+  {
+    "id": "H02",
+    "type": "header-hunt",
+    "difficulty": "medium",
+    "category": "headers-urls",
+    "timerSeconds": 45,
+    "content": {
+      "setup": "“Bluegrass Freight IT” asks you to sign in to a new portal. These are the email’s headers:",
+      "headers": [
+        "From: \"Bluegrass Freight IT\" <it@bluegrassfreight-portal.com>",
+        "Return-Path: <it@bluegrassfreight-portal.com>",
+        "Authentication-Results: spf=pass; dkim=pass header.d=bluegrassfreight-portal.com; dmarc=pass",
+        "Message-ID: <a81f@bluegrassfreight-portal.com>"
+      ]
+    },
+    "options": ["The From line", "The Return-Path line", "The Authentication-Results line", "The Message-ID line"],
+    "answer": "a",
+    "tells": [
+      { "anchor": "header:1", "text": "bluegrassfreight-portal.com isn’t our domain. Ours is bluegrassfreight.com." },
+      { "anchor": "header:3", "text": "Every check passed, for the wrong domain." }
+    ],
+    "why": "Every check passed, for the wrong domain. SPF, DKIM and DMARC prove mail came from the domain it claims; they can’t tell you that domain is yours.",
+    "source": null
+  },
+  {
+    "id": "H03",
+    "type": "header-hunt",
+    "difficulty": "hard",
+    "category": "headers-urls",
+    "timerSeconds": 45,
+    "prompt": "Which header line proves it’s fake?",
+    "content": {
+      "setup": "An email from Marcus Reed, the CFO, asks you to move a vendor payment to a new account today. These are its headers:",
+      "headers": [
+        "From: \"Marcus Reed\" <marcus.reed@bluegrassfreight.com>",
+        "Return-Path: <marcus.reed@bluegrassfreight.com>",
+        "Received: from BN8PR12MB4471.namprd12.prod.outlook.com (203.0.113.17)",
+        "Authentication-Results: spf=pass smtp.mailfrom=bluegrassfreight.com; dkim=pass header.d=bluegrassfreight.com; dmarc=pass header.from=bluegrassfreight.com",
+        "Subject: Vendor payment: new account, today please"
+      ]
+    },
+    "options": [
+      "The Return-Path line",
+      "The Authentication-Results line",
+      "The Received line",
+      "None of these: the headers are clean, so verify the request by phone"
+    ],
+    "answer": "d",
+    "tells": [
+      { "anchor": "header:4", "text": "Everything passes. Headers can’t tell you whether Marcus wrote it." },
+      { "anchor": "header:5", "text": "The request itself, new bank details today, is what calls for a phone check." }
+    ],
+    "why": "Headers can’t catch a compromised or coerced sender. Process catches it: call Marcus on the number you already have.",
+    "source": null
+  },
+  {
+    "id": "U01",
+    "type": "which-url",
+    "difficulty": "easy",
+    "category": "headers-urls",
+    "timerSeconds": 25,
+    "prompt": "Which is the real Microsoft sign-in?",
+    "content": { "setup": "You want to sign in to your work Microsoft 365 account. Which address is real?" },
+    "options": ["login-microsoftonline[.]com", "login[.]microsoftonline[.]com", "microsoftonline[.]login-secure[.]net", "login[.]microsoft0nline[.]com"],
+    "answer": "b",
+    "tells": [
+      { "anchor": "option:a", "text": "The hyphen makes this a different site: login-microsoftonline.com." },
+      { "anchor": "option:b", "text": "The real one: microsoftonline.com, with “login” in front." },
+      { "anchor": "option:c", "text": "The owner is login-secure.net. Microsoft is only decoration." },
+      { "anchor": "option:d", "text": "A zero where the O should be." }
+    ],
+    "why": "Read the address from the right: the name just before the .com is who owns the site.",
+    "source": null
+  },
+  {
+    "id": "U02",
+    "type": "which-url",
+    "difficulty": "medium",
+    "category": "headers-urls",
+    "timerSeconds": 25,
+    "prompt": "Which is the real HR site?",
+    "content": { "setup": "Bluegrass Freight keeps its HR documents on SharePoint. Which address is the real HR site?" },
+    "options": [
+      "bluegrassfreight-sharepoint[.]com/sites/HR",
+      "sharepoint[.]com[.]bluegrassfreight-docs[.]net/sites/HR",
+      "bluegrassfreight[.]sharepoint[.]com/sites/HR",
+      "bluegrassfreight[.]sharepoint[.]com[.]hr-docs[.]io/sites/HR"
+    ],
+    "answer": "c",
+    "tells": [
+      { "anchor": "option:a", "text": "One hyphen, and it’s a different site: bluegrassfreight-sharepoint.com." },
+      { "anchor": "option:b", "text": "The owner is bluegrassfreight-docs.net." },
+      { "anchor": "option:c", "text": "Owned by sharepoint.com: the real one." },
+      { "anchor": "option:d", "text": "The owner is hr-docs.io. Everything before it is decoration." }
+    ],
+    "why": "Read right to left from the first single slash: the owner is the last two labels before it. Everything to the left can say anything.",
+    "source": null
+  },
+  {
+    "id": "U03",
+    "type": "which-url",
+    "difficulty": "hard",
+    "category": "headers-urls",
+    "timerSeconds": 25,
+    "prompt": "Which is the real PayPal sign-in?",
+    "content": { "setup": "Which of these is PayPal’s real sign-in page?" },
+    "options": ["www[.]paypa1[.]com/signin", "www[.]paypal[.]com[.]secure-login[.]net/signin", "paypal[.]com-login[.]co/signin", "www[.]paypal[.]com/signin"],
+    "answer": "d",
+    "tells": [
+      { "anchor": "option:a", "text": "A digit 1 where the letter l should be." },
+      { "anchor": "option:b", "text": "PayPal is only a subdomain here; secure-login.net owns it." },
+      { "anchor": "option:c", "text": "The hyphen makes com-login.co the real owner." },
+      { "anchor": "option:d", "text": "paypal.com, read from the right: the real one." }
+    ],
+    "why": "A digit 1 for a letter l, a trusted domain used as a subdomain, and a hyphen that makes com-login.co the real owner.",
+    "source": null
+  },
+  {
+    "id": "M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "headers-urls",
+    "timerSeconds": 20,
+    "content": { "question": "The padlock in the address bar means:" },
+    "options": ["The site is legitimate", "The connection is encrypted, and nothing more", "Microsoft verified the site", "The site has no malware"],
+    "answer": "b",
+    "why": "Phishing sites get free certificates too. The padlock says the line is private, not who is on the other end.",
+    "source": null
+  }
+]

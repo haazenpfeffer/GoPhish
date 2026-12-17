@@ -133,5 +133,123 @@
     ],
     "why": "The External banner is information, not a verdict. A reasonable ask with no credentials, payment, urgency, or link is just email. Marking everything phishing has a cost too.",
     "source": null
+  },
+  {
+    "id": "S01",
+    "type": "spot-the-tell",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You haven’t ordered a laptop.",
+      "email": {
+        "fromName": "Amazon.com",
+        "fromAddress": "orders@amazon-orders-center.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 2:47 AM",
+        "subject": "Your order #112-4471902: 15-inch laptop, $1,249.00",
+        "body": [
+          "Dear Customer,",
+          "Thank you for your order. Your 15-inch laptop ($1,249.00) will ship today to the address on file.",
+          "If you did not place this order, cancel it within 24 hours to avoid being charged."
+        ],
+        "links": [{ "text": "Cancel order", "href": "hxxp://amzn-cancel[.]ru/c/7781", "style": "button" }]
+      }
+    },
+    "options": ["The greeting is generic", "The sender’s domain isn’t amazon.com", "The price is high", "It arrived in the middle of the night"],
+    "answer": "b",
+    "tells": [
+      { "anchor": "from", "text": "amazon-orders-center.com isn’t amazon.com. Anyone can register a name like that." },
+      { "anchor": "body:1", "text": "“Dear Customer” is a tell too, just a weaker one." },
+      { "anchor": "link:1", "text": "The cancel button goes to a .ru address, over plain http." }
+    ],
+    "why": "The generic greeting is a tell too, but the domain is proof.",
+    "source": null
+  },
+  {
+    "id": "S02",
+    "type": "spot-the-tell",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight ServiceDesk",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 8:15 AM",
+        "subject": "Mandatory MFA re-registration by end of day",
+        "body": [
+          "As part of a security upgrade, every employee must re-register multi-factor authentication by 5:00 PM today.",
+          "Use Microsoft’s setup page:",
+          "Accounts that haven’t re-registered will be locked tomorrow morning."
+        ],
+        "links": [{ "text": "https://aka.ms/mfasetup", "href": "hxxps://mfa-setup-bluegrassfreight[.]com/", "style": "link" }]
+      }
+    },
+    "options": ["It comes from an internal address", "The link’s text doesn’t match where it really goes", "It mentions MFA", "The deadline is today"],
+    "answer": "b",
+    "tells": [
+      { "anchor": "link:1", "text": "The text says aka.ms; the link really goes to mfa-setup-bluegrassfreight.com." },
+      { "anchor": "subject", "text": "A same-day deadline adds pressure, but real IT work has deadlines too." }
+    ],
+    "why": "Hover or long-press before you tap: the text is a costume, the href is the address.",
+    "source": null
+  },
+  {
+    "id": "S03",
+    "type": "spot-the-tell",
+    "difficulty": "hard",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "It passes every header check: it really came from Priya’s mailbox.",
+      "email": {
+        "fromName": "Priya Natarajan",
+        "fromAddress": "priya.natarajan@bluegrassfreight.com",
+        "to": "managers@bluegrassfreight.com",
+        "sent": "Today 7:05 AM",
+        "subject": "Q4 bonus structure (confidential)",
+        "body": ["Hi all,", "Attached is the Q4 bonus structure ahead of Thursday’s managers’ meeting. Please don’t forward.", "Priya"],
+        "attachments": [{ "name": "Q4_Bonus_Structure.pdf.html", "size": "38 KB" }]
+      }
+    },
+    "options": ["The sender", "An .html attachment pretending to be a PDF", "The subject", "It was sent at 7:05 AM"],
+    "answer": "b",
+    "tells": [
+      { "anchor": "attachment:1", "text": "It ends in .html, not .pdf: it opens a sign-in page on your own computer." },
+      { "anchor": "from", "text": "Priya’s real address. Her account is the one that’s been taken over." }
+    ],
+    "why": "An HTML attachment opens a login page on your own machine where no filter sees it; the coworker’s account is compromised.",
+    "source": null
+  },
+  {
+    "id": "N07",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "email",
+    "timerSeconds": 40,
+    "content": { "scenario": "Twenty minutes ago you typed your password into a sign-in page that then showed an error. Something about it has been bugging you since." },
+    "options": [
+      "Change your password and say nothing",
+      "Report it to IT now and change your password from a trusted device; IT will revoke active sessions",
+      "Wait and see",
+      "Act only if you get an alert"
+    ],
+    "answer": "b",
+    "why": "The attacker may already have a session token that outlives your password change. Minutes matter, and nobody gets in trouble for reporting.",
+    "source": null
+  },
+  {
+    "id": "M03",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 20,
+    "content": { "question": "You think an email is a phish. What’s your first move?" },
+    "options": ["Forward it to coworkers as a warning", "Use the Report Phishing button and don’t click anything", "Delete it", "Reply “unsubscribe”"],
+    "answer": "b",
+    "why": "Reporting lets IT pull it from everyone’s inbox; forwarding spreads it.",
+    "source": null
   }
 ]

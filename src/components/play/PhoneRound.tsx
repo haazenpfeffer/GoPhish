@@ -1,13 +1,22 @@
-import { Check, CircleCheck, CircleX, Clock, Crown, Flag, Flame, Pause } from 'lucide-react'
-import { type Ref, useEffect, useMemo, useState } from 'react'
-import type { PhoneState } from '../../net/protocol.ts'
+import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Undo2, ZoomIn } from 'lucide-react'
+import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
+import type { PhoneQuestion as Question, PhoneState } from '../../net/protocol.ts'
+import { TYPE_INFO } from '../../questions/schema.ts'
+import type { CardOption } from '../../state/deck.ts'
 import { useClock } from '../../state/useClock.ts'
+import { LetterBadge } from '../ui/LetterBadge.tsx'
+import { UrlText } from '../ui/UrlText.tsx'
 import { VERDICT_LOOK } from '../ui/Verdict.tsx'
+import { LookCloser } from './LookCloser.tsx'
 
 /**
  * The phone during a round: the answer buttons while a question runs (with
  * "Locked in" after the first tap), then whether you were right, and after
  * the round your place on the leaderboard.
+ *
+ * The buttons depend on the question: Phishing and Legit (with "Report it
+ * anyway"), four lettered answers, or for rank-it four items tapped in order.
+ * "Look closer" opens what the big screen shows, to read on the phone.
  *
  * Everything comes from the host screen's snapshot. The phone never knows
  * the answer before the reveal: it only learns it when the host screen sends it.
@@ -24,20 +33,26 @@ const points = (n: number) => n.toLocaleString('en-US')
 
 // ---- the question ---------------------------------------------------------------------
 
-export function PhoneQuestion(props: {
-  state: PhoneState
-  headingRef: Ref<HTMLHeadingElement>
-  onAnswer: (n: number, choice: string, report: boolean) => void
-}) {
+/**
+ * Send an answer to question `n`: a button's id (with the report toggle), or
+ * for rank-it (`rank`) every id from first to last, written together ("bdac").
+ */
+export type SendAnswer = (n: number, choice: string, report: boolean, rank: boolean) => void
+
+export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHeadingElement>; onAnswer: SendAnswer }) {
   const { state } = props
   const question = state.question
   const [report, setReport] = useState(false)
+  const [closer, setCloser] = useState(false)
   /** The answer this phone sent, until the host screen confirms it (or the question moves on). */
-  const [sent, setSent] = useState<{ n: number; choice: string; report: boolean } | null>(null)
+  const [sent, setSent] = useState<{ n: number; choice: string; report: boolean; rank: boolean } | null>(null)
 
-  // A new question: the report toggle starts off again.
+  // A new question: the report toggle starts off again, and "Look closer" is shut.
   const n = question?.n ?? 0
-  useEffect(() => setReport(false), [n])
+  useEffect(() => {
+    setReport(false)
+    setCloser(false)
+  }, [n])
 
   // The countdown, from the time left when the snapshot arrived.
   const deadline = useMemo(() => (state.msLeft !== null && !state.paused ? Date.now() + state.msLeft : null), [state])
@@ -53,18 +68,32 @@ export function PhoneQuestion(props: {
   const { onAnswer } = props
   useEffect(() => {
     if (!unconfirmed || !pending) return
-    const timer = window.setInterval(() => onAnswer(pending.n, pending.choice, pending.report), 2000)
+    const timer = window.setInterval(() => onAnswer(pending.n, pending.choice, pending.report, pending.rank), 2000)
     return () => window.clearInterval(timer)
   }, [unconfirmed, pending, onAnswer])
 
   if (!question) return null
+  const kind = TYPE_INFO[question.type].options
   const timeUp = msLeft <= 0 && !state.paused
   const answer = (choice: string) => {
     if (mine || state.paused || timeUp) return
-    setSent({ n, choice, report })
+    const choiceReport = kind === 'phish-or-legit' && report
+    const rank = kind === 'order'
+    setSent({ n, choice, report: choiceReport, rank })
     navigator.vibrate?.(20)
-    onAnswer(n, choice, report)
+    onAnswer(n, choice, choiceReport, rank)
   }
+  const total = question.seconds * 1000
+  const lookCloser = (
+    <button
+      type="button"
+      onClick={() => setCloser(true)}
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 font-semibold transition-colors hover:bg-raised"
+    >
+      <ZoomIn className="h-5 w-5" aria-hidden="true" />
+      Look closer
+    </button>
+  )
 
   return (
     <section className="flex flex-1 flex-col gap-4 py-4">
@@ -72,9 +101,13 @@ export function PhoneQuestion(props: {
         <p className="eyebrow">
           Question {question.number} of {question.count}
         </p>
-        <Countdown msLeft={msLeft} total={question.seconds * 1000} paused={state.paused} />
+        <Countdown msLeft={msLeft} total={total} paused={state.paused} />
       </div>
-      <h1 ref={props.headingRef} tabIndex={-1} className="font-display text-4xl leading-tight font-black tracking-tight outline-none">
+      <h1
+        ref={props.headingRef}
+        tabIndex={-1}
+        className={`font-display ${question.prompt.length > 60 ? 'text-2xl' : 'text-4xl'} leading-tight font-black tracking-tight outline-none`}
+      >
         {question.prompt}
       </h1>
 
@@ -86,7 +119,10 @@ export function PhoneQuestion(props: {
       )}
 
       {mine ? (
-        <LockedIn choice={mine.choice} report={mine.report} label={question.options.find((o) => o.id === mine.choice)?.label ?? mine.choice} answered={state.answered} of={state.players.length} />
+        <>
+          <LockedIn question={question} choice={mine.choice} report={mine.report} answered={state.answered} of={state.players.length} />
+          <div className="flex justify-center">{lookCloser}</div>
+        </>
       ) : timeUp ? (
         <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <Clock className="h-16 w-16 text-dim" aria-hidden="true" />
@@ -94,10 +130,26 @@ export function PhoneQuestion(props: {
           <p className="text-dim">The answer is coming up on the big screen.</p>
         </div>
       ) : !state.playing ? (
-        <p className="text-lg text-dim">Watch this one on the big screen. You’re in from the next question.</p>
+        <>
+          <p className="text-lg text-dim">Watch this one on the big screen. You’re in from the next question.</p>
+          <div className="flex">{lookCloser}</div>
+        </>
+      ) : kind === 'four' ? (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-dim">Your first tap is final.</p>
+            {lookCloser}
+          </div>
+          <FourButtons options={question.options} mono={question.type === 'which-url'} disabled={state.paused} onPick={answer} />
+        </>
+      ) : kind === 'order' ? (
+        <RankPicker key={n} options={question.options} disabled={state.paused} lookCloser={lookCloser} onLock={answer} />
       ) : (
         <>
-          <p className="text-dim">Look at the big screen, then tap your answer. Your first tap is final.</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-dim">Your first tap is final.</p>
+            {lookCloser}
+          </div>
           <div className="flex flex-1 flex-col gap-4">
             {question.options.map((option) => {
               const look = VERDICT_LOOK[option.id]
@@ -137,18 +189,112 @@ export function PhoneQuestion(props: {
           </button>
         </>
       )}
+
+      {closer && (
+        <LookCloser question={question} countdown={<Countdown msLeft={msLeft} total={total} paused={state.paused} compact />} onClose={() => setCloser(false)} />
+      )}
     </section>
   )
 }
 
-/** Seconds left, as a number and a shrinking bar. */
-function Countdown({ msLeft, total, paused }: { msLeft: number; total: number; paused: boolean }) {
+/** Four lettered answers, one tap each. Long answers get a smaller size, the same for all four. */
+function FourButtons(props: { options: readonly CardOption[]; mono: boolean; disabled: boolean; onPick: (id: string) => void }) {
+  const longest = Math.max(...props.options.map((o) => o.label.length))
+  const size = longest > 70 ? 'text-base' : longest > 40 ? 'text-lg' : 'text-xl'
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      {props.options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          disabled={props.disabled}
+          onClick={() => props.onPick(option.id)}
+          className={`flex min-h-16 flex-1 items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-3 text-left ${size} leading-snug font-bold shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50`}
+        >
+          <LetterBadge id={option.id} className="text-2xl" />
+          <span className="sr-only">{option.id.toUpperCase()}. </span>
+          <span className={`min-w-0 ${props.mono ? 'font-mono [overflow-wrap:anywhere]' : ''}`}>{props.mono ? <UrlText text={option.label} /> : option.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Rank-it: tap the four items in order, first to last. Each tap numbers an
+ * item; Undo takes back the last one; once all four are numbered, "Lock in"
+ * sends the order. (Tapping, not dragging: dragging is unreliable on phones.)
+ */
+function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; lookCloser: ReactNode; onLock: (order: string) => void }) {
+  const [order, setOrder] = useState<string[]>([])
+  const full = order.length === props.options.length
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-dim">Tap them in order, first to last.</p>
+        {props.lookCloser}
+      </div>
+      <div className="flex flex-1 flex-col gap-3">
+        {props.options.map((option) => {
+          const place = order.indexOf(option.id)
+          const placed = place >= 0
+          return (
+            <button
+              key={option.id}
+              type="button"
+              disabled={props.disabled || placed}
+              aria-label={`${option.id.toUpperCase()}. ${option.label}${placed ? `, placed ${ordinal(place + 1)}` : ''}`}
+              onClick={() => setOrder([...order, option.id])}
+              className={`flex min-h-16 flex-1 items-center gap-3 rounded-2xl border px-4 py-3 text-left text-lg leading-snug font-bold transition-transform active:scale-[0.98] ${
+                placed ? 'border-strong bg-panel' : 'border-line bg-raised shadow-lg disabled:opacity-50'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-2xl font-black ${
+                  placed ? 'bg-strong text-on-strong' : 'border-2 border-dashed border-edge'
+                }`}
+              >
+                {placed ? place + 1 : ''}
+              </span>
+              <LetterBadge id={option.id} className="text-xl" />
+              <span className="min-w-0">{option.label}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="flex gap-3">
+        <button
+          type="button"
+          disabled={order.length === 0 || props.disabled}
+          onClick={() => setOrder(order.slice(0, -1))}
+          className="flex min-h-14 items-center gap-2 rounded-2xl border border-line bg-panel px-4 font-bold disabled:opacity-40"
+        >
+          <Undo2 className="h-5 w-5" aria-hidden="true" />
+          Undo
+        </button>
+        <button
+          type="button"
+          disabled={!full || props.disabled}
+          onClick={() => props.onLock(order.join(''))}
+          className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-strong px-4 text-lg font-black text-on-strong shadow-lg disabled:opacity-40"
+        >
+          <Lock className="h-5 w-5" aria-hidden="true" />
+          {full ? 'Lock in this order' : `${order.length} of ${props.options.length} placed`}
+        </button>
+      </div>
+    </>
+  )
+}
+
+/** Seconds left, as a number and a shrinking bar (`compact`: a shorter bar). */
+function Countdown({ msLeft, total, paused, compact = false }: { msLeft: number; total: number; paused: boolean; compact?: boolean }) {
   const seconds = Math.ceil(msLeft / 1000)
   const share = total > 0 ? Math.min(1, msLeft / total) : 0
   const low = seconds <= 5 && !paused
   return (
     <div className="flex items-center gap-2" role="timer" aria-label={paused ? `Paused, ${seconds} seconds left` : `${seconds} seconds left`}>
-      <div className="h-2.5 w-24 overflow-hidden rounded-full bg-matte" aria-hidden="true">
+      <div className={`h-2.5 ${compact ? 'w-14' : 'w-24'} overflow-hidden rounded-full bg-matte`} aria-hidden="true">
         <div className={`h-full rounded-full transition-[width] duration-300 ease-linear ${low ? 'bg-phish' : 'bg-strong'}`} style={{ width: `${share * 100}%` }} />
       </div>
       <span className={`w-9 text-right font-display text-2xl font-black tabular-nums ${low ? 'text-phish' : ''}`} aria-hidden="true">
@@ -158,18 +304,19 @@ function Countdown({ msLeft, total, paused }: { msLeft: number; total: number; p
   )
 }
 
-function LockedIn(props: { choice: string; label: string; report: boolean; answered: number; of: number }) {
-  const look = VERDICT_LOOK[props.choice]
+function LockedIn(props: { question: Question; choice: string; report: boolean; answered: number; of: number }) {
   return (
     <div role="status" className="anim-rise-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
       <div className="flex h-20 w-20 items-center justify-center rounded-full bg-strong text-on-strong">
         <Check className="h-12 w-12" strokeWidth={3} aria-hidden="true" />
       </div>
       <p className="text-3xl font-black">Locked in</p>
-      <p className={`flex items-center gap-2 rounded-full px-5 py-1.5 text-xl font-bold ${look?.fill ?? 'bg-raised'}`}>
-        {look && <look.Icon className="h-6 w-6" aria-hidden="true" />}
-        {props.label}
-      </p>
+      <ChoiceLabel
+        options={props.question.options}
+        choice={props.choice}
+        rank={TYPE_INFO[props.question.type].options === 'order'}
+        mono={props.question.type === 'which-url'}
+      />
       {props.report && (
         <p className="flex items-center gap-1.5 text-dim">
           <Flag className="h-4 w-4" aria-hidden="true" />
@@ -180,6 +327,42 @@ function LockedIn(props: { choice: string; label: string; report: boolean; answe
         {props.answered} of {props.of} answered. Waiting for the rest…
       </p>
     </div>
+  )
+}
+
+/**
+ * An answer in words: a Phishing or Legit chip, a lettered answer, or (for
+ * rank-it, `rank`) the items numbered from first to last.
+ */
+function ChoiceLabel({ options, choice, rank, mono }: { options: readonly CardOption[]; choice: string; rank: boolean; mono: boolean }) {
+  const label = (id: string) => options.find((o) => o.id === id)?.label ?? id
+  if (rank) {
+    return (
+      <ol className="flex w-full flex-col gap-1.5 text-left">
+        {[...choice].map((id, i) => (
+          <li key={id} className="flex items-center gap-2 rounded-xl bg-raised px-3 py-2 font-semibold leading-snug">
+            <span className="w-5 shrink-0 text-center font-display text-xl font-black text-strong">{i + 1}</span>
+            <LetterBadge id={id} />
+            <span className="sr-only">{id.toUpperCase()}. </span>
+            <span className="min-w-0">{label(id)}</span>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+  const look = VERDICT_LOOK[choice]
+  return (
+    <p className={`flex items-center gap-2 rounded-2xl px-5 py-1.5 text-left text-xl leading-snug font-bold ${look?.fill ?? 'bg-raised'}`}>
+      {look ? <look.Icon className="h-6 w-6 shrink-0" aria-hidden="true" /> : <LetterBadge id={choice} />}
+      {!look && <span className="sr-only">{choice.toUpperCase()}. </span>}
+      {mono ? (
+        <span className="min-w-0 font-mono [overflow-wrap:anywhere]">
+          <UrlText text={label(choice)} />
+        </span>
+      ) : (
+        <span className="min-w-0">{label(choice)}</span>
+      )}
+    </p>
   )
 }
 
@@ -196,13 +379,21 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
   }, [correct, n])
   if (!reveal) return null
 
-  const look = VERDICT_LOOK[reveal.answer]
+  const options = state.question?.options ?? []
+  const type = state.question?.type ?? 'phish-or-legit'
+  const rank = TYPE_INFO[type].options === 'order'
+  // Rank-it with some items in place: not right, but worth some points.
+  const partly = reveal.correct === false && reveal.points > 0
   const result =
     reveal.correct === true
       ? { Icon: CircleCheck, title: 'Correct!', className: 'text-legit' }
-      : reveal.correct === false
-        ? { Icon: CircleX, title: 'Not this time', className: 'text-phish' }
-        : { Icon: Clock, title: 'No answer', className: 'text-dim' }
+      : partly
+        ? { Icon: CircleDot, title: 'Partly right', className: 'text-warn' }
+        : reveal.correct === false
+          ? { Icon: CircleX, title: 'Not this time', className: 'text-phish' }
+          : { Icon: Clock, title: 'No answer', className: 'text-dim' }
+  const hint =
+    type !== 'phish-or-legit' ? 'The big screen has the details.' : reveal.answer === 'legit' ? 'The big screen shows why it checks out.' : 'The big screen shows the red flags.'
 
   return (
     <section className="anim-rise-in flex flex-1 flex-col items-center gap-4 py-6 text-center">
@@ -210,10 +401,15 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
       <h1 ref={headingRef} tabIndex={-1} className="font-display text-4xl font-black tracking-tight outline-none">
         {result.title}
       </h1>
-      {reveal.correct ? (
+      {reveal.correct || partly ? (
         <p className="text-3xl font-black text-strong tabular-nums">+{points(reveal.points)}</p>
       ) : (
         <p className="text-lg text-dim">{reveal.correct === false ? 'No points this time.' : 'Your answer didn’t arrive in time.'}</p>
+      )}
+      {rank && reveal.placed !== null && reveal.correct === false && (
+        <p className="text-lg font-semibold">
+          {reveal.placed === 0 ? 'None' : `${reveal.placed} of ${options.length}`} in the right place
+        </p>
       )}
       {reveal.correct && reveal.streak >= 2 && (
         <p className="flex items-center gap-1.5 font-bold text-warn">
@@ -223,14 +419,11 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
       )}
 
       <div className="mt-2 flex w-full flex-col items-center gap-2 rounded-2xl border border-line bg-panel p-4">
-        <p className="text-sm font-bold tracking-wide text-dim uppercase">The answer</p>
-        <p className={`flex items-center gap-2 rounded-full px-4 py-1 text-xl font-bold ${look?.fill ?? 'bg-raised'}`}>
-          {look && <look.Icon className="h-6 w-6" aria-hidden="true" />}
-          {reveal.answerLabel}
-        </p>
+        <p className="text-sm font-bold tracking-wide text-dim uppercase">{rank ? 'The right order' : 'The answer'}</p>
+        <ChoiceLabel options={options} choice={reveal.answer} rank={rank} mono={type === 'which-url'} />
         <p className="text-lg leading-snug">{reveal.why}</p>
       </div>
-      <p className="mt-auto text-dim">{reveal.answer === 'legit' ? 'The big screen shows why it checks out.' : 'The big screen shows the red flags.'}</p>
+      <p className="mt-auto text-dim">{hint}</p>
     </section>
   )
 }

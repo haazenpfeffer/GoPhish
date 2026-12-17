@@ -14,14 +14,15 @@
  * This file is given the bank; it doesn't import it. So the rules stay easy to
  * test, and nothing here puts question data in a phone's download.
  */
-import { OPTION_LETTERS, type OptionLetter, type Question, type QuestionType, TYPE_INFO, verdictLabel, VERDICTS } from '../questions/schema.ts'
+import { OPTION_LETTERS, type OptionLetter, type Question, QUESTION_TYPES, type QuestionType, refang, TYPE_INFO, verdictLabel, VERDICTS } from '../questions/schema.ts'
 import { type GameSettings, ROUND_PLANS, scaledTimer, type Tier } from './rules.ts'
 
 /**
- * The question types the game can play so far. Questions of other types stay
- * in the bank but aren't dealt until their screens exist (build step 3).
+ * The question types the game deals. All eight have screens now (build step
+ * 3); taking a type out of this list keeps its questions in the bank but out
+ * of games.
  */
-export const PLAYABLE_TYPES: readonly QuestionType[] = ['phish-or-legit']
+export const PLAYABLE_TYPES: readonly QuestionType[] = QUESTION_TYPES
 
 /** A question dealt into a game. */
 export interface Card {
@@ -113,11 +114,22 @@ export function dealGame(bank: readonly Dealable[], settings: GameSettings, rand
 
 // ---- reading a card -------------------------------------------------------------
 
-/** The answer buttons, in the order the players see them. */
+/**
+ * The answer buttons, in the order the players see them. Which-url options
+ * are addresses written defanged in the bank; they're shown normally (as
+ * plain text, never as links).
+ */
 export function cardOptions(card: Card): CardOption[] {
   if (!card.order) return VERDICTS.map((v) => ({ id: v, label: verdictLabel(v) }))
   const written = card.question.options ?? []
-  return card.order.map((letter, i) => ({ id: OPTION_LETTERS[i] as string, label: written[OPTION_LETTERS.indexOf(letter)] ?? '' }))
+  const show = card.question.type === 'which-url' ? refang : (text: string) => text
+  return card.order.map((letter, i) => ({ id: OPTION_LETTERS[i] as string, label: show(written[OPTION_LETTERS.indexOf(letter)] ?? '') }))
+}
+
+/** The written letter (as in the bank) of the option shown as `id`: for callouts, which are written against the bank's letters. */
+export function writtenLetter(card: Card, id: string): string | null {
+  const i = OPTION_LETTERS.indexOf(id as OptionLetter)
+  return card.order && i >= 0 ? (card.order[i] ?? null) : null
 }
 
 /** The right answer, as the players see it: a button's id (or, for rank-it, every id from first to last). */
@@ -141,9 +153,13 @@ export function cardAnswerLabel(card: Card): string {
   return Array.isArray(answer) ? answer.map(label).join(' → ') : label(answer)
 }
 
-/** The one-line question on the phone. */
+/**
+ * The one-line question, on the phone and at the top of the host screen. A
+ * multiple-choice question without a `prompt` uses the question itself.
+ */
 export function cardPrompt(card: Card): string {
-  return card.question.prompt ?? TYPE_INFO[card.question.type].prompt
+  const q = card.question
+  return q.prompt ?? (q.type === 'multiple-choice' ? q.content.question : undefined) ?? TYPE_INFO[q.type].prompt
 }
 
 /** How long the players get to answer (milliseconds), under the lobby's timer setting. */
@@ -151,8 +167,23 @@ export function cardLimit(card: Card, timerSetting: number): number {
   return scaledTimer(card.question.timerSeconds, timerSetting) * 1000
 }
 
-/** Whether a phone's answer is one of this card's buttons (rank-it orders come in step 3). */
+/**
+ * Whether a phone's answer fits this card: one of its buttons, or for rank-it
+ * every button once, first to last, written together ("bdac").
+ */
 export function isCardChoice(card: Card, choice: string): boolean {
-  return cardOptions(card).some((o) => o.id === choice)
+  const ids = cardOptions(card).map((o) => o.id)
+  if (TYPE_INFO[card.question.type].options === 'order') {
+    const picked = [...choice]
+    return picked.length === ids.length && new Set(picked).size === ids.length && picked.every((id) => ids.includes(id))
+  }
+  return ids.includes(choice)
+}
+
+/** For rank-it: how many items of `choice` ("bdac") are in their right place. Null for other types. */
+export function placedRight(card: Card, choice: string): number | null {
+  const answer = cardAnswer(card)
+  if (!Array.isArray(answer)) return null
+  return answer.filter((id, i) => choice[i] === id).length
 }
 

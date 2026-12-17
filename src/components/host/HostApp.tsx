@@ -137,7 +137,11 @@ export default function HostApp() {
     if (message.t === 'answer' && entry) {
       dispatch({ type: 'ANSWER', playerId: entry.id, n: message.n, choice: message.choice, report: message.report, now: Date.now() })
     }
-    // Rankings and wagers arrive in steps 3 and 4.
+    // A rank-it order is kept as the ids written together ("bdac").
+    if (message.t === 'rankOrder' && entry) {
+      dispatch({ type: 'ANSWER', playerId: entry.id, n: message.n, choice: message.order.join(''), report: false, now: Date.now() })
+    }
+    // Wagers arrive in step 4.
   }
 
   const room = useRoomHost({

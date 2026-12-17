@@ -51,5 +51,17 @@
     ],
     "why": "Any change to payment details gets a phone call to the number you already have on file, never a reply, and a second approver. Clean headers prove the mailbox sent it, not that Tom did.",
     "source": null
+  },
+  {
+    "id": "M04",
+    "type": "multiple-choice",
+    "difficulty": "hard",
+    "category": "bec",
+    "timerSeconds": 20,
+    "content": { "question": "A vendor’s real address, with every header check passing, says their bank has changed. What actually protects the company?" },
+    "options": ["DMARC", "MFA", "A callback to the number already on file, plus two-person approval for payment changes", "Antivirus"],
+    "answer": "c",
+    "why": "BEC was 51% of phish types in KnowBe4’s late-2026 data, and it needs no malware at all. Only a process catches it.",
+    "source": "https://www.knowbe4.com/press/knowbe4-report-reveals-cybercriminals-abandoning-spray-and-pray-scams-as-spear-phishing-rises-41"
   }
 ]

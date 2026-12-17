@@ -14,8 +14,8 @@
  *
  * This file must not import the question bank: the phone's download includes it.
  */
-import type { QuestionType } from '../questions/schema.ts'
-import { type CardOption, cardAnswer, cardAnswerLabel, cardOptions, cardPrompt } from '../state/deck.ts'
+import { OPTION_LETTERS, type QuestionContent, type QuestionType } from '../questions/schema.ts'
+import { type CardOption, cardAnswer, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
 import type { GameState } from '../state/gameReducer.ts'
 import { currentCard, currentRound, isLastRound, lastPlayed, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
 import type { Phase, Tier } from '../state/rules.ts'
@@ -26,12 +26,14 @@ export const PROTOCOL_VERSION = 1
 
 // ---- phone -> host screen ---------------------------------------------------------
 
-/** The phone messages, as the spec names them: join, answer, rankOrder, wager (and bye, for Leave). rankOrder and wager arrive in steps 3 and 4. */
+/** The phone messages, as the spec names them: join, answer, rankOrder, wager (and bye, for Leave). wager arrives in step 4. */
 export type GuestMessage =
   /** First message on every connection: who this phone is. */
   | { v: typeof PROTOCOL_VERSION; t: 'join'; token: string; name: string; fish: string }
   /** This phone's answer to question number `n` (the button's id), and whether "Report it anyway" was on. */
   | { v: typeof PROTOCOL_VERSION; t: 'answer'; n: number; choice: string; report: boolean }
+  /** For rank-it: this phone's order for question number `n`, every button's id once, first to last. */
+  | { v: typeof PROTOCOL_VERSION; t: 'rankOrder'; n: number; order: string[] }
   /** This phone is leaving the room on purpose. */
   | { v: typeof PROTOCOL_VERSION; t: 'bye' }
 
@@ -91,7 +93,12 @@ export interface PhoneState {
   standing: PhoneStanding | null
 }
 
-/** The question on screen, as a phone needs it: the one-line question and the buttons. */
+/**
+ * The question on screen, as a phone needs it: the one-line question and the
+ * buttons, plus what the host screen shows (the email, the pop-up, the
+ * story…), for the phone's "Look closer" view. None of it says which answer
+ * is right: the tells and the why stay on the host screen until the reveal.
+ */
 export interface PhoneQuestion {
   /** Counts every question of the game (from 1); sent back with the answer. */
   n: number
@@ -103,6 +110,8 @@ export interface PhoneQuestion {
   options: CardOption[]
   /** The full answer time, in seconds. */
   seconds: number
+  /** What the host screen shows, to read up close on the phone. */
+  content: QuestionContent
 }
 
 export interface PhoneReveal {
@@ -115,6 +124,8 @@ export interface PhoneReveal {
   points: number
   /** Correct answers in a row, now. */
   streak: number
+  /** For rank-it: how many of this phone's items were in their right place (null for other types, or no answer). */
+  placed: number | null
   why: string
 }
 
@@ -175,6 +186,13 @@ export function parseGuestMessage(raw: unknown): GuestMessage | null {
       if (typeof m.choice !== 'string' || !/^[a-z-]{1,16}$/.test(m.choice)) return null
       return { v: PROTOCOL_VERSION, t: 'answer', n: m.n as number, choice: m.choice, report: m.report === true }
     }
+    case 'rankOrder': {
+      if (!Number.isInteger(m.n) || (m.n as number) < 1) return null
+      const order = m.order
+      const letters = OPTION_LETTERS as readonly unknown[]
+      if (!Array.isArray(order) || order.length !== letters.length || new Set(order).size !== order.length || !order.every((id) => letters.includes(id))) return null
+      return { v: PROTOCOL_VERSION, t: 'rankOrder', n: m.n as number, order: order as string[] }
+    }
     case 'bye':
       return { v: PROTOCOL_VERSION, t: 'bye' }
     default:
@@ -213,6 +231,7 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
       prompt: cardPrompt(card),
       options: cardOptions(card),
       seconds: Math.round(game.limit / 1000),
+      content: card.question.content,
     },
     answered: game.phase === 'question' ? Object.keys(game.answers).length : 0,
     mine: card && mine ? { choice: mine.choice, report: mine.report } : null,
@@ -222,12 +241,14 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
         ? (() => {
             const result = played.results[you]
             const answer = cardAnswer(card)
+            const choice = played.answers[you]?.choice
             return {
               answer: Array.isArray(answer) ? answer.join('') : answer,
               answerLabel: cardAnswerLabel(card),
               correct: result?.correct ?? null,
               points: result?.points ?? 0,
               streak: result?.streak ?? 0,
+              placed: choice === undefined ? null : placedRight(card, choice),
               why: card.question.why,
             }
           })()

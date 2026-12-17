@@ -1,21 +1,25 @@
-import { Check, ChevronRight, CircleCheck, Flag, Pause, Play, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, Flag, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Card } from '../../state/deck.ts'
-import { cardAnswer, cardOptions, cardPrompt } from '../../state/deck.ts'
+import { cardAnswer, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
 import type { Answer, Player } from '../../state/gameReducer.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
-import { Callouts, calloutsFor, Mark } from '../mockups/Callouts.tsx'
-import { EmailMockup } from '../mockups/EmailMockup.tsx'
+import { Callouts, calloutsFor } from '../mockups/Callouts.tsx'
+import { OptionTiles, optionsInView, QuestionView } from '../mockups/QuestionView.tsx'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
+import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { VERDICT_LOOK } from '../ui/Verdict.tsx'
 
 /**
- * The host screen while a question is played, and then revealed. The lure
- * fills the left (an email mock-up in this build step); the right holds the
- * timer and who has answered, and after time is up the answers, the tells and
- * the why. The mock-up stays put between the two, so the reveal's callouts
- * land on exactly what the room was just looking at.
+ * The host screen while a question is played, and then revealed. What the
+ * room looks at fills the left: an email, raw headers, a pop-up, a story, or
+ * (for URLs, rankings and plain questions) the four options as big tiles.
+ * The right holds the timer and who has answered, plus the four options when
+ * the left is busy with an email or a pop-up; after time is up it holds how
+ * the room answered, the tells and the why. The left stays put between the
+ * two, so the reveal's callouts land on exactly what the room was just
+ * looking at.
  */
 export function QuestionStage(props: {
   card: Card
@@ -41,6 +45,10 @@ export function QuestionStage(props: {
   const { card, revealed } = props
   const q = card.question
   const marks = revealed ? calloutsFor(q.tells) : new Map<string, number[]>()
+  const prompt = cardPrompt(card)
+  const options = cardOptions(card)
+  // Four options that aren't on the left already are listed beside the timer.
+  const listedBeside = TYPE_INFO[q.type].options === 'four' && !optionsInView(q.type)
 
   return (
     <main className="flex h-full flex-col px-[1.4rem] pt-[0.8rem] pb-[0.5rem]">
@@ -48,7 +56,7 @@ export function QuestionStage(props: {
         <p className="eyebrow text-[0.75rem]">
           Round {props.round.number} of {props.round.total} · {props.round.name} · Question {props.number} of {props.count}
         </p>
-        <h1 className="text-[1.6rem] leading-tight font-black tracking-tight">{cardPrompt(card)}</h1>
+        <h1 className={`${prompt.length > 70 ? 'text-[1.3rem]' : 'text-[1.6rem]'} leading-tight font-black tracking-tight`}>{prompt}</h1>
       </header>
 
       <div className="mt-[0.5rem] flex min-h-0 flex-1 gap-[1.2rem]">
@@ -56,12 +64,14 @@ export function QuestionStage(props: {
           {/* Room above and to the left for the callouts' number badges. */}
           <FitBox fitKey={`${q.id}:${revealed}`} className="pt-[0.9rem] pl-[1.2rem] text-[0.95rem]">
             <Callouts marks={marks}>
-              {q.content.setup && (
-                <Mark anchor="setup" as="p" className="mb-[0.6em] rounded-[0.5em] border border-line bg-panel/80 px-[0.8em] py-[0.4em] text-[0.95em] text-dim">
-                  {q.content.setup}
-                </Mark>
-              )}
-              {q.content.email && <EmailMockup email={q.content.email} />}
+              <QuestionView
+                type={q.type}
+                content={q.content}
+                prompt={prompt}
+                options={options}
+                written={(id) => writtenLetter(card, id)}
+                right={revealed ? cardAnswer(card) : null}
+              />
             </Callouts>
           </FitBox>
         </section>
@@ -70,7 +80,13 @@ export function QuestionStage(props: {
           {revealed ? (
             <RevealPanel card={card} answers={props.answers} playerCount={props.players.length} lastInRound={props.lastInRound} onNext={props.onNext} />
           ) : (
-            <TimerPanel {...props} />
+            <TimerPanel {...props} compact={listedBeside}>
+              {listedBeside && (
+                <div className="w-full text-[0.9rem]">
+                  <OptionTiles options={options} />
+                </div>
+              )}
+            </TimerPanel>
           )}
         </aside>
       </div>
@@ -112,6 +128,10 @@ function FitBox({ fitKey, min = 0.875, className = '', children }: { fitKey: str
 
 // ---- while the timer runs ---------------------------------------------------------
 
+/**
+ * The timer, who has answered, and the instructor's buttons. `compact` makes
+ * room for the four options (passed as children) under it.
+ */
 function TimerPanel(props: {
   players: readonly Player[]
   offline: ReadonlySet<string>
@@ -119,26 +139,41 @@ function TimerPanel(props: {
   msLeft: number | null
   limit: number
   paused: boolean
+  compact?: boolean
+  children?: ReactNode
   onPause: () => void
   onResume: () => void
   onSkip: () => void
   onNext: () => void
 }) {
   const answered = props.players.filter((p) => props.answers[p.id]).length
+  const compact = props.compact ?? false
+  const count = (
+    <p aria-live="polite" className="text-[1.1rem] font-bold">
+      {answered} of {props.players.length} answered
+    </p>
+  )
   return (
-    <section aria-label="Timer" className="flex min-h-0 flex-1 flex-col items-center gap-[0.7rem] overflow-hidden pt-[0.6rem]">
-      <TimerRing msLeft={props.msLeft ?? 0} limit={props.limit} paused={props.paused} />
-      <p aria-live="polite" className="text-[1.1rem] font-bold">
-        {answered} of {props.players.length} answered
-      </p>
+    <section aria-label="Timer" className={`flex min-h-0 flex-1 flex-col items-center overflow-hidden ${compact ? 'gap-[0.5rem] pt-[0.3rem]' : 'gap-[0.7rem] pt-[0.6rem]'}`}>
+      {compact ? (
+        <div className="flex items-center gap-[0.9rem]">
+          <TimerRing msLeft={props.msLeft ?? 0} limit={props.limit} paused={props.paused} small />
+          {count}
+        </div>
+      ) : (
+        <>
+          <TimerRing msLeft={props.msLeft ?? 0} limit={props.limit} paused={props.paused} />
+          {count}
+        </>
+      )}
 
-      <ul aria-label="Players" className="grid grid-cols-6 gap-[0.35rem]">
+      <ul aria-label="Players" className={`grid ${compact ? 'grid-cols-12 gap-[0.2rem]' : 'grid-cols-6 gap-[0.35rem]'}`}>
         {props.players.map((p) => {
           const done = Boolean(props.answers[p.id])
           const away = props.offline.has(p.id)
           return (
             <li key={p.id} title={`${p.name}${done ? ': answered' : away ? ': offline' : ''}`} className="relative">
-              <FishAvatar fish={p.fish} dim={!done} className={`h-[2.2rem] w-[2.2rem] transition-opacity ${done ? '' : 'opacity-45'}`} />
+              <FishAvatar fish={p.fish} dim={!done} className={`${compact ? 'h-[1.4rem] w-[1.4rem]' : 'h-[2.2rem] w-[2.2rem]'} transition-opacity ${done ? '' : 'opacity-45'}`} />
               <span className="sr-only">
                 {p.name}
                 {done ? ', answered' : away ? ', offline' : ', thinking'}
@@ -155,6 +190,8 @@ function TimerPanel(props: {
           )
         })}
       </ul>
+
+      {props.children}
 
       <div className="mt-auto flex flex-wrap justify-center gap-[0.4rem]">
         {props.paused ? (
@@ -182,14 +219,14 @@ function TimerPanel(props: {
 }
 
 /** The countdown: a ring that empties, with the seconds in the middle. */
-function TimerRing({ msLeft, limit, paused }: { msLeft: number; limit: number; paused: boolean }) {
+function TimerRing({ msLeft, limit, paused, small = false }: { msLeft: number; limit: number; paused: boolean; small?: boolean }) {
   const seconds = Math.ceil(msLeft / 1000)
   const share = limit > 0 ? Math.min(1, msLeft / limit) : 0
   const r = 44
   const around = 2 * Math.PI * r
   const low = seconds <= 5 && !paused
   return (
-    <div className="relative h-[7.2rem] w-[7.2rem]" role="timer" aria-label={paused ? `Paused with ${seconds} seconds left` : `${seconds} seconds left`}>
+    <div className={`relative ${small ? 'h-[4.6rem] w-[4.6rem]' : 'h-[7.2rem] w-[7.2rem]'}`} role="timer" aria-label={paused ? `Paused with ${seconds} seconds left` : `${seconds} seconds left`}>
       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="50" cy="50" r={r} fill="rgb(10 36 51 / 0.85)" stroke="var(--color-line)" strokeWidth="8" />
         <circle
@@ -206,8 +243,8 @@ function TimerRing({ msLeft, limit, paused }: { msLeft: number; limit: number; p
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`font-display text-[2.6rem] leading-none font-black tabular-nums ${low ? 'text-phish' : ''}`}>{seconds}</span>
-        {paused && <span className="text-[0.7rem] font-bold tracking-widest text-warn uppercase">Paused</span>}
+        <span className={`font-display ${small ? 'text-[1.8rem]' : 'text-[2.6rem]'} leading-none font-black tabular-nums ${low ? 'text-phish' : ''}`}>{seconds}</span>
+        {paused && <span className={`${small ? 'text-[0.55rem]' : 'text-[0.7rem]'} font-bold tracking-widest text-warn uppercase`}>Paused</span>}
       </div>
     </div>
   )
@@ -219,10 +256,10 @@ function RevealPanel(props: { card: Card; answers: Readonly<Record<string, Answe
   const { card } = props
   const q = card.question
   const answer = cardAnswer(card)
-  const right = Array.isArray(answer) ? answer.join('') : answer
-  const verdict = VERDICT_LOOK[right]
-  const legit = right === 'legit'
+  const verdict = typeof answer === 'string' ? VERDICT_LOOK[answer] : undefined
+  const legit = answer === 'legit'
   const tells = q.tells ?? []
+  const heading = tellsHeading(q.type, legit, tells.length)
 
   return (
     <section aria-label="The answer" className="flex min-h-0 flex-1 flex-col gap-[0.5rem] overflow-hidden pt-[0.3rem]">
@@ -236,13 +273,17 @@ function RevealPanel(props: { card: Card; answers: Readonly<Record<string, Answe
             </p>
           )}
 
-          <AnswerBars card={card} answers={props.answers} playerCount={props.playerCount} />
+          {Array.isArray(answer) ? (
+            <RankResults card={card} answers={props.answers} playerCount={props.playerCount} />
+          ) : (
+            <AnswerBars card={card} answers={props.answers} playerCount={props.playerCount} />
+          )}
 
           {tells.length > 0 && (
-            <section aria-label={legit ? 'Why it checks out' : 'Red flags'}>
+            <section aria-label={heading.text}>
               <h2 className="flex items-center gap-[0.35em] text-[0.8em] font-bold tracking-wide text-dim uppercase">
-                {legit ? <ShieldCheck className="h-[1em] w-[1em]" aria-hidden="true" /> : <Flag className="h-[1em] w-[1em]" aria-hidden="true" />}
-                {legit ? 'Why it checks out' : tells.length === 1 ? 'The red flag' : 'Red flags'}
+                <heading.Icon className="h-[1em] w-[1em]" aria-hidden="true" />
+                {heading.text}
               </h2>
               <ol className="mt-[0.3em] flex flex-col gap-[0.35em]">
                 {tells.map((tell, i) => (
@@ -270,48 +311,110 @@ function RevealPanel(props: { card: Card; answers: Readonly<Record<string, Answe
   )
 }
 
-/** How the room answered: one bar per button, the right one marked with a check and the words "Right answer". */
+/** The heading over the tells: what they are, for this kind of question. */
+function tellsHeading(type: Card['question']['type'], legit: boolean, count: number) {
+  if (legit) return { text: 'Why it checks out', Icon: ShieldCheck }
+  if (type === 'which-url') return { text: 'How to read them', Icon: Search }
+  if (type === 'header-hunt') return { text: 'What the headers show', Icon: Search }
+  return { text: count === 1 ? 'The red flag' : 'Red flags', Icon: Flag }
+}
+
+/**
+ * How the room answered: one bar per button, the right one marked with a
+ * check and the words "Right answer". When the options are on the left
+ * already, each bar names its option on one line; otherwise in full.
+ */
 function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Readonly<Record<string, Answer>>; playerCount: number }) {
   const options = cardOptions(card)
   const answer = cardAnswer(card)
   const chosen = Object.values(answers)
-  const none = Math.max(0, playerCount - chosen.length)
+  const short = optionsInView(card.question.type)
   return (
     <ul aria-label="How the room answered" className="flex flex-col gap-[0.35em]">
       {options.map((option, i) => {
         const count = chosen.filter((a) => a.choice === option.id).length
-        const share = playerCount > 0 ? count / playerCount : 0
-        const right = Array.isArray(answer) ? false : answer === option.id
+        const right = answer === option.id
         const look = VERDICT_LOOK[option.id]
+        const icon = look ? <look.Icon className={`h-[1.1em] w-[1.1em] ${look.text}`} aria-hidden="true" /> : <LetterBadge id={option.id} className="text-[0.85em]" />
         return (
-          <li key={option.id} className={`rounded-[0.5em] border px-[0.6em] py-[0.25em] ${right ? 'border-strong bg-raised' : 'border-line bg-panel/70'}`}>
-            <div className="flex items-center gap-[0.4em] text-[0.85em] font-bold">
-              {look ? <look.Icon className={`h-[1.1em] w-[1.1em] ${look.text}`} aria-hidden="true" /> : <span>{option.id.toUpperCase()}.</span>}
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {right && (
-                <span className="flex items-center gap-[0.2em] text-[0.8em] text-strong">
-                  <CircleCheck className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
-                  Right answer
-                </span>
-              )}
-              <span className="tabular-nums">
-                {count} <span className="font-normal text-dim">· {Math.round(share * 100)}%</span>
+          <Bar key={option.id} index={i} count={count} of={playerCount} highlight={right} icon={icon} label={option.label} short={short || Boolean(look)}>
+            {right && (
+              <span className="flex items-center gap-[0.2em] text-[0.8em] text-strong">
+                <CircleCheck className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+                Right answer
               </span>
-            </div>
-            <div className="mt-[0.2em] h-[0.45em] overflow-hidden rounded-full bg-matte" aria-hidden="true">
-              <div
-                className={`anim-bar-grow h-full rounded-full ${right ? 'bg-strong' : 'bg-edge'}`}
-                style={{ width: `${share * 100}%`, animationDelay: `${i * 0.12}s` }}
-              />
-            </div>
-          </li>
+            )}
+          </Bar>
         )
       })}
-      {none > 0 && (
-        <li className="text-[0.7em] text-dim">
-          No answer: {none} {none === 1 ? 'player' : 'players'}
-        </li>
-      )}
+      <NoAnswer count={Math.max(0, playerCount - chosen.length)} />
     </ul>
+  )
+}
+
+/**
+ * Rank-it: how close the room got. Players are counted by how many items
+ * they put in the right place (three can't happen: with three in place, the
+ * fourth is too). The right order itself is on the left.
+ */
+function RankResults({ card, answers, playerCount }: { card: Card; answers: Readonly<Record<string, Answer>>; playerCount: number }) {
+  const placed = Object.values(answers).map((a) => placedRight(card, a.choice) ?? 0)
+  const groups = [
+    { n: 4, label: 'All four in place' },
+    { n: 2, label: 'Two in place' },
+    { n: 1, label: 'One in place' },
+    { n: 0, label: 'None in place' },
+  ]
+  return (
+    <div className="flex flex-col gap-[0.35em]">
+      <ul aria-label="How the room ranked them" className="flex flex-col gap-[0.35em]">
+        {groups.map((group, i) => (
+          <Bar
+            key={group.n}
+            index={i}
+            count={placed.filter((p) => p === group.n).length}
+            of={playerCount}
+            highlight={group.n === 4}
+            icon={<span className="w-[1.1em] text-center font-display text-[1.1em] font-black">{group.n}</span>}
+            label={group.label}
+            short
+          />
+        ))}
+        <NoAnswer count={Math.max(0, playerCount - placed.length)} />
+      </ul>
+      <p className="text-[0.75em] text-dim">Each item in its right place earns a quarter of the points.</p>
+    </div>
+  )
+}
+
+/** One bar of the room's answers: an icon, what it is, how many chose it, and the bar itself. */
+function Bar(props: { index: number; count: number; of: number; highlight: boolean; icon: ReactNode; label: string; short: boolean; children?: ReactNode }) {
+  const share = props.of > 0 ? props.count / props.of : 0
+  return (
+    <li className={`rounded-[0.5em] border px-[0.6em] py-[0.25em] ${props.highlight ? 'border-strong bg-raised' : 'border-line bg-panel/70'}`}>
+      <div className="flex items-center gap-[0.4em] text-[0.85em] font-bold">
+        {props.icon}
+        <span className={`min-w-0 flex-1 leading-snug ${props.short ? 'truncate' : ''}`}>{props.label}</span>
+        {props.children}
+        <span className="shrink-0 tabular-nums">
+          {props.count} <span className="font-normal text-dim">· {Math.round(share * 100)}%</span>
+        </span>
+      </div>
+      <div className="mt-[0.2em] h-[0.45em] overflow-hidden rounded-full bg-matte" aria-hidden="true">
+        <div
+          className={`anim-bar-grow h-full rounded-full ${props.highlight ? 'bg-strong' : 'bg-edge'}`}
+          style={{ width: `${share * 100}%`, animationDelay: `${props.index * 0.12}s` }}
+        />
+      </div>
+    </li>
+  )
+}
+
+function NoAnswer({ count }: { count: number }) {
+  if (count === 0) return null
+  return (
+    <li className="text-[0.7em] text-dim">
+      No answer: {count} {count === 1 ? 'player' : 'players'}
+    </li>
   )
 }

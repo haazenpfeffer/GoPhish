@@ -9,17 +9,22 @@
  * taken (offering a free one) and a rude one, reloads a phone and the host
  * screen in the lobby and mid-game (everyone keeps their place), lets someone
  * join after the start, shows a dropped phone grayed out, then plays every
- * round: answers lock on the first tap (and stay locked through a reload),
- * Esc pauses, S skips, the reveal draws its callouts, the leaderboard ranks
- * everyone, and no phone ever shows an answer before the reveal. It saves
- * screenshots in test-results/browser-check/. Any error in a page's console
- * fails the check.
+ * round with a fixed set of questions that covers all eight types (written
+ * into the host screen's saved game just before a reload, so the game itself
+ * needs no test switches): answers lock on the first tap (and stay locked
+ * through a reload), "Look closer" shows the question on a phone, rank-it
+ * takes an Undo and gives partial credit, Esc pauses, S skips, the reveal
+ * draws its callouts, the leaderboard ranks everyone, and no phone ever shows
+ * an answer before the reveal. It saves screenshots in
+ * test-results/browser-check/. Any error in a page's console fails the check.
  */
 
 import { type ChildProcess, spawn } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
+import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
+import { type Card, cardAnswer, cardOptions, cardPrompt } from '../src/state/deck.ts'
 import { MAX_PLAYERS } from '../src/state/rules.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -76,6 +81,32 @@ async function cardsFit(page: Page, what: string) {
   for (const card of spilled) problems.push(`${what}: the contents of “${card}” spill out of it`)
 }
 
+/**
+ * No text runs out of its box. A long word with nowhere to break (a web
+ * address, say) pokes out past its box's edge even when the page and the card
+ * still measure fine. Boxes that scroll or cut off on purpose are skipped.
+ */
+async function textFits(page: Page, what: string) {
+  const spilled = await page.evaluate(() => {
+    const out: string[] = []
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue
+      // The box the text sits in: the nearest parent that isn't just an inline run of text.
+      let box = node.parentElement
+      while (box && getComputedStyle(box).display === 'inline') box = box.parentElement
+      if (!box || getComputedStyle(box).overflowX !== 'visible') continue
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const text = range.getBoundingClientRect()
+      const edge = box.getBoundingClientRect()
+      if (text.width > 0 && (text.right > edge.right + 1 || text.left < edge.left - 1)) out.push(node.textContent.trim().slice(0, 60))
+    }
+    return out
+  })
+  for (const text of spilled) problems.push(`${what}: text runs out of its box: “${text}”`)
+}
+
 /** The mock-up fits its space (shrinking a little is fine; running off the bottom isn't). Returns the size it's drawn at. */
 async function mockupFits(page: Page, what: string): Promise<number> {
   const fit = await page.evaluate(() => {
@@ -103,27 +134,99 @@ async function mockupFits(page: Page, what: string): Promise<number> {
   return fit.scale
 }
 
-/** The question on the host screen, read from the host's saved game (only the check looks at it). */
-async function onScreen(host: Page): Promise<{ phase: string; asked: number; id: string; answer: string; why: string; tells: string[] }> {
-  return host.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('gone-phishin:game:v1') ?? 'null') as {
-      game: { phase: string; asked: number; round: number; index: number; rounds: { question: { id: string; answer: string; why: string; tells?: { text: string }[] } }[][] }
-    } | null
+const SAVED_GAME = 'gone-phishin:game:v1'
+
+/** The question on the host screen (the whole dealt card), read from the host's saved game: only the check looks at it. */
+async function onScreen(host: Page): Promise<{ phase: string; asked: number; card: Card }> {
+  const found = await host.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { game: { phase: string; asked: number; round: number; index: number; rounds: unknown[][] } } | null
     const g = saved?.game
-    const q = g?.rounds[g.round]?.[g.index]?.question
-    return { phase: g?.phase ?? '', asked: g?.asked ?? 0, id: q?.id ?? '', answer: q?.answer ?? '', why: q?.why ?? '', tells: (q?.tells ?? []).map((t) => t.text) }
-  })
+    return { phase: g?.phase ?? '', asked: g?.asked ?? 0, card: g?.rounds[g.round]?.[g.index] ?? null }
+  }, SAVED_GAME)
+  return { ...found, card: found.card as Card }
 }
 
-/** No phone shows the answer, the why or a tell before the reveal. */
-async function noLeaks(phones: readonly Phone[], question: { why: string; tells: string[] }) {
+/** No phone shows the why or a tell before the reveal. */
+async function noLeaks(phones: readonly Phone[], card: Card) {
   for (const phone of phones) {
     const text = await phone.page.locator('body').innerText()
-    if (text.includes(question.why) || question.tells.some((t) => text.includes(t))) problems.push(`${phone.name}'s phone showed the answer before the reveal`)
+    const tells = (card.question.tells ?? []).map((t) => t.text)
+    if (text.includes(card.question.why) || tells.some((t) => text.includes(t))) problems.push(`${phone.name}'s phone showed the answer before ${card.question.id}'s reveal`)
   }
 }
 
 const VERDICT_BUTTON: Record<string, string> = { phishing: 'Phishing', legit: 'Legit' }
+
+/** A phone's lettered answer button (its name starts "B. "). */
+const letterButton = (page: Page, id: string) => page.getByRole('button', { name: new RegExp(`^${id.toUpperCase()}\\. `) })
+
+/**
+ * A phone answers the question on screen: the right answer, or a wrong one.
+ * For rank-it a wrong order has its first two items swapped (two in place:
+ * partial credit), and `undo` first taps a wrong item and takes it back.
+ */
+async function answer(phone: Phone, card: Card, right: boolean, undo = false) {
+  const { page } = phone
+  const correct = cardAnswer(card)
+  const kind = TYPE_INFO[card.question.type].options
+  if (kind === 'phish-or-legit') {
+    const yes = VERDICT_BUTTON[correct as string] ?? 'Phishing'
+    await page.getByRole('button', { name: right ? yes : yes === 'Phishing' ? 'Legit' : 'Phishing', exact: true }).click()
+  } else if (kind === 'four') {
+    const id = right ? (correct as string) : (cardOptions(card).find((o) => o.id !== correct)?.id ?? 'a')
+    await letterButton(page, id).click()
+  } else {
+    const order = [...(correct as string[])]
+    if (!right) [order[0], order[1]] = [order[1] as string, order[0] as string]
+    if (undo) {
+      await letterButton(page, order[3] as string).click()
+      await expect(page.getByRole('button', { name: '1 of 4 placed' })).toBeDisabled()
+      await page.getByRole('button', { name: 'Undo' }).click()
+      await expect(page.getByRole('button', { name: '0 of 4 placed' })).toBeDisabled()
+    }
+    for (const id of order) await letterButton(page, id).click()
+    await page.getByRole('button', { name: 'Lock in this order' }).click()
+  }
+  await expect(page.getByText('Locked in')).toBeVisible()
+}
+
+/** Waits for the reveal of `card` on the host screen and checks it: how the room answered, and one callout per tell. */
+async function checkReveal(host: Page, card: Card) {
+  const kind = TYPE_INFO[card.question.type].options
+  if (kind === 'phish-or-legit') await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
+  else if (kind === 'four') await expect(host.getByRole('list', { name: 'How the room answered' }).getByText('Right answer')).toBeVisible()
+  else await expect(host.getByRole('list', { name: 'How the room ranked them' })).toBeVisible()
+  await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  const badges = await host.locator('.callout-badge').count()
+  const tells = card.question.tells?.length ?? 0
+  if (badges !== tells) problems.push(`The reveal of ${card.question.id} drew ${badges} callouts for ${tells} tells`)
+}
+
+/**
+ * The questions this check plays, all eight types, by round (easy, medium,
+ * hard), read from the bank's files. Options are shown in a few fixed
+ * shuffles, so the letters on screen differ from the bank's.
+ */
+function fixedDeal(rounds: string[][]): Card[][] {
+  const dir = join(ROOT, 'data', 'questions')
+  const bank = new Map<string, Question>()
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+    for (const q of JSON.parse(readFileSync(join(dir, file), 'utf8')) as Question[]) bank.set(q.id, q)
+  }
+  const shuffles: OptionLetter[][] = [
+    ['c', 'a', 'd', 'b'],
+    ['b', 'd', 'a', 'c'],
+    ['d', 'c', 'b', 'a'],
+    ['a', 'b', 'c', 'd'],
+  ]
+  return rounds.map((ids) =>
+    ids.map((id, i) => {
+      const question = bank.get(id)
+      if (!question) throw new Error(`The check plays ${id}, which isn't in the bank`)
+      return { question, order: TYPE_INFO[question.type].options === 'phish-or-legit' ? null : (shuffles[i % shuffles.length] as OptionLetter[]) }
+    }),
+  )
+}
 
 async function startServer(): Promise<ChildProcess> {
   if (!dev && !existsSync(join(ROOT, 'dist', 'index.html'))) {
@@ -367,38 +470,99 @@ try {
   step('A phone and then the host screen reload mid-game; both pick up where they were')
   await twin.page.reload()
   await expect(twin.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
-  await host.reload()
+  // Just before the host screen reloads, the check swaps the dealt questions for a fixed set
+  // covering every type (the reload then reads them back from the saved game, checks and all).
+  const deal = fixedDeal([
+    ['P01', 'S01', 'C01', 'R02', 'M01'],
+    ['H02', 'C02', 'R01', 'N04', 'U02', 'C03'],
+    ['U03', 'C04', 'H03', 'N06', 'P08', 'S03', 'M04', 'N07'],
+  ])
+  await host.evaluate(
+    ({ key, rounds }) => {
+      const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { game: { rounds: unknown } }
+      saved.game.rounds = rounds
+      localStorage.setItem(key, JSON.stringify(saved))
+      // Straight away, before the page could save its own copy over it.
+      location.reload()
+    },
+    { key: SAVED_GAME, rounds: deal },
+  )
+  await host.waitForEvent('load')
   await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
   await expect(host.getByText(code, { exact: true }).first()).toBeVisible()
   await expect(ana.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
 
-  // ---- Build step 2: playing the rounds ----------------------------------------------
+  // ---- Playing the rounds ------------------------------------------------------------
   const inGame = [ana, twin, bart]
   // Four players: Ana B, ana2 and Bartholomew Jon on their phones, and Latecomer, now offline.
   // (Cy was offline when the game started, so Cy wasn't dealt in.)
   const answeredText = (n: number) => host.getByText(`${n} of 4 answered`)
+  /** Phones of each type already photographed. */
+  const phoneShots = new Set<string>()
 
-  step('Space shows question 1: the email on the host screen, only the buttons on the phones')
+  /** The question on screen, once it's there on the host screen and every phone. */
+  async function nextQuestion(): Promise<Card> {
+    await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
+    const { card } = await onScreen(host)
+    const prompt = cardPrompt(card)
+    await expect(host.getByRole('heading', { name: prompt, exact: true })).toBeVisible()
+    for (const phone of inGame) await expect(phone.page.getByRole('heading', { name: prompt, exact: true })).toBeVisible()
+    await noLeaks(inGame, card)
+    return card
+  }
+
+  /** Every phone answers (Ana and Bart right, ana2 wrong), the reveal comes early, and it's checked. */
+  async function playQuestion(card: Card) {
+    const { id, type } = card.question
+    const scale = await mockupFits(host, `Question ${id}`)
+    await fitsWindow(host, `Question ${id}`)
+    await cardsFit(host, `Question ${id}`)
+    await fitsWindow(ana.page, `Ana's phone on ${id}`)
+    await textFits(host, `Question ${id}`)
+    await textFits(ana.page, `Ana's phone on ${id}`)
+    await shot(host, `host-q-${id}`)
+    if (!phoneShots.has(type)) await shot(ana.page, `phone-q-${type}`)
+    await answer(ana, card, true, type === 'rank-it')
+    await answer(twin, card, false)
+    await answer(bart, card, true)
+    await checkReveal(host, card)
+    await fitsWindow(host, `Reveal ${id}`)
+    await cardsFit(host, `Reveal ${id}`)
+    await mockupFits(host, `Reveal ${id}`)
+    await textFits(host, `Reveal ${id}`)
+    await expect(ana.page.getByRole('heading', { name: 'Correct!' })).toBeVisible()
+    if (type === 'rank-it') {
+      await expect(twin.page.getByRole('heading', { name: 'Partly right' })).toBeVisible()
+      await expect(twin.page.getByText('2 of 4 in the right place')).toBeVisible()
+    } else {
+      await expect(twin.page.getByRole('heading', { name: 'Not this time' })).toBeVisible()
+    }
+    await expect(twin.page.getByText(card.question.why)).toBeVisible()
+    await textFits(twin.page, `ana2's phone on the ${id} reveal`)
+    await shot(host, `host-reveal-${id}`)
+    if (!phoneShots.has(type)) await shot(twin.page, `phone-reveal-${type}`)
+    phoneShots.add(type)
+    console.log(`    ${id} (${type}): drawn at ${Math.round(scale * 100)}%`)
+  }
+
+  step('Space shows question 1: the email on the host screen, the buttons and the question on the phones')
   await host.keyboard.press('Space')
-  await expect(host.getByRole('heading', { name: 'Phishing or legit?' })).toBeVisible()
-  await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
-  const q1 = await onScreen(host)
-  console.log(`    question ${q1.id}`)
+  const q1 = await nextQuestion()
+  console.log(`    question ${q1.question.id}`)
   await expect(host.getByRole('article', { name: /^Email from / })).toBeVisible()
   for (const phone of inGame) {
-    await expect(phone.page.getByRole('heading', { name: 'Phishing or legit?' })).toBeVisible()
     await expect(phone.page.getByRole('button', { name: 'Phishing', exact: true })).toBeVisible()
+    // The email itself stays on the big screen until someone asks to look closer.
+    await expect(phone.page.getByRole('article')).toHaveCount(0)
   }
-  await noLeaks(inGame, q1)
   await fitsWindow(host, 'Question')
   await cardsFit(host, 'Question')
-  await mockupFits(host, `Question ${q1.id}`)
-  await shot(host, `host-5-question-${q1.id}`)
+  await mockupFits(host, `Question ${q1.question.id}`)
+  await shot(host, `host-5-question-${q1.question.id}`)
   await shot(ana.page, 'phone-6-question')
 
   step('Ana taps “Report it anyway” and the right answer: locked in on the first tap')
-  const right = VERDICT_BUTTON[q1.answer] ?? 'Phishing'
-  const wrong = right === 'Phishing' ? 'Legit' : 'Phishing'
+  const right = VERDICT_BUTTON[cardAnswer(q1) as string] ?? 'Phishing'
   await ana.page.getByRole('button', { name: /Report it anyway/ }).click()
   await expect(ana.page.getByRole('button', { name: /Report it anyway/ })).toHaveAttribute('aria-pressed', 'true')
   await ana.page.getByRole('button', { name: right, exact: true }).click()
@@ -422,29 +586,53 @@ try {
   await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeEnabled()
 
   step('The others answer; with everyone connected in, the reveal comes early, with its callouts')
-  await twin.page.getByRole('button', { name: wrong, exact: true }).click()
-  await bart.page.getByRole('button', { name: right, exact: true }).click()
-  await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
+  await answer(twin, q1, false)
+  await answer(bart, q1, true)
+  await checkReveal(host, q1)
   await expect(host.getByRole('list', { name: 'How the room answered' }).getByText('Right answer')).toBeVisible()
-  await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
-  const badges = await host.locator('.callout-badge').count()
-  if (badges !== q1.tells.length) problems.push(`The reveal of ${q1.id} drew ${badges} callouts for ${q1.tells.length} tells`)
   await expect(ana.page.getByRole('heading', { name: 'Correct!' })).toBeVisible()
   await expect(ana.page.getByText(/^\+[\d,]+$/)).toBeVisible()
   await expect(twin.page.getByRole('heading', { name: 'Not this time' })).toBeVisible()
-  await expect(twin.page.getByText(q1.why)).toBeVisible()
+  await expect(twin.page.getByText(q1.question.why)).toBeVisible()
   await fitsWindow(host, 'Reveal')
   await cardsFit(host, 'Reveal')
-  await mockupFits(host, `Reveal ${q1.id}`)
-  await shot(host, `host-7-reveal-${q1.id}`)
+  await mockupFits(host, `Reveal ${q1.question.id}`)
+  await shot(host, `host-7-reveal-${q1.question.id}`)
   await shot(ana.page, 'phone-8-reveal-right')
   await shot(twin.page, 'phone-9-reveal-wrong')
 
-  step('Space moves on to question 2; S skips it, and the round ends on the leaderboard')
+  step('Question 2 has four lettered answers; “Look closer” shows its email on the phone, bigger on request')
   await host.keyboard.press('Space')
-  await expect.poll(async () => (await onScreen(host)).asked).toBe(2)
+  const q2 = await nextQuestion()
+  await expect(ana.page.getByRole('button', { name: /^A\. / })).toBeVisible()
+  await ana.page.getByRole('button', { name: 'Look closer' }).click()
+  const sheet = ana.page.getByRole('dialog', { name: 'Look closer' })
+  await expect(sheet.getByRole('article', { name: /^Email from / })).toBeVisible()
+  await expect(sheet.getByRole('timer')).toBeVisible()
+  // It opens at the normal size, so there's room to go smaller as well as larger.
+  await expect(sheet.getByRole('button', { name: 'Smaller text' })).toBeEnabled()
+  await textFits(ana.page, 'Look closer')
+  await shot(ana.page, 'phone-12-look-closer')
+  await sheet.getByRole('button', { name: 'Larger text' }).click()
+  await sheet.getByRole('button', { name: 'Larger text' }).click()
+  await textFits(ana.page, 'Look closer, larger text')
+  await shot(ana.page, 'phone-13-look-closer-larger')
+  await noLeaks([ana], q2)
+  await sheet.getByRole('button', { name: 'Back' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(ana.page.getByRole('button', { name: 'Look closer' })).toBeFocused()
+  await playQuestion(q2)
+
+  step('The rest of round 1: a pop-up, and a rank-it with an Undo and partial credit')
+  for (;;) {
+    await host.keyboard.press('Space')
+    const card = await nextQuestion()
+    if (card.question.id === 'M01') break
+    await playQuestion(card)
+  }
+
+  step('S skips the last question of the round, and the round ends on the leaderboard')
   await expect(answeredText(0)).toBeVisible()
-  await noLeaks(inGame, await onScreen(host))
   await host.keyboard.press('s')
   await expect(host.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
   await expect(ana.page.getByRole('heading', { name: '1st' })).toBeVisible()
@@ -455,39 +643,20 @@ try {
   await shot(host, 'host-8-leaderboard')
   await shot(twin.page, 'phone-10-standing')
 
-  step('The next rounds: every question answered on every phone, every reveal checked')
+  step('The next rounds: every type, every question answered on every phone, every reveal checked')
   for (const name of ['Open Ocean', 'Deep Sea']) {
     await host.keyboard.press('Space')
     await expect(host.getByRole('heading', { name })).toBeVisible()
     for (const phone of inGame) await expect(phone.page.getByRole('heading', { name })).toBeVisible()
     await host.keyboard.press('Space')
     for (;;) {
-      await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
-      const q = await onScreen(host)
-      await expect(host.getByRole('heading', { name: 'Phishing or legit?' })).toBeVisible()
-      await noLeaks(inGame, q)
-      const scale = await mockupFits(host, `Question ${q.id}`)
-      await fitsWindow(host, `Question ${q.id}`)
-      await shot(host, `host-q-${q.id}`)
-      // Two phones pick the right answer, one the wrong one.
-      const yes = VERDICT_BUTTON[q.answer] ?? 'Phishing'
-      const no = yes === 'Phishing' ? 'Legit' : 'Phishing'
-      await ana.page.getByRole('button', { name: yes, exact: true }).click()
-      await twin.page.getByRole('button', { name: no, exact: true }).click()
-      await bart.page.getByRole('button', { name: yes, exact: true }).click()
-      await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
-      await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
-      const count = await host.locator('.callout-badge').count()
-      if (count !== q.tells.length) problems.push(`The reveal of ${q.id} drew ${count} callouts for ${q.tells.length} tells`)
-      await cardsFit(host, `Reveal ${q.id}`)
-      await mockupFits(host, `Reveal ${q.id}`)
-      await shot(host, `host-reveal-${q.id}`)
-      console.log(`    ${q.id}: mock-up drawn at ${Math.round(scale * 100)}%`)
+      await playQuestion(await nextQuestion())
       await host.keyboard.press('Space')
       await expect.poll(async () => (await onScreen(host)).phase).not.toBe('reveal')
       if ((await onScreen(host)).phase === 'leaderboard') break
     }
   }
+  for (const type of Object.keys(TYPE_INFO)) if (!phoneShots.has(type)) problems.push(`The check never played a ${type} question`)
 
   step('The last leaderboard is the final standings; New game goes back to the lobby, phones and all')
   await expect(host.getByRole('heading', { name: 'Final standings' })).toBeVisible()

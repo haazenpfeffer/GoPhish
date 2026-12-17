@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { BANK } from '../questions/bank.ts'
 import type { Question } from '../questions/schema.ts'
-import { cardAnswer, cardAnswerLabel, cardOptions, dealGame, PLAYABLE_TYPES, questionsAvailable, toCard } from './deck.ts'
+import { QUESTION_TYPES } from '../questions/schema.ts'
+import { cardAnswer, cardAnswerLabel, cardOptions, cardPrompt, dealGame, isCardChoice, PLAYABLE_TYPES, placedRight, questionsAvailable, toCard, writtenLetter } from './deck.ts'
 import { createInitialState, type GameSettings } from './gameReducer.ts'
-import { sampleQuestion } from './testHelpers.ts'
+import { rankQuestion, sampleQuestion } from './testHelpers.ts'
 
 const defaults = createInitialState().settings
 const settings = (change: Partial<GameSettings>): GameSettings => ({ ...defaults, ...change })
@@ -48,10 +49,10 @@ describe('dealing a game', () => {
     expect(questionsAvailable(bank, settings({ unreviewed: true })).easy).toBe(1)
   })
 
-  it('deals only the question types the game can play so far', () => {
+  it('deals every question type', () => {
     const bank = [sampleQuestion('X1', 'easy', 'phishing', { type: 'multiple-choice', options: ['w', 'x', 'y', 'z'], answer: 'b' })]
-    expect(PLAYABLE_TYPES).not.toContain('multiple-choice')
-    expect(questionsAvailable(bank, defaults).easy).toBe(0)
+    expect(PLAYABLE_TYPES).toEqual(QUESTION_TYPES)
+    expect(questionsAvailable(bank, defaults).easy).toBe(1)
   })
 })
 
@@ -72,13 +73,63 @@ describe('cards', () => {
     expect(cardOptions(card).map((o) => `${o.id}:${o.label}`)).toEqual(['a:Wrong 2', 'b:Wrong 1', 'c:Wrong 3', 'd:Right'])
     expect(cardAnswer(card)).toBe('d')
     expect(cardAnswerLabel(card)).toBe('D. Right')
+    // Callouts are written against the bank's letters: shown A is written c.
+    expect(writtenLetter(card, 'a')).toBe('c')
+    expect(isCardChoice(card, 'd')).toBe(true)
+    expect(isCardChoice(card, 'e')).toBe(false)
+  })
+
+  it('a multiple-choice question is its own prompt, unless it has one', () => {
+    const q = sampleQuestion('M', 'easy', 'phishing', { type: 'multiple-choice', content: { question: 'What now?' }, options: ['w', 'x', 'y', 'z'], answer: 'b' })
+    expect(cardPrompt(toCard(q, Math.random))).toBe('What now?')
+    expect(cardPrompt(toCard({ ...q, prompt: 'Pick one' }, Math.random))).toBe('Pick one')
+  })
+
+  it('shows which-url addresses normally, though the bank writes them defanged', () => {
+    const q = sampleQuestion('U', 'easy', 'phishing', {
+      type: 'which-url',
+      content: {},
+      options: ['login[.]microsoftonline[.]com', 'hxxps://login-microsoftonline[.]com', 'a[.]example', 'b[.]example'],
+      answer: 'a',
+    })
+    const labels = cardOptions({ question: q, order: ['a', 'b', 'c', 'd'] }).map((o) => o.label)
+    expect(labels).toEqual(['login.microsoftonline.com', 'https://login-microsoftonline.com', 'a.example', 'b.example'])
+  })
+
+  it('rank-it: an answer is every button once, and partial credit counts items in their right place', () => {
+    const card = { question: rankQuestion('R'), order: ['a', 'b', 'c', 'd'] as ('a' | 'b' | 'c' | 'd')[] }
+    expect(cardAnswer(card)).toEqual(['c', 'a', 'd', 'b'])
+    expect(cardAnswerLabel(card)).toBe('C. y → A. w → D. z → B. x')
+    expect(isCardChoice(card, 'cadb')).toBe(true)
+    expect(isCardChoice(card, 'cada')).toBe(false)
+    expect(isCardChoice(card, 'cad')).toBe(false)
+    expect(isCardChoice(card, 'c')).toBe(false)
+    expect(placedRight(card, 'cadb')).toBe(4)
+    expect(placedRight(card, 'cabd')).toBe(2)
+    expect(placedRight(card, 'dbca')).toBe(0)
+    // Shuffled: shown A is written d, and so on; the right order follows the letters on screen.
+    const shuffled = { ...card, order: ['d', 'c', 'b', 'a'] as ('a' | 'b' | 'c' | 'd')[] }
+    expect(cardAnswer(shuffled)).toEqual(['b', 'd', 'a', 'c'])
+    expect(placedRight(card, 'x')).toBe(0)
+    expect(placedRight(toCard(sampleQuestion('P'), Math.random), 'phishing')).toBeNull()
   })
 })
 
 describe('the real bank', () => {
   it('can deal a full game with the default settings', () => {
     const { plan, rounds } = dealGame(BANK, defaults)
-    expect(plan.length).toBeGreaterThan(0)
-    expect(rounds.flat().length).toBeGreaterThan(0)
+    expect(plan).toEqual(['easy', 'medium', 'hard'])
+    expect(rounds.map((r) => r.length)).toEqual([6, 6, 6])
+  })
+
+  it('has every type in it, and each card reads sensibly', () => {
+    expect(new Set(BANK.map((q) => q.type))).toEqual(new Set(QUESTION_TYPES))
+    for (const q of BANK) {
+      const card = toCard(q, Math.random)
+      const answer = cardAnswer(card)
+      expect(cardOptions(card).length, q.id).toBe(q.type === 'phish-or-legit' ? 2 : 4)
+      expect(isCardChoice(card, Array.isArray(answer) ? answer.join('') : answer), q.id).toBe(true)
+      expect(cardPrompt(card).length, q.id).toBeGreaterThan(0)
+    }
   })
 })

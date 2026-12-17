@@ -37,9 +37,10 @@ export function EmailMockup({ email }: { email: EmailContent }) {
           <div aria-hidden="true" className="mail-avatar flex h-[2.2em] w-[2.2em] shrink-0 items-center justify-center rounded-full text-[1em] font-bold">
             {initial}
           </div>
-          <div className="min-w-0 flex-1 leading-snug">
-            <div className="flex items-baseline justify-between gap-[0.8em]">
-              <Mark anchor="from" as="p" className="min-w-0">
+          <div className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">
+            {/* The time sits beside the sender when there's room, and drops below it on a narrow phone. */}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-[0.8em]">
+              <Mark anchor="from" as="p" className="min-w-0 flex-1 basis-[12em]">
                 <span className="font-bold">{email.fromName}</span> <span className="mail-muted text-[0.875em]">&lt;{email.fromAddress}&gt;</span>
               </Mark>
               {email.sent && (

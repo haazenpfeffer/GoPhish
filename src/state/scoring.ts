@@ -19,7 +19,7 @@ export const SCORING = {
    */
   streakStep: 100,
   streakCap: 500,
-  /** rank-it: this share of the question's value for each item in the right place (milestone 3). */
+  /** rank-it: this share of the question's value for each item in the right place, when the order isn't all right. */
   rankItPerPosition: 0.25,
   /** Final Catch: the most a player can wager, as a share of their points (milestone 4). */
   wagerMax: 0.5,
@@ -43,4 +43,13 @@ export function streakBonus(streak: number): number {
 export function pointsFor(input: { tier: Tier; left: number; limit: number; streak: number }): number {
   const share = input.limit > 0 ? Math.min(1, Math.max(0, input.left / input.limit)) : 0
   return questionValue(input.tier) + Math.round(SCORING.speedBonus * share) + streakBonus(input.streak)
+}
+
+/**
+ * rank-it partial credit: a share of the question's value for each item in
+ * its right place (no speed or streak bonus). An order that's all right scores
+ * like any correct answer instead (`pointsFor`).
+ */
+export function partialPoints(tier: Tier, placed: number): number {
+  return Math.round(questionValue(tier) * SCORING.rankItPerPosition * Math.max(0, placed))
 }

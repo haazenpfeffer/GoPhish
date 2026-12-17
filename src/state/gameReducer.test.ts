@@ -13,8 +13,8 @@ import {
   timeLeft,
 } from './gameReducer.ts'
 import { ROOM_EXPIRY_MS, upgradeSavedGame } from './savedGame.ts'
-import { pointsFor, questionValue, SCORING, streakBonus } from './scoring.ts'
-import { newcomer, sampleDeal, startedGame } from './testHelpers.ts'
+import { partialPoints, pointsFor, questionValue, SCORING, streakBonus } from './scoring.ts'
+import { newcomer, rankQuestion, sampleDeal, startedGame } from './testHelpers.ts'
 
 const started = startedGame
 
@@ -211,6 +211,29 @@ describe('the reveal and scoring', () => {
   it('“Next” during a question reveals it at once', () => {
     const state = gameReducer(onQuestion(), { type: 'NEXT', now: T0 + 3000 })
     expect(state.phase).toBe('reveal')
+  })
+})
+
+describe('rank-it', () => {
+  it('scores a whole right order like any right answer, and a partial one at a quarter of the value per item in place', () => {
+    const card = { question: rankQuestion('R1', 'medium'), order: ['a', 'b', 'c', 'd'] as ('a' | 'b' | 'c' | 'd')[] }
+    const players = [0, 1, 2, 3].map(newcomer)
+    let state = gameReducer(createInitialState(), { type: 'START', players, gameId: 'g', deal: { plan: ['medium'], rounds: [[card]] } })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    expect(state.limit).toBe(45_000)
+    state = answer(state, 'p3', 'cada', T0) // not an order: refused
+    expect(state.answers.p3).toBeUndefined()
+    state = answer(state, 'p0', 'cadb', T0) // all four, with the full time left
+    state = answer(state, 'p1', 'cabd', T0) // two in place
+    state = answer(state, 'p2', 'dbca', T0) // none in place
+    state = answer(state, 'p3', 'cbad', T0) // one in place
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 1000 })
+    const results = state.history.at(-1)?.results
+    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1 })
+    expect(results?.p1).toEqual({ correct: false, points: 750, streak: 0 })
+    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0 })
+    expect(results?.p3).toEqual({ correct: false, points: 375, streak: 0 })
+    expect(partialPoints('hard', 2)).toBe(1000)
   })
 })
 

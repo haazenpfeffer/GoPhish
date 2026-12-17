@@ -29,6 +29,12 @@ export function sampleQuestion(id: string, difficulty: Tier = 'easy', answer: 'p
   }
 }
 
+/** A sound rank-it question: written w, x, y, z; the right order is c, a, d, b (y, w, z, x). */
+export function rankQuestion(id: string, difficulty: Tier = 'medium'): Question {
+  const { tells: _, ...rest } = sampleQuestion(id, difficulty)
+  return { ...rest, type: 'rank-it', category: 'mfa', timerSeconds: 45, content: { question: 'Rank these.' }, options: ['w', 'x', 'y', 'z'], answer: ['c', 'a', 'd', 'b'] }
+}
+
 /** Dice that always roll the same, so a test's deal never changes. */
 export const fixedRandom = () => 0.5
 

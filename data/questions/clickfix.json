@@ -1,1 +1,135 @@
-[]
+[
+  {
+    "id": "C01",
+    "type": "pop-up",
+    "difficulty": "easy",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You click a search result. The browser jumps to full screen and an alarm starts blaring from your speakers:",
+      "popup": {
+        "style": "locker",
+        "title": "WINDOWS DEFENDER SECURITY WARNING",
+        "lines": ["Trojan:Win32/Spyware detected.", "Call Microsoft Support: 1-800-555-0142", "Do not shut down your computer."],
+        "buttons": ["Scan now"],
+        "address": "hxxps://defender-alert-center[.]support/warning"
+      }
+    },
+    "options": [
+      "Call the number",
+      "Press Esc or F11, end the browser in Task Manager, don’t restore tabs, and report it to IT",
+      "Click “Scan now”",
+      "Restart and hope"
+    ],
+    "answer": "b",
+    "tells": [
+      { "anchor": "line:2", "text": "A phone number. Microsoft error messages never contain one." },
+      { "anchor": "line:3", "text": "“Do not shut down” is there to stop you doing exactly what fixes it." },
+      { "anchor": "address", "text": "A web page, not Windows: it’s a site pretending to be your computer." }
+    ],
+    "why": "Microsoft error messages never contain a phone number. Closing the browser ends the “infection”; reporting it lets IT check nothing else came along.",
+    "source": "https://support.microsoft.com/en-US/security/avoid-tech-support-scams"
+  },
+  {
+    "id": "C02",
+    "type": "pop-up",
+    "difficulty": "medium",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "A site you open for a shipping quote shows a security check before it lets you in:",
+      "popup": {
+        "style": "captcha",
+        "title": "Verify you are human",
+        "lines": ["Step 1: press Win+R", "Step 2: press Ctrl+V", "Step 3: press Enter"],
+        "buttons": ["I’m not a robot"],
+        "address": "hxxps://cdn-verify-check[.]com/human"
+      }
+    },
+    "options": ["Follow the steps", "Close the tab and report it; never paste anything into Run", "Try a different browser", "Paste it into Notepad first to inspect it"],
+    "answer": "b",
+    "tells": [
+      { "anchor": "line:1", "text": "Win+R opens the Run box. No real check ever needs it." },
+      { "anchor": "line:2", "text": "Ctrl+V pastes a command the page already put on your clipboard." }
+    ],
+    "why": "No real verification asks you to open Run, Terminal or PowerShell. The page already put a command on your clipboard, so pasting it into Notepad still means handling live malware. ClickFix was the second most common attack in ESET’s H1 2026 data.",
+    "source": "https://cybelangel.com/fr/blog/how-clickfix-uses-fake-captchas-to-compromise-users/"
+  },
+  {
+    "id": "C03",
+    "type": "pop-up",
+    "difficulty": "medium",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You’re reading the local news. A banner slides over the article; its button downloads ChromeSetup.exe.",
+      "popup": {
+        "style": "update",
+        "title": "Your Chrome is out of date",
+        "lines": ["Update required to continue reading.", "ChromeSetup.exe"],
+        "buttons": ["Update Chrome"],
+        "address": "https://tricountynews.example/business/port-expansion"
+      }
+    },
+    "options": [
+      "Click “Update Chrome”",
+      "Close it: browsers update from their own Settings menu, and IT manages updates on work devices",
+      "Run it: it’s just Chrome",
+      "Ask the person next to you"
+    ],
+    "answer": "b",
+    "tells": [
+      { "anchor": "popup", "text": "A news site can’t update your browser. Only the browser’s own menu can." },
+      { "anchor": "line:2", "text": "A download from a web page, posing as an update." }
+    ],
+    "why": "Browsers update themselves from their own Settings menu, and on work devices IT manages updates. A page that offers one is offering malware.",
+    "source": null
+  },
+  {
+    "id": "C04",
+    "type": "pop-up",
+    "difficulty": "hard",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "A Teams meeting invite says: “To join, go to microsoft.com/devicelogin and enter code DHX7-K2PQ.” You open the page. It really is Microsoft’s sign-in:",
+      "popup": {
+        "style": "dialog",
+        "title": "Enter code",
+        "lines": ["Enter the code displayed on your app or device.", "DHX7-K2PQ"],
+        "buttons": ["Next"],
+        "address": "hxxps://microsoft[.]com/devicelogin"
+      }
+    },
+    "options": [
+      "Enter the code: the page is real",
+      "Join from the Teams app directly, never enter a code you didn’t generate, and report the invite",
+      "Enter the code but decline the MFA prompt",
+      "Enter it on your phone instead"
+    ],
+    "answer": "b",
+    "tells": [
+      { "anchor": "setup", "text": "The code came from an invite, not from a device you’re setting up." },
+      { "anchor": "line:2", "text": "Whoever made this code gets your session once you sign in with it." }
+    ],
+    "why": "Device-code phishing uses Microsoft’s real page: the code ties the attacker’s session to your account after you pass MFA yourself. Attempts rose 15x in the first half of 2026.",
+    "source": "https://www.phishingbox.com/news/post/device-code-phishing-oauth-authorization-mfa-bypass"
+  },
+  {
+    "id": "M05",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "clickfix",
+    "timerSeconds": 20,
+    "content": { "question": "Microsoft calls you, out of the blue, about a virus on your PC. Which is true?" },
+    "options": [
+      "They do this when Defender detects something",
+      "Microsoft never makes unsolicited support calls",
+      "They call only enterprise customers",
+      "They call only if you opted in"
+    ],
+    "answer": "b",
+    "why": "Microsoft never makes unsolicited support calls. Hang up and report it.",
+    "source": "https://support.microsoft.com/en-US/security/avoid-tech-support-scams"
+  }
+]

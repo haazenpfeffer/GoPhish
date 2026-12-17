@@ -8,7 +8,8 @@
  * difficulty and category, exactly one correct answer (a full order for
  * rank-it), four options where the type needs them, a non-empty why, callouts
  * that point at something that exists, no misspelled field names, and no live
- * links to real sites in any address field.
+ * links to real sites in any address field (link destinations, a pop-up's address
+ * bar, which-url options).
  *
  * Plain TypeScript with no imports of data, so `node scripts/validate.ts` can run it directly.
  */
@@ -70,6 +71,24 @@ function checkAddress(value: unknown, where: string, problems: string[]) {
       const defanged = value.replace(/^http/i, 'hxxp').replace(host, host.replaceAll('.', '[.]'))
       problems.push(`${where}: "${value}" is a live link. Write it defanged, as "${defanged}" (the game still shows it normally).`)
     }
+  }
+}
+
+/**
+ * A which-url option: a web address with or without https:// in front
+ * ("login[.]microsoftonline[.]com"). Like any address, it is written defanged
+ * unless it's an example.com-family address.
+ */
+function checkOptionAddress(value: string, where: string, problems: string[]) {
+  if (/\s/.test(value)) {
+    problems.push(`${where}: "${value}" has a space in it. A which-url option is just an address.`)
+    return
+  }
+  const host = /^(?:[a-z]+:\/\/)?([^/?#]+)/i.exec(value)?.[1] ?? ''
+  const live = host.replaceAll('[.]', '').includes('.')
+  if (live && !isExampleHost(host)) {
+    const defanged = value.replace(/^http/i, 'hxxp').replace(host, host.replaceAll('[.]', '.').replaceAll('.', '[.]'))
+    problems.push(`${where}: "${value}" is written as a live address. Write it defanged, as "${defanged}" (the game still shows it normally).`)
   }
 }
 
@@ -149,11 +168,12 @@ function anchorExists(anchor: string, q: Json): boolean {
   const content = isRecord(q.content) ? q.content : {}
   const email = isRecord(content.email) ? content.email : null
   const count = (list: unknown) => (Array.isArray(list) ? list.length : 0)
-  const numbered = /^(body|link|attachment|header):([1-9]\d*)$/.exec(anchor)
+  const popup = isRecord(content.popup) ? content.popup : null
+  const numbered = /^(body|link|attachment|header|line):([1-9]\d*)$/.exec(anchor)
   if (numbered) {
     const n = Number(numbered[2])
-    const list = { body: email?.body, link: email?.links, attachment: email?.attachments, header: content.headers }[numbered[1] as 'body' | 'link' | 'attachment' | 'header']
-    return n <= count(list)
+    const lists = { body: email?.body, link: email?.links, attachment: email?.attachments, header: content.headers, line: popup?.lines }
+    return n <= count(lists[numbered[1] as keyof typeof lists])
   }
   const option = /^option:([a-d])$/.exec(anchor)
   if (option) return Array.isArray(q.options)
@@ -168,6 +188,8 @@ function anchorExists(anchor: string, q: Json): boolean {
       return email?.[anchor] !== undefined
     case 'banner':
       return email?.external === true
+    case 'address':
+      return popup?.address !== undefined
     case 'setup':
     case 'popup':
     case 'scenario':
@@ -237,6 +259,7 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
     } else {
       if (!isTextList(q.options) || q.options.length !== 4) problems.push(`${where}: needs exactly four "options".`)
       else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== 4) problems.push(`${where}: two of the options are the same.`)
+      else if (q.type === 'which-url') q.options.forEach((o, i) => checkOptionAddress(o, `${where} option ${OPTION_LETTERS[i]}`, problems))
       if (kind === 'order') {
         const order = q.answer
         const full = Array.isArray(order) && order.length === 4 && new Set(order).size === 4 && order.every((l) => (OPTION_LETTERS as readonly unknown[]).includes(l))

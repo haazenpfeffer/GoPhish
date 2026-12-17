@@ -1,1 +1,52 @@
-[]
+[
+  {
+    "id": "N06",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Marcus Reed, the CFO, calls. It’s his voice, he knows the deal name, and he’s boarding a plane: he needs a $48,000 wire pushed to a new account before the 3 PM cutoff."
+    },
+    "options": [
+      "Do it: it’s him",
+      "Hang up and call him back on the number in the directory; follow the payment-change procedure regardless",
+      "Email him to confirm",
+      "Send half now"
+    ],
+    "answer": "b",
+    "why": "Voice cloning needs only seconds of audio. Verification only counts on a channel you started.",
+    "source": null
+  },
+  {
+    "id": "N08",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A LinkedIn recruiter sends a short-notice “skills assessment”: clone a code repository and run its setup script on your work laptop before tomorrow’s interview."
+    },
+    "options": [
+      "Run it: it’s a normal interview step",
+      "Don’t run unknown code on a work device; ask IT, or decline",
+      "Run it in a browser-based sandbox",
+      "Run it on your personal laptop instead"
+    ],
+    "answer": "b",
+    "why": "Fake skills tests get people to run malware themselves. A stranger’s code doesn’t belong on a work device, and a “sandbox” the recruiter picks or a personal laptop with your sign-ins on it isn’t safe either.",
+    "source": null
+  },
+  {
+    "id": "M06",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "ai",
+    "timerSeconds": 20,
+    "content": { "question": "Which of these is no longer a reliable phishing tell on its own?" },
+    "options": ["A lookalike domain", "Bad grammar and spelling", "A link that doesn’t match its text", "A request for gift cards"],
+    "answer": "b",
+    "why": "Generative AI writes clean English. Judge the ask and the address, not the prose.",
+    "source": null
+  }
+]

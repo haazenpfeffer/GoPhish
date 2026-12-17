@@ -24,5 +24,76 @@
     ],
     "why": "You initiated it, the domain is Microsoft’s, and nothing is asked of you. Context is evidence.",
     "source": null
+  },
+  {
+    "id": "N03",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "mfa",
+    "timerSeconds": 40,
+    "content": { "scenario": "You’re about to go on PTO. Your manager asks for your password so she can keep an eye on your inbox while you’re out." },
+    "options": ["Give it to her", "Ask IT to set up delegate access", "Write it on a sticky note for her", "Give it to her and change it when you’re back"],
+    "answer": "b",
+    "why": "Your password is only yours: anything done with it looks like you did it. Delegate access gives her the inbox without it, and IT can set it up in minutes.",
+    "source": null
+  },
+  {
+    "id": "N05",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "mfa",
+    "timerSeconds": 40,
+    "content": { "scenario": "At 11:40 PM your phone gets five Authenticator approval prompts in a row. You are not signing in." },
+    "options": ["Approve one to make it stop", "Deny them all, change your password from a trusted device, and report it now", "Ignore it until morning", "Turn your phone off"],
+    "answer": "b",
+    "why": "Someone already has your password and is hoping you’ll tap Approve to make the noise stop. Reporting now lets IT lock them out tonight.",
+    "source": null
+  },
+  {
+    "id": "R01",
+    "type": "rank-it",
+    "difficulty": "medium",
+    "category": "mfa",
+    "timerSeconds": 45,
+    "content": { "question": "Rank these sign-in checks from most to least secure." },
+    "options": [
+      "SMS text code",
+      "Authenticator push with number matching",
+      "FIDO2 security key or device-bound passkey",
+      "Authenticator 6-digit code (TOTP)"
+    ],
+    "answer": ["c", "b", "d", "a"],
+    "why": "Only the key or passkey is phishing-resistant: a proxy phishing site relays codes and push approvals in real time. SMS can also be stolen by SIM swapping, and NIST has restricted it since 2017.",
+    "source": "https://www.dashlane.com/blog/mfa-methods-compared"
+  },
+  {
+    "id": "R02",
+    "type": "rank-it",
+    "difficulty": "easy",
+    "category": "mfa",
+    "timerSeconds": 45,
+    "prompt": "Best to worst",
+    "content": { "question": "Rank these passwords from best to worst." },
+    "options": [
+      "One strong password reused with a different number on each site",
+      "A unique 20+ character passphrase stored in a password manager",
+      "Bluegrass2026!",
+      "A unique 14-character password you memorized"
+    ],
+    "answer": ["b", "d", "a", "c"],
+    "why": "Reuse is what credential stuffing (trying leaked passwords on other sites) depends on, and a predictable number on the end isn’t uniqueness.",
+    "source": null
+  },
+  {
+    "id": "M02",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "mfa",
+    "timerSeconds": 20,
+    "content": { "question": "Which of these sign-in checks is phishing-resistant?" },
+    "options": ["SMS code", "Push with number matching", "Authenticator code", "Passkey or FIDO2 security key"],
+    "answer": "d",
+    "why": "Number matching stops accidental approvals, but a real-time proxy site still captures the session. A passkey only works on the real site.",
+    "source": null
   }
 ]

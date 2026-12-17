@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "N01",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": { "scenario": "On your way in from the parking lot, you spot a USB drive on the ground. Its label says “Payroll 2026.”" },
+    "options": ["Plug it in at your desk to find the owner", "Hand it to IT without plugging it in", "Check it on your personal laptop", "Throw it away"],
+    "answer": "b",
+    "why": "A found drive can run malware the moment it’s plugged in, and the label is the bait. IT can check it safely; the trash hides an attack nobody hears about.",
+    "source": null
+  },
+  {
+    "id": "N02",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": { "scenario": "Someone in a delivery uniform, arms full of boxes, comes up behind you at the badge door and asks you to hold it." },
+    "options": ["Hold the door", "Send them to reception and let the door close", "Ask their name, then let them in", "Let them in and watch where they go"],
+    "answer": "b",
+    "why": "Tailgating works because holding the door is polite. Reception can sign them in and help with the boxes; vouching for strangers isn’t your job.",
+    "source": null
+  }
+]

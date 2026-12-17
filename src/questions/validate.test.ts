@@ -32,6 +32,34 @@ describe('the question checker', () => {
     expect(problems(defanged)).toEqual([])
   })
 
+  it('wants which-url addresses defanged too', () => {
+    const q = (options: string[]) =>
+      validateQuestion({ ...sampleQuestion('U99'), type: 'which-url', category: 'headers-urls', tells: undefined, content: {}, options, answer: 'a' }, 'headers-urls.json', 'headers-urls')
+    expect(q(['login[.]microsoftonline[.]com', 'login-microsoftonline[.]com/x', 'hxxps://a[.]b[.]net', 'portal.example']).join(' ')).toBe('')
+    expect(q(['login.microsoftonline.com', 'b[.]com', 'c[.]com', 'd[.]com']).join(' ')).toContain('"login[.]microsoftonline[.]com"')
+    expect(q(['https://paypal.com/signin', 'b[.]com', 'c[.]com', 'd[.]com']).join(' ')).toContain('"hxxps://paypal[.]com/signin"')
+  })
+
+  it('knows the pop-up anchors: a line of the pop-up and its address bar', () => {
+    const popup = (tells: { anchor: string; text: string }[], address?: string) =>
+      validateQuestion(
+        {
+          ...sampleQuestion('C99'),
+          type: 'pop-up',
+          category: 'clickfix',
+          content: { popup: { style: 'locker', title: 'T', lines: ['One', 'Two'], ...(address ? { address } : {}) } },
+          options: ['a', 'b', 'c', 'd'],
+          answer: 'b',
+          tells,
+        },
+        'clickfix.json',
+        'clickfix',
+      )
+    expect(popup([{ anchor: 'line:2', text: 'x' }, { anchor: 'address', text: 'y' }], 'hxxps://x[.]com')).toEqual([])
+    expect(popup([{ anchor: 'line:3', text: 'x' }]).join(' ')).toContain('line:3')
+    expect(popup([{ anchor: 'address', text: 'x' }]).join(' ')).toContain('"address"')
+  })
+
   it('catches an id used twice', () => {
     const files = [
       { path: 'data/questions/email.json', data: [sampleQuestion('P99')] },
