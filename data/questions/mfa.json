@@ -1,0 +1,28 @@
+[
+  {
+    "id": "P04",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "Thirty seconds ago you clicked “Forgot password” on your Microsoft account. Then this arrives:",
+      "email": {
+        "fromName": "Microsoft account team",
+        "fromAddress": "account-security-noreply@accountprotection.microsoft.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Just now",
+        "subject": "Your single-use code",
+        "body": ["Your single-use code is: 482915", "If you didn’t request this, you can ignore this email."]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      { "anchor": "setup", "text": "You asked for this code thirty seconds ago." },
+      { "anchor": "from", "text": "The address is on Microsoft’s own domain, microsoft.com." },
+      { "anchor": "body:2", "text": "Nothing is asked of you: no link, no reply, no sign-in." }
+    ],
+    "why": "You initiated it, the domain is Microsoft’s, and nothing is asked of you. Context is evidence.",
+    "source": null
+  }
+]

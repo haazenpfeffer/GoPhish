@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
 
 type Variant = 'primary' | 'secondary' | 'ghost'
-type Size = 'sm' | 'md' | 'lg' | 'xl'
+type Size = 'sm' | 'md' | 'lg' | 'xl' | 'slide'
 
 const VARIANTS: Record<Variant, string> = {
   // A waiting main button still says something worth reading ("Waiting for 3 more
@@ -20,6 +20,8 @@ const SIZES: Record<Size, string> = {
   lg: 'h-14 px-6 text-xl gap-2.5 rounded-2xl',
   // The host screen's big main buttons (it scales like a slide, so rem sizes read from the back of the room).
   xl: 'h-[2.6rem] px-[1.4rem] text-[1.2rem] gap-[0.5rem] rounded-[0.8rem]',
+  // The host screen's small controls (Pause, Skip), also sized like a slide.
+  slide: 'h-[1.75rem] px-[0.75rem] text-[0.7rem] gap-[0.35rem] rounded-[0.5rem]',
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

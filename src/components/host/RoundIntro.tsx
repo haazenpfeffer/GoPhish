@@ -1,6 +1,7 @@
-import { WifiOff } from 'lucide-react'
+import { ChevronRight, WifiOff } from 'lucide-react'
 import type { Player } from '../../state/gameReducer.ts'
 import { ROUND_LOOKS, type Tier } from '../../state/rules.ts'
+import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 
 /** Each round goes deeper: the water darkens from a sunlit teal to the deep. */
@@ -22,13 +23,14 @@ const BUBBLES = [
 
 /**
  * A round's title card: "Round 1 of 3 · Shallow Water · Easy", with a line on
- * what to expect, and the players going in. Milestone 1 stops here; the
- * questions follow in milestone 2.
+ * what to expect, and the players going in. The instructor starts the first
+ * question when the room is ready (Space, or the button).
  */
 export function RoundIntro(props: {
   round: { number: number; total: number; tier: Tier; name: string; label: string }
   players: readonly Player[]
   offline: ReadonlySet<string>
+  onStart: () => void
 }) {
   const { round } = props
   const look = ROUND_LOOKS[round.tier]
@@ -68,9 +70,11 @@ export function RoundIntro(props: {
         })}
       </ul>
 
-      <p className="relative mt-[1.6rem] rounded-full border border-dashed border-edge px-[1rem] py-[0.3rem] text-[0.75rem] text-dim">
-        Build step 1 ends here: the questions arrive in step 2. Use End game (top right) to go back to the lobby.
-      </p>
+      <Button variant="primary" size="xl" className="relative mt-[1.8rem]" onClick={props.onStart}>
+        First question
+        <ChevronRight className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+      </Button>
+      <p className="relative mt-[0.5rem] text-[0.7rem] text-dim">or press Space</p>
     </main>
   )
 }

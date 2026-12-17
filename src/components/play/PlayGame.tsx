@@ -9,11 +9,12 @@ import { isBlockedName } from '../../utils/profanity.ts'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 import { FishPicker } from './FishPicker.tsx'
+import { PhoneQuestion, PhoneReveal, PhoneStanding } from './PhoneRound.tsx'
 
 /**
- * The phone once it is in a room: whatever the player needs right now. In
- * milestone 1 that is the lobby ("You're in", with a way to change name or
- * fish) and a round's title card; the answer pads arrive in milestone 2.
+ * The phone once it is in a room: whatever the player needs right now. The
+ * lobby ("You're in", with a way to change name or fish), a round's title
+ * card, the answer buttons, the reveal, and the leaderboard.
  *
  * Everything here comes from the snapshot the host screen sent (`state`).
  */
@@ -22,6 +23,7 @@ export function PlayGame(props: {
   status: GuestStatus
   problem: string | null
   onRename: (name: string, fish: string) => void
+  onAnswer: (n: number, choice: string, report: boolean) => void
   onReconnect: () => void
   onLeave: () => void
 }) {
@@ -30,7 +32,7 @@ export function PlayGame(props: {
   const heading = useRef<HTMLHeadingElement>(null)
 
   // Each new screen moves the focus to its heading, so a screen reader reads it out.
-  const screenKey = `${state.phase}:${state.round?.number ?? 0}:${editing}`
+  const screenKey = `${state.phase}:${state.round?.number ?? 0}:${state.question?.n ?? 0}:${editing}`
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
   }, [screenKey])
@@ -73,7 +75,13 @@ export function PlayGame(props: {
         </Button>
       </section>
     )
-  } else if (state.round) {
+  } else if (state.phase === 'question' && state.question) {
+    body = <PhoneQuestion state={state} headingRef={heading} onAnswer={props.onAnswer} />
+  } else if (state.phase === 'reveal' && state.reveal) {
+    body = <PhoneReveal state={state} headingRef={heading} />
+  } else if (state.phase === 'leaderboard') {
+    body = <PhoneStanding state={state} headingRef={heading} />
+  } else if (state.phase === 'intro' && state.round) {
     const look = ROUND_LOOKS[state.round.tier]
     body = (
       <section className="flex flex-1 flex-col items-center justify-center gap-3 text-center">

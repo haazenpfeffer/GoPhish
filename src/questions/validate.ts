@@ -1,0 +1,301 @@
+/**
+ * Checks the question bank (`npm run validate`, also run by `npm run build`,
+ * so a broken question can never reach the live site). Each problem comes
+ * back as a sentence naming the file, the question and what to fix, written
+ * for someone editing the JSON by hand.
+ *
+ * What it checks (SPEC.md, "Data files"): every required field, a known type,
+ * difficulty and category, exactly one correct answer (a full order for
+ * rank-it), four options where the type needs them, a non-empty why, callouts
+ * that point at something that exists, no misspelled field names, and no live
+ * links to real sites in any address field.
+ *
+ * Plain TypeScript with no imports of data, so `node scripts/validate.ts` can run it directly.
+ */
+import { CATEGORY_IDS, TIERS } from '../state/rules.ts'
+import { isQuestionType, OPTION_LETTERS, TYPE_INFO, VERDICTS } from './schema.ts'
+
+type Json = Record<string, unknown>
+
+const isRecord = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText)
+
+const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds', 'prompt', 'content', 'options', 'answer', 'tells', 'why', 'source', 'reviewed']
+const CONTENT_FIELDS = ['setup', 'email', 'headers', 'popup', 'scenario', 'question']
+const EMAIL_FIELDS = ['fromName', 'fromAddress', 'replyTo', 'to', 'sent', 'subject', 'external', 'body', 'links', 'attachments', 'qr', 'quote']
+const POPUP_FIELDS = ['style', 'title', 'lines', 'buttons', 'address']
+const POPUP_STYLES = ['locker', 'captcha', 'update', 'dialog']
+
+/** Field names that aren't in the list: almost always a typo ("anwser"), which would otherwise be ignored. */
+function unknownFields(value: Json, allowed: readonly string[], where: string, problems: string[]) {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) problems.push(`${where}: unknown field "${key}" (a typo? The fields are: ${allowed.join(', ')}).`)
+  }
+}
+
+/**
+ * Domains that are safe to leave as live links: the ones set aside for
+ * examples (example.com, example.net, example.org and anything ending .example).
+ */
+function isExampleHost(host: string): boolean {
+  return /(^|\.)example\.(com|net|org)$/i.test(host) || /\.example$/i.test(host)
+}
+
+/**
+ * An address shown in a mock-up (a link's real destination, a browser's
+ * address bar). It is only ever drawn as text, but it must not be a live link
+ * in the data either: someone ctrl-clicking it in an editor, or pasting it
+ * into an email, would end up on a lookalike site. So a real-looking address
+ * is written "defanged": hxxps://lookalike[.]com/login. The game shows it as
+ * https://lookalike.com/login.
+ */
+function checkAddress(value: unknown, where: string, problems: string[]) {
+  if (!isText(value)) {
+    problems.push(`${where}: needs an address.`)
+    return
+  }
+  if (/[\s<>"]/.test(value)) {
+    problems.push(`${where}: "${value}" has a space or a < > " in it. Write just the address.`)
+    return
+  }
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1]?.toLowerCase()
+  if (scheme && !['http', 'https', 'hxxp', 'hxxps'].includes(scheme)) {
+    problems.push(`${where}: "${value}" starts with "${scheme}:". Only web addresses (written hxxp:// or hxxps://) are allowed.`)
+    return
+  }
+  if (scheme === 'http' || scheme === 'https') {
+    const host = /^https?:\/\/([^/:?#]+)/i.exec(value)?.[1] ?? ''
+    if (!isExampleHost(host)) {
+      const defanged = value.replace(/^http/i, 'hxxp').replace(host, host.replaceAll('.', '[.]'))
+      problems.push(`${where}: "${value}" is a live link. Write it defanged, as "${defanged}" (the game still shows it normally).`)
+    }
+  }
+}
+
+/** No HTML link or script markup in any text: everything is shown as plain text, so markup would only be a trap. */
+function checkPlainText(value: unknown, where: string, problems: string[]) {
+  if (typeof value === 'string') {
+    if (/<\s*(a|script|iframe|img)\b|\bhref\s*=|javascript:/i.test(value)) problems.push(`${where}: contains HTML or a script. Write plain text only.`)
+  } else if (Array.isArray(value)) value.forEach((item, i) => checkPlainText(item, `${where}[${i}]`, problems))
+  else if (isRecord(value)) for (const [key, item] of Object.entries(value)) checkPlainText(item, `${where}.${key}`, problems)
+}
+
+function checkEmail(email: unknown, where: string, problems: string[]) {
+  if (!isRecord(email)) {
+    problems.push(`${where}: needs "content.email", the email to show.`)
+    return
+  }
+  unknownFields(email, EMAIL_FIELDS, where, problems)
+  for (const field of ['fromName', 'fromAddress', 'subject']) {
+    if (!isText(email[field])) problems.push(`${where}: needs "${field}".`)
+  }
+  for (const field of ['replyTo', 'to', 'sent']) {
+    if (email[field] !== undefined && !isText(email[field])) problems.push(`${where}: "${field}" should be text (or left out).`)
+  }
+  if (email.external !== undefined && typeof email.external !== 'boolean') problems.push(`${where}: "external" should be true or false.`)
+  if (!Array.isArray(email.body) || !email.body.every(isText)) problems.push(`${where}: "body" should be a list of paragraphs (text).`)
+  else if (email.body.length === 0 && email.qr === undefined) problems.push(`${where}: "body" is empty. Add at least one paragraph (or a QR code).`)
+  if (email.links !== undefined) {
+    if (!Array.isArray(email.links)) problems.push(`${where}: "links" should be a list.`)
+    else
+      email.links.forEach((link, i) => {
+        const at = `${where} link ${i + 1}`
+        if (!isRecord(link)) return problems.push(`${at}: should have "text" and "href".`)
+        unknownFields(link, ['text', 'href', 'style'], at, problems)
+        if (!isText(link.text)) problems.push(`${at}: needs "text", what the link or button says.`)
+        checkAddress(link.href, `${at} href`, problems)
+        if (link.style !== undefined && link.style !== 'button' && link.style !== 'link') problems.push(`${at}: "style" should be "button" or "link".`)
+      })
+  }
+  if (email.attachments !== undefined) {
+    if (!Array.isArray(email.attachments)) problems.push(`${where}: "attachments" should be a list.`)
+    else
+      email.attachments.forEach((file, i) => {
+        const at = `${where} attachment ${i + 1}`
+        if (!isRecord(file) || !isText(file.name)) return problems.push(`${at}: needs a "name" (the file name).`)
+        unknownFields(file, ['name', 'size'], at, problems)
+        if (file.size !== undefined && !isText(file.size)) problems.push(`${at}: "size" should be text, like "212 KB".`)
+      })
+  }
+  if (email.qr !== undefined) {
+    if (!isRecord(email.qr)) problems.push(`${where}: "qr" should be {} or { "caption": "…" }.`)
+    else {
+      unknownFields(email.qr, ['caption'], `${where} qr`, problems)
+      if (email.qr.caption !== undefined && !isText(email.qr.caption)) problems.push(`${where}: the QR code's "caption" should be text.`)
+    }
+  }
+  if (email.quote !== undefined) {
+    if (!isRecord(email.quote) || !isText(email.quote.from) || !isText(email.quote.text)) problems.push(`${where}: "quote" needs "from" and "text".`)
+    else unknownFields(email.quote, ['from', 'sent', 'text'], `${where} quote`, problems)
+  }
+}
+
+function checkPopup(popup: unknown, where: string, problems: string[]) {
+  if (!isRecord(popup)) {
+    problems.push(`${where}: needs "content.popup", the pop-up to show.`)
+    return
+  }
+  unknownFields(popup, POPUP_FIELDS, where, problems)
+  if (!POPUP_STYLES.includes(popup.style as string)) problems.push(`${where}: "style" should be one of ${POPUP_STYLES.join(', ')}.`)
+  if (!isText(popup.title)) problems.push(`${where}: needs a "title".`)
+  if (!isTextList(popup.lines) || popup.lines.length === 0) problems.push(`${where}: "lines" should be a list of at least one line of text.`)
+  if (popup.buttons !== undefined && !isTextList(popup.buttons)) problems.push(`${where}: "buttons" should be a list of button labels.`)
+  if (popup.address !== undefined) checkAddress(popup.address, `${where} address`, problems)
+}
+
+/** Whether a callout's anchor points at a part of this question's mock-up that exists. */
+function anchorExists(anchor: string, q: Json): boolean {
+  const content = isRecord(q.content) ? q.content : {}
+  const email = isRecord(content.email) ? content.email : null
+  const count = (list: unknown) => (Array.isArray(list) ? list.length : 0)
+  const numbered = /^(body|link|attachment|header):([1-9]\d*)$/.exec(anchor)
+  if (numbered) {
+    const n = Number(numbered[2])
+    const list = { body: email?.body, link: email?.links, attachment: email?.attachments, header: content.headers }[numbered[1] as 'body' | 'link' | 'attachment' | 'header']
+    return n <= count(list)
+  }
+  const option = /^option:([a-d])$/.exec(anchor)
+  if (option) return Array.isArray(q.options)
+  switch (anchor) {
+    case 'from':
+    case 'subject':
+      return email !== null
+    case 'replyTo':
+    case 'sent':
+    case 'qr':
+    case 'quote':
+      return email?.[anchor] !== undefined
+    case 'banner':
+      return email?.external === true
+    case 'setup':
+    case 'popup':
+    case 'scenario':
+    case 'question':
+      return content[anchor] !== undefined
+    default:
+      return false
+  }
+}
+
+/** Every problem with one question. `category` is the category its file is for. */
+export function validateQuestion(raw: unknown, file: string, category: string | null): string[] {
+  const problems: string[] = []
+  if (!isRecord(raw)) return [`${file}: every item in the list should be a question, written { … }.`]
+  const q = raw
+  const where = `${file} ${isText(q.id) ? q.id : '(no id)'}`
+  unknownFields(q, QUESTION_FIELDS, where, problems)
+
+  if (!isText(q.id) || !/^[A-Za-z0-9-]{2,24}$/.test(q.id)) problems.push(`${where}: needs an "id" of letters, digits and dashes, like "P09".`)
+  if (!isQuestionType(q.type)) problems.push(`${where}: "type" should be one of ${Object.keys(TYPE_INFO).join(', ')}.`)
+  if (!(TIERS as readonly unknown[]).includes(q.difficulty)) problems.push(`${where}: "difficulty" should be easy, medium or hard.`)
+  if (!(CATEGORY_IDS as readonly unknown[]).includes(q.category)) problems.push(`${where}: "category" should be one of ${CATEGORY_IDS.join(', ')}.`)
+  else if (category && q.category !== category) problems.push(`${where}: its category is "${String(q.category)}", but it's in the file for "${category}". Move it to data/questions/${String(q.category)}.json.`)
+  if (!Number.isInteger(q.timerSeconds) || (q.timerSeconds as number) < 10 || (q.timerSeconds as number) > 120) {
+    problems.push(`${where}: "timerSeconds" should be a whole number from 10 to 120.`)
+  }
+  if (q.prompt !== undefined && (!isText(q.prompt) || q.prompt.length > 90)) problems.push(`${where}: "prompt" should be one short line (90 characters at most).`)
+  if (!isText(q.why)) problems.push(`${where}: needs a "why": one or two sentences the reveal shows.`)
+  if (q.source !== undefined && q.source !== null && !(isText(q.source) && /^https:\/\/\S+$/.test(q.source))) {
+    problems.push(`${where}: "source" should be an https:// address (or null).`)
+  }
+  if (q.reviewed !== undefined && typeof q.reviewed !== 'boolean') problems.push(`${where}: "reviewed" should be true or false.`)
+  checkPlainText(q, where, problems)
+
+  const content = isRecord(q.content) ? q.content : null
+  if (!content) problems.push(`${where}: needs "content", what the host screen shows.`)
+  else {
+    unknownFields(content, CONTENT_FIELDS, `${where} content`, problems)
+    if (content.setup !== undefined && !isText(content.setup)) problems.push(`${where}: "setup" should be text.`)
+    switch (q.type) {
+      case 'phish-or-legit':
+      case 'spot-the-tell':
+        checkEmail(content.email, `${where} email`, problems)
+        break
+      case 'header-hunt':
+        if (!isTextList(content.headers) || content.headers.length < 3 || content.headers.length > 12) problems.push(`${where}: "content.headers" should be a list of 3 to 12 header lines.`)
+        break
+      case 'pop-up':
+        checkPopup(content.popup, `${where} popup`, problems)
+        break
+      case 'scenario':
+        if (!isText(content.scenario)) problems.push(`${where}: needs "content.scenario", the story to show (2–4 sentences).`)
+        break
+      case 'multiple-choice':
+        if (!isText(content.question)) problems.push(`${where}: needs "content.question", the question to show.`)
+        break
+    }
+    if (content.email !== undefined && q.type !== 'phish-or-legit' && q.type !== 'spot-the-tell') checkEmail(content.email, `${where} email`, problems)
+  }
+
+  // Options and the answer.
+  if (isQuestionType(q.type)) {
+    const kind = TYPE_INFO[q.type].options
+    if (kind === 'phish-or-legit') {
+      if (q.options !== undefined) problems.push(`${where}: a phish-or-legit question has no "options" (they're always Phishing and Legit). Remove the field.`)
+      if (!(VERDICTS as readonly unknown[]).includes(q.answer)) problems.push(`${where}: "answer" should be "phishing" or "legit".`)
+    } else {
+      if (!isTextList(q.options) || q.options.length !== 4) problems.push(`${where}: needs exactly four "options".`)
+      else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== 4) problems.push(`${where}: two of the options are the same.`)
+      if (kind === 'order') {
+        const order = q.answer
+        const full = Array.isArray(order) && order.length === 4 && new Set(order).size === 4 && order.every((l) => (OPTION_LETTERS as readonly unknown[]).includes(l))
+        if (!full) problems.push(`${where}: "answer" should list all four letters in the right order, like ["b", "d", "a", "c"].`)
+      } else if (!(OPTION_LETTERS as readonly unknown[]).includes(q.answer)) {
+        problems.push(`${where}: "answer" should be one letter, "a", "b", "c" or "d" (the options in order).`)
+      }
+    }
+  }
+
+  // Callouts.
+  const needsTells = q.type === 'phish-or-legit' || q.type === 'spot-the-tell'
+  if (q.tells === undefined) {
+    if (needsTells) problems.push(`${where}: needs "tells", the numbered callouts the reveal draws on the email.`)
+  } else if (!Array.isArray(q.tells)) problems.push(`${where}: "tells" should be a list.`)
+  else {
+    if (needsTells && q.tells.length === 0) problems.push(`${where}: needs at least one entry in "tells".`)
+    q.tells.forEach((tell, i) => {
+      const at = `${where} tell ${i + 1}`
+      if (!isRecord(tell) || !isText(tell.anchor) || !isText(tell.text)) return problems.push(`${at}: needs "anchor" and "text".`)
+      unknownFields(tell, ['anchor', 'text'], at, problems)
+      if (!anchorExists(tell.anchor, q)) problems.push(`${at}: the anchor "${tell.anchor}" doesn't point at anything in this question (see data/SCHEMA.md for the anchors).`)
+    })
+  }
+  return problems
+}
+
+/** One question file, as read from disk: its path from the project folder and its parsed contents. */
+export interface BankFile {
+  path: string
+  data: unknown
+}
+
+/** The category a question file is for, from its name: data/questions/email.json → email. */
+export function categoryOfFile(path: string): string | null {
+  const name = /([^/\\]+)\.json$/.exec(path)?.[1] ?? null
+  return name && (CATEGORY_IDS as readonly string[]).includes(name) ? name : null
+}
+
+/** Every problem in the whole bank: each question, plus ids used twice and files in the wrong place. */
+export function validateBank(files: readonly BankFile[]): string[] {
+  const problems: string[] = []
+  const seen = new Map<string, string>()
+  for (const file of files) {
+    const category = categoryOfFile(file.path)
+    if (!category) problems.push(`${file.path}: question files are named after a category: ${CATEGORY_IDS.map((c) => `${c}.json`).join(', ')}.`)
+    if (!Array.isArray(file.data)) {
+      problems.push(`${file.path}: should be a list of questions, written [ … ] (an empty list [] is fine).`)
+      continue
+    }
+    const generated = /[/\\]generated[/\\]/.test(file.path)
+    for (const q of file.data) {
+      problems.push(...validateQuestion(q, file.path, category))
+      if (!isRecord(q) || !isText(q.id)) continue
+      const earlier = seen.get(q.id)
+      if (earlier) problems.push(`${file.path} ${q.id}: the id "${q.id}" is already used in ${earlier}. Every question needs its own id.`)
+      else seen.set(q.id, file.path)
+      if (generated && q.reviewed === undefined) problems.push(`${file.path} ${q.id}: a generated question needs "reviewed": false until someone has checked it.`)
+    }
+  }
+  return problems
+}

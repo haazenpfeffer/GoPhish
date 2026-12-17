@@ -42,11 +42,14 @@ export function LobbyScreen(props: {
   roster: readonly RosterEntry[]
   settings: GameSettings
   canStart: boolean
+  /** How many questions each round of this game would get (empty: none match the settings). */
+  dealt: readonly number[]
   onSettings: (change: Partial<GameSettings>) => void
   onRemove: (id: string) => void
   onStart: () => void
 }) {
   const { roster, settings } = props
+  const noQuestions = props.dealt.length === 0
   // A note under the room code (joining is broken, or this is a localhost address) needs room, so the QR code shrinks to make it.
   const crowded = Boolean(props.problem) || props.join.isLoopback
 
@@ -110,16 +113,27 @@ export function LobbyScreen(props: {
         <PlayerGrid roster={roster} onRemove={props.onRemove} />
         <SettingsPanel settings={settings} onSettings={props.onSettings} />
         <div className="flex items-center justify-end gap-[1rem]">
-          <p className="text-[0.75rem] text-dim">
-            {props.canStart ? 'Late arrivals can still join after the start, at 0 points.' : 'Start unlocks when the first phone joins.'}
-          </p>
+          <div className="text-right text-[0.7rem] leading-snug text-dim">
+            <p>{questionNote(props.dealt, settings.perRound)}</p>
+            {noQuestions ? null : (
+              <p>{props.canStart ? 'Late arrivals can still join after the start, at 0 points.' : 'Start unlocks when the first phone joins.'}</p>
+            )}
+          </div>
           <Button variant="primary" size="xl" disabled={!props.canStart} onClick={props.onStart}>
-            {props.canStart ? 'Start the game' : 'Waiting for players'}
+            {noQuestions ? 'No questions' : props.canStart ? 'Start the game' : 'Waiting for players'}
           </Button>
         </div>
       </div>
     </main>
   )
+}
+
+/** "This game: 6 + 6 + 6 questions", or why there are fewer (or none). */
+function questionNote(dealt: readonly number[], perRound: number): string {
+  if (dealt.length === 0) return 'No questions match these settings yet. Switch on more categories.'
+  const total = dealt.reduce((sum, n) => sum + n, 0)
+  const short = dealt.some((n) => n < perRound)
+  return `This game: ${dealt.join(' + ')} = ${total} questions${short ? ' (the bank is still small for some rounds)' : ''}.`
 }
 
 /**

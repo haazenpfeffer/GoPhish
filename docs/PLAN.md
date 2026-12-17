@@ -53,6 +53,10 @@ These are my calls; each is easy to change.
 4. **Fish avatars** are drawn as SVG from `data/avatars.json` (body shape, tail, pattern, colors, name). Each fish has a name and a distinct shape, so no two players are told apart by color alone. If a chosen fish is taken, the TV gives the player the first free one.
 5. **`[ORG NAME]`** was not filled in, so the host screen is generic. `data/branding.json` has an empty `orgName`; put a name there and the host screen shows "Presented by …".
 6. **Profanity filter**: `data/profanity.json` has two lists: whole words (so "Cass" and "Scunthorpe" are fine) and a short list of strings blocked anywhere. Checked on the phone (instant feedback) and again on the TV (the one that counts).
+7. **No live links (step 2).** Mock-ups never render an `<a>` or an `href`: buttons and links are drawn as text with the destination written under them (and in a tooltip). The data files store every real-looking address *defanged* (`hxxps://lookalike[.]com`), so nobody can click one in an editor either; `npm run validate` enforces it and only the reserved `example.com` family may be written live.
+8. **Legit emails get callouts too (step 2).** For a phishing email the reveal's numbered callouts are the red flags; for a legit one they are the reasons it checks out, labelled "Why it checks out" with a shield icon (never color alone).
+9. **Skip (step 2).** S skips the question on screen straight to the next one: nobody scores and nobody's streak changes (a skip is the instructor's call, so it shouldn't break anyone's run). Space during a question reveals it at once.
+10. **Options are shuffled when dealt (from step 3).** Four-option questions get a new order each game and are lettered A–D by position, so a phone's "b" never hints at how the question was written.
 
 ## What is reused from the siblings, and what is left out
 
@@ -63,7 +67,7 @@ These are my calls; each is easy to change.
 ## Build order (each milestone tagged and shown before the next)
 
 1. **`m1-lobby`** — project scaffold, network layer, lobby (QR, room code, join URL, live roster x/24, settings panel), phone join (code, name, fish), 25th-player refusal, duplicate names, reconnect by token, host reload, Start → round intro, persistent footer, `DEPLOY.md` so it can be tried on real phones.
-2. **`m2-phish-or-legit`** — question bank loader + schema, `npm run validate` (built early so bad data can never ship), the 8 `phish-or-legit` seed questions, email renderer, question → reveal (bars, numbered callouts, why) → leaderboard, keyboard shortcuts.
+2. **`m2-phish-or-legit`** — question bank loader + schema ([data/SCHEMA.md](../data/SCHEMA.md)), `npm run validate` (built early so bad data can never ship), the 8 `phish-or-legit` seed questions, email renderer, question → reveal (bars, numbered callouts, why) → leaderboard, keyboard shortcuts, scoring constants in `src/state/scoring.ts` (pulled forward from step 4, since the reveal and leaderboard need points).
 3. **`m3-all-types`** — the other seven renderers and phone controls; all 36 seed questions.
 4. **`m4-scoring-awards`** — `scoring.js` constants, full stats, Final Catch wager, awards ceremony, play again / new game.
 5. **`m5-polish`** — sounds, transitions, fish-themed polish, offline support, Lighthouse pass, README.

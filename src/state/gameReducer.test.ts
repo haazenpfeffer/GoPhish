@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { createInitialState, currentRound, gameReducer, type GameState, MAX_PLAYERS, scaledTimer } from './gameReducer.ts'
+import { cardAnswer } from './deck.ts'
+import {
+  createInitialState,
+  currentCard,
+  currentRound,
+  gameReducer,
+  type GameState,
+  MAX_PLAYERS,
+  roundPoints,
+  scaledTimer,
+  standings,
+  timeLeft,
+} from './gameReducer.ts'
 import { ROOM_EXPIRY_MS, upgradeSavedGame } from './savedGame.ts'
+import { pointsFor, questionValue, SCORING, streakBonus } from './scoring.ts'
+import { newcomer, sampleDeal, startedGame } from './testHelpers.ts'
 
-const newcomer = (i: number) => ({ id: `p${i}`, name: `Player ${i}`, fish: 'guppy' })
-
-function started(count = 3): GameState {
-  const players = Array.from({ length: count }, (_, i) => newcomer(i))
-  return gameReducer(createInitialState(), { type: 'START', players, gameId: 'g1' })
-}
+const started = startedGame
 
 describe('lobby settings', () => {
   it('starts with the spec’s defaults: 3 rounds of 6, 30 seconds, every category, Roast mode on', () => {
@@ -46,7 +55,12 @@ describe('lobby settings', () => {
 describe('starting a game', () => {
   it('needs at least one player', () => {
     const lobby = createInitialState()
-    expect(gameReducer(lobby, { type: 'START', players: [], gameId: 'g' })).toBe(lobby)
+    expect(gameReducer(lobby, { type: 'START', players: [], gameId: 'g', deal: sampleDeal() })).toBe(lobby)
+  })
+
+  it('needs questions to play', () => {
+    const lobby = createInitialState()
+    expect(gameReducer(lobby, { type: 'START', players: [newcomer(0)], gameId: 'g', deal: { plan: [], rounds: [] } })).toBe(lobby)
   })
 
   it('opens on round 1’s title card, the rounds climbing from Shallow Water to Deep Sea', () => {
@@ -58,10 +72,8 @@ describe('starting a game', () => {
   })
 
   it('plans shorter games', () => {
-    const two = gameReducer(gameReducer(createInitialState(), { type: 'CONFIGURE', settings: { rounds: 2 } }), { type: 'START', players: [newcomer(0)], gameId: 'g' })
-    expect(two.plan).toEqual(['easy', 'hard'])
-    const one = gameReducer(gameReducer(createInitialState(), { type: 'CONFIGURE', settings: { rounds: 1 } }), { type: 'START', players: [newcomer(0)], gameId: 'g' })
-    expect(one.plan).toEqual(['medium'])
+    expect(started(1, { rounds: 2 }).plan).toEqual(['easy', 'hard'])
+    expect(started(1, { rounds: 1 }).plan).toEqual(['medium'])
   })
 })
 
@@ -105,5 +117,170 @@ describe('saved games', () => {
     expect(upgradeSavedGame({ savedAt: now, game: { ...game, players: [{ id: 'x' }] } }, now)).toBeNull()
     expect(upgradeSavedGame({ savedAt: now, game: { ...game, version: 99 } }, now)).toBeNull()
     expect(upgradeSavedGame('nonsense', now)).toBeNull()
+  })
+})
+
+// ---- Build step 2: questions, answers, reveals and the leaderboard ------------------
+
+const T0 = 1_000_000
+
+/** Started, and on the first question (its timer started at T0). */
+function onQuestion(count = 3, settings?: Parameters<typeof started>[1]): GameState {
+  return gameReducer(started(count, settings), { type: 'NEXT', now: T0 })
+}
+
+const answer = (state: GameState, playerId: string, choice: string, now: number, report = false) =>
+  gameReducer(state, { type: 'ANSWER', playerId, n: state.asked, choice, report, now })
+
+describe('a question', () => {
+  it('goes from the title card to question 1, with its timer running', () => {
+    const state = onQuestion()
+    expect(state).toMatchObject({ phase: 'question', round: 0, index: 0, asked: 1, limit: 30_000, deadline: T0 + 30_000 })
+    expect(currentCard(state)?.question.id).toBe('Q00')
+    expect(timeLeft(state, T0 + 10_000)).toBe(20_000)
+  })
+
+  it('scales the timer by the lobby setting', () => {
+    expect(onQuestion(1, { timer: 60 }).limit).toBe(60_000)
+  })
+
+  it('takes each player’s first answer only, and only for this question', () => {
+    let state = onQuestion()
+    state = answer(state, 'p0', 'phishing', T0 + 5000, true)
+    expect(state.answers.p0).toEqual({ choice: 'phishing', left: 25_000, report: true })
+    // A second tap changes nothing: answers lock on the first.
+    expect(answer(state, 'p0', 'legit', T0 + 6000)).toBe(state)
+    // An answer meant for an earlier question, a button that doesn't exist, or someone not playing: ignored.
+    expect(gameReducer(state, { type: 'ANSWER', playerId: 'p1', n: 0, choice: 'legit', report: false, now: T0 })).toBe(state)
+    expect(answer(state, 'p1', 'maybe', T0)).toBe(state)
+    expect(answer(state, 'stranger', 'legit', T0)).toBe(state)
+    // Too late.
+    expect(answer(state, 'p1', 'legit', T0 + 30_000)).toBe(state)
+  })
+
+  it('pauses and resumes the timer, taking no answers while paused', () => {
+    let state = gameReducer(onQuestion(), { type: 'PAUSE', now: T0 + 10_000 })
+    expect(state).toMatchObject({ deadline: null, pausedLeft: 20_000 })
+    expect(timeLeft(state, T0 + 50_000)).toBe(20_000)
+    expect(answer(state, 'p0', 'phishing', T0 + 11_000)).toBe(state)
+    state = gameReducer(state, { type: 'RESUME', now: T0 + 60_000 })
+    expect(state).toMatchObject({ deadline: T0 + 80_000, pausedLeft: null })
+  })
+})
+
+describe('the reveal and scoring', () => {
+  it('scores right answers by difficulty, speed and streak, and nothing for wrong or missing ones', () => {
+    let state = onQuestion()
+    // Q00's answer is phishing. p0 is right with 3/4 of the time left, p1 is wrong, p2 never answers.
+    state = answer(state, 'p0', 'phishing', T0 + 7500)
+    state = answer(state, 'p1', 'legit', T0 + 1000)
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 30_000 })
+    expect(state.phase).toBe('reveal')
+    const result = state.history.at(-1)?.results
+    expect(result?.p0).toEqual({ correct: true, points: 1000 + 375, streak: 1 })
+    expect(result?.p1).toEqual({ correct: false, points: 0, streak: 0 })
+    expect(result?.p2).toEqual({ correct: null, points: 0, streak: 0 })
+    expect(state.players.map((p) => p.score)).toEqual([1375, 0, 0])
+  })
+
+  it('adds the streak bonus from the second right answer in a row', () => {
+    let state = onQuestion(1)
+    state = answer(state, 'p0', 'phishing', T0 + 30_000 - 1)
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 30_000 })
+    state = gameReducer(state, { type: 'NEXT', now: T0 + 40_000 })
+    // Q01's answer is legit; answered at the buzzer (no speed bonus).
+    expect(cardAnswer(currentCard(state)!)).toBe('legit')
+    state = answer(state, 'p0', 'legit', T0 + 70_000 - 1)
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 70_000 })
+    expect(state.history.at(-1)?.results.p0).toEqual({ correct: true, points: 1000 + 0 + 100, streak: 2 })
+  })
+
+  it('skipping counts for nobody and leaves streaks alone', () => {
+    let state = onQuestion(2)
+    state = { ...state, players: state.players.map((p) => ({ ...p, streak: 3 })) }
+    state = answer(state, 'p0', 'phishing', T0 + 1000)
+    state = gameReducer(state, { type: 'SKIP', now: T0 + 2000 })
+    expect(state).toMatchObject({ phase: 'question', index: 1, asked: 2 })
+    expect(state.history.at(-1)).toMatchObject({ id: 'Q00', skipped: true })
+    expect(state.players.map((p) => [p.score, p.streak])).toEqual([
+      [0, 3],
+      [0, 3],
+    ])
+  })
+
+  it('“Next” during a question reveals it at once', () => {
+    const state = gameReducer(onQuestion(), { type: 'NEXT', now: T0 + 3000 })
+    expect(state.phase).toBe('reveal')
+  })
+})
+
+describe('moving through the game', () => {
+  it('plays every question of a round, then the leaderboard, then the next round', () => {
+    let state = onQuestion(1)
+    state = gameReducer(state, { type: 'REVEAL', now: T0 })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    expect(state).toMatchObject({ phase: 'question', index: 1 })
+    state = gameReducer(gameReducer(state, { type: 'REVEAL', now: T0 }), { type: 'NEXT', now: T0 })
+    expect(state.phase).toBe('leaderboard')
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    expect(state).toMatchObject({ phase: 'intro', round: 1, index: 0 })
+    expect(currentRound(state)?.name).toBe('Open Ocean')
+  })
+
+  it('stops on the last round’s leaderboard (the wager and awards come in step 4)', () => {
+    let state = started(1, { rounds: 1 }, 1)
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = gameReducer(state, { type: 'REVEAL', now: T0 })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    expect(state.phase).toBe('leaderboard')
+    expect(gameReducer(state, { type: 'NEXT', now: T0 })).toBe(state)
+  })
+
+  it('ranks players, ties sharing a place, and totals each round’s points', () => {
+    expect(
+      standings([
+        { id: 'a', score: 10 },
+        { id: 'b', score: 30 },
+        { id: 'c', score: 10 },
+      ]),
+    ).toEqual([
+      { id: 'b', score: 30, rank: 1 },
+      { id: 'a', score: 10, rank: 2 },
+      { id: 'c', score: 10, rank: 2 },
+    ])
+    let state = onQuestion(1)
+    state = answer(state, 'p0', 'phishing', T0)
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 1 })
+    expect(roundPoints(state, 0)).toEqual({ p0: 1500 })
+  })
+})
+
+describe('scoring numbers', () => {
+  it('match the spec', () => {
+    expect([questionValue('easy'), questionValue('medium'), questionValue('hard')]).toEqual([1000, 1500, 2000])
+    expect([1, 2, 3, 6, 10].map(streakBonus)).toEqual([0, 100, 200, 500, 500])
+    expect(pointsFor({ tier: 'hard', left: 15_000, limit: 30_000, streak: 1 })).toBe(2000 + SCORING.speedBonus / 2)
+  })
+})
+
+describe('saved games mid-question', () => {
+  it('come back exactly, answers and timer included', () => {
+    let state = onQuestion()
+    state = answer(state, 'p1', 'legit', T0 + 2000, true)
+    expect(upgradeSavedGame({ savedAt: T0, game: state }, T0)).toEqual(state)
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 30_000 })
+    expect(upgradeSavedGame({ savedAt: T0, game: state }, T0)).toEqual(state)
+  })
+
+  it('are not trusted if a dealt question is damaged', () => {
+    const state = onQuestion()
+    const damaged = structuredClone(state)
+    ;(damaged.rounds[0]![0]!.question as unknown as Record<string, unknown>).answer = 'perhaps'
+    expect(upgradeSavedGame({ savedAt: T0, game: damaged }, T0)).toBeNull()
+  })
+
+  it('from build step 1 keep their settings and start in the lobby', () => {
+    const old = { version: 1, gameId: 'x', phase: 'intro', settings: { rounds: 2, timer: 45 }, players: [], plan: ['easy'], round: 0 }
+    expect(upgradeSavedGame({ savedAt: T0, game: old }, T0)).toMatchObject({ phase: 'lobby', settings: { rounds: 2, timer: 45 } })
   })
 })

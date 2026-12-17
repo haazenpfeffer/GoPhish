@@ -12,10 +12,13 @@
  * instructor's settings).
  */
 
-import { createInitialState, GAME_VERSION, type GameState, type Player } from './gameReducer.ts'
-import { isPhase, MAX_PLAYERS, readSettings, TIERS, type Tier } from './rules.ts'
+import { OPTION_LETTERS, type OptionLetter, type Question } from '../questions/schema.ts'
+import { validateQuestion } from '../questions/validate.ts'
 import { isFishId } from '../utils/avatars.ts'
 import { readStored, writeStored } from '../utils/storage.ts'
+import type { Card } from './deck.ts'
+import { type Answer, createInitialState, GAME_VERSION, type GameState, type Played, type Player, type Result } from './gameReducer.ts'
+import { isPhase, MAX_PLAYERS, readSettings, TIERS, type Tier } from './rules.ts'
 
 const GAME_KEY = 'gone-phishin:game:v1'
 /** After this long with nothing happening, a saved game is over. */
@@ -34,11 +37,56 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isText = (value: unknown): value is string => typeof value === 'string'
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
 
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+const isTimeOrNull = (value: unknown): value is number | null => value === null || isNumber(value)
+
 function readPlayer(value: unknown): Player | null {
   if (!isRecord(value)) return null
-  const { id, name, fish, score, arrival } = value
-  if (!isText(id) || !isText(name) || !isFishId(fish) || typeof score !== 'number' || !Number.isFinite(score) || !isCount(arrival)) return null
-  return { id, name, fish, score, arrival }
+  const { id, name, fish, score, arrival, streak } = value
+  if (!isText(id) || !isText(name) || !isFishId(fish) || !isNumber(score) || !isCount(arrival) || !isCount(streak)) return null
+  return { id, name, fish, score, arrival, streak }
+}
+
+/** A dealt question: the question must still pass every check of `npm run validate`. */
+function readCard(value: unknown): Card | null {
+  if (!isRecord(value) || validateQuestion(value.question, 'saved game', null).length > 0) return null
+  const { order } = value
+  if (order !== null) {
+    if (!Array.isArray(order) || order.length !== OPTION_LETTERS.length) return null
+    if (!OPTION_LETTERS.every((letter) => order.includes(letter))) return null
+  }
+  return { question: value.question as Question, order: order as OptionLetter[] | null }
+}
+
+/** A table of entries by player id, each read by `read`; null if any entry is damaged. */
+function readTable<T>(value: unknown, read: (entry: unknown) => T | null): Record<string, T> | null {
+  if (!isRecord(value)) return null
+  const out: Record<string, T> = {}
+  for (const [id, entry] of Object.entries(value)) {
+    const ok = read(entry)
+    if (ok === null) return null
+    out[id] = ok
+  }
+  return out
+}
+
+function readAnswer(value: unknown): Answer | null {
+  if (!isRecord(value) || !isText(value.choice) || !isNumber(value.left) || typeof value.report !== 'boolean') return null
+  return { choice: value.choice, left: value.left, report: value.report }
+}
+
+function readResult(value: unknown): Result | null {
+  if (!isRecord(value) || !isNumber(value.points) || !isCount(value.streak)) return null
+  if (value.correct !== null && typeof value.correct !== 'boolean') return null
+  return { correct: value.correct, points: value.points, streak: value.streak }
+}
+
+function readPlayed(value: unknown): Played | null {
+  if (!isRecord(value) || !isCount(value.round) || !isText(value.id) || typeof value.skipped !== 'boolean' || !isNumber(value.limit)) return null
+  const answers = readTable(value.answers, readAnswer)
+  const results = readTable(value.results, readResult)
+  if (!answers || !results) return null
+  return { round: value.round, id: value.id, skipped: value.skipped, limit: value.limit, answers, results }
 }
 
 /**
@@ -49,6 +97,8 @@ function readPlayer(value: unknown): Player | null {
 export function upgradeSavedGame(value: unknown, now: number): GameState | null {
   if (!isRecord(value) || !isRecord(value.game) || typeof value.savedAt !== 'number') return null
   const g = value.game
+  // A save from build step 1 (version 1) had no questions yet: keep its settings, start in the lobby.
+  if (g.version === 1) return createInitialState(readSettings(g.settings))
   if (g.version !== GAME_VERSION) return null
   const settings = readSettings(g.settings)
   if (now - value.savedAt > ROOM_EXPIRY_MS) return createInitialState(settings)
@@ -61,5 +111,39 @@ export function upgradeSavedGame(value: unknown, now: number): GameState | null 
   const plan = g.plan.filter((t): t is Tier => (TIERS as readonly unknown[]).includes(t))
   if (plan.length === 0 || plan.length !== g.plan.length || g.round >= plan.length) return null
 
-  return { version: GAME_VERSION, gameId: g.gameId, phase: g.phase, settings, players: players as Player[], plan, round: g.round }
+  // The dealt questions: one non-empty list per round, every question still sound.
+  if (!Array.isArray(g.rounds) || g.rounds.length !== plan.length) return null
+  const rounds: Card[][] = []
+  for (const list of g.rounds) {
+    if (!Array.isArray(list) || list.length === 0) return null
+    const cards = list.map(readCard)
+    if (cards.some((c) => c === null)) return null
+    rounds.push(cards as Card[])
+  }
+
+  // Where the game is, and the timer.
+  if (!isCount(g.index) || g.index >= (rounds[g.round]?.length ?? 0) || !isCount(g.asked) || !isNumber(g.limit)) return null
+  if (!isTimeOrNull(g.deadline) || !isTimeOrNull(g.pausedLeft)) return null
+  const answers = readTable(g.answers, readAnswer)
+  if (!answers || !Array.isArray(g.history)) return null
+  const history = g.history.map(readPlayed)
+  if (history.some((h) => h === null)) return null
+
+  return {
+    version: GAME_VERSION,
+    gameId: g.gameId,
+    phase: g.phase,
+    settings,
+    players: players as Player[],
+    plan,
+    rounds,
+    round: g.round,
+    index: g.index,
+    asked: g.asked,
+    deadline: g.deadline,
+    pausedLeft: g.pausedLeft,
+    limit: g.limit,
+    answers,
+    history: history as Played[],
+  }
 }

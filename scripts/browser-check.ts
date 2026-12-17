@@ -1,5 +1,5 @@
 /**
- * The browser check: a host screen and phones go through milestone 1 in a real
+ * The browser check: a host screen and phones play a game in a real
  * (headless) browser, through the local stand-in for the room mailbox.
  *
  *   npm run build && npm run test:browser      (checks the built site)
@@ -8,8 +8,12 @@
  * It fills the room to 24 phones and turns a 25th away, refuses a name that's
  * taken (offering a free one) and a rude one, reloads a phone and the host
  * screen in the lobby and mid-game (everyone keeps their place), lets someone
- * join after the start, shows a dropped phone grayed out, and saves screenshots
- * in test-results/browser-check/. Any error in a page's console fails the check.
+ * join after the start, shows a dropped phone grayed out, then plays every
+ * round: answers lock on the first tap (and stay locked through a reload),
+ * Esc pauses, S skips, the reveal draws its callouts, the leaderboard ranks
+ * everyone, and no phone ever shows an answer before the reveal. It saves
+ * screenshots in test-results/browser-check/. Any error in a page's console
+ * fails the check.
  */
 
 import { type ChildProcess, spawn } from 'node:child_process'
@@ -71,6 +75,55 @@ async function cardsFit(page: Page, what: string) {
   )
   for (const card of spilled) problems.push(`${what}: the contents of “${card}” spill out of it`)
 }
+
+/** The mock-up fits its space (shrinking a little is fine; running off the bottom isn't). Returns the size it's drawn at. */
+async function mockupFits(page: Page, what: string): Promise<number> {
+  const fit = await page.evaluate(() => {
+    // The mock-up's box (the reveal's answer panel has one too, keyed ":answer").
+    const box = document.querySelector('[data-fit-box]:not([data-fit-box$=":answer"])')
+    const inner = box?.querySelector('[data-fit-inner]')
+    if (!box || !inner) return null
+    return {
+      spill: inner.scrollHeight - box.clientHeight,
+      scale: parseFloat(getComputedStyle(inner).fontSize) / parseFloat(getComputedStyle(box).fontSize),
+    }
+  })
+  if (!fit) {
+    problems.push(`${what}: no mock-up on screen`)
+    return 0
+  }
+  if (fit.spill > 1) problems.push(`${what}: the mock-up runs ${fit.spill}px past the bottom of its space`)
+  // The reveal's answer panel shrinks to fit the same way; it must not spill either.
+  const panelSpill = await page.evaluate(() => {
+    const box = document.querySelector('[data-fit-box$=":answer"]')
+    const inner = box?.querySelector('[data-fit-inner]')
+    return box && inner ? inner.scrollHeight - box.clientHeight : 0
+  })
+  if (panelSpill > 1) problems.push(`${what}: the answer panel runs ${panelSpill}px past the bottom of its space`)
+  return fit.scale
+}
+
+/** The question on the host screen, read from the host's saved game (only the check looks at it). */
+async function onScreen(host: Page): Promise<{ phase: string; asked: number; id: string; answer: string; why: string; tells: string[] }> {
+  return host.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('gone-phishin:game:v1') ?? 'null') as {
+      game: { phase: string; asked: number; round: number; index: number; rounds: { question: { id: string; answer: string; why: string; tells?: { text: string }[] } }[][] }
+    } | null
+    const g = saved?.game
+    const q = g?.rounds[g.round]?.[g.index]?.question
+    return { phase: g?.phase ?? '', asked: g?.asked ?? 0, id: q?.id ?? '', answer: q?.answer ?? '', why: q?.why ?? '', tells: (q?.tells ?? []).map((t) => t.text) }
+  })
+}
+
+/** No phone shows the answer, the why or a tell before the reveal. */
+async function noLeaks(phones: readonly Phone[], question: { why: string; tells: string[] }) {
+  for (const phone of phones) {
+    const text = await phone.page.locator('body').innerText()
+    if (text.includes(question.why) || question.tells.some((t) => text.includes(t))) problems.push(`${phone.name}'s phone showed the answer before the reveal`)
+  }
+}
+
+const VERDICT_BUTTON: Record<string, string> = { phishing: 'Phishing', legit: 'Legit' }
 
 async function startServer(): Promise<ChildProcess> {
   if (!dev && !existsSync(join(ROOT, 'dist', 'index.html'))) {
@@ -271,7 +324,11 @@ try {
   step('Ana renames herself in the lobby; the host screen follows')
   await ana.page.getByRole('button', { name: 'Change name or fish' }).click()
   await ana.page.getByLabel('Your name').fill('Ana B')
-  await ana.page.getByRole('radiogroup', { name: 'Your fish' }).getByRole('radio', { name: 'Koi', exact: true }).click()
+  // Any free fish other than her own (the others' fish are picked at random, so it can't be a fixed one).
+  const freeFish = ana.page.getByRole('radiogroup', { name: 'Your fish' }).locator('[role="radio"]:not([disabled]):not([aria-checked="true"])').first()
+  const newFish = await freeFish.getAttribute('aria-label')
+  await freeFish.click()
+  await expect(ana.page.getByRole('radio', { name: newFish ?? '', exact: true })).toHaveAttribute('aria-checked', 'true')
   await ana.page.getByRole('button', { name: 'Save' }).click()
   await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
   await expect(host.getByRole('region', { name: 'Players' }).getByText('Ana B', { exact: true })).toBeVisible()
@@ -315,7 +372,137 @@ try {
   await expect(host.getByText(code, { exact: true }).first()).toBeVisible()
   await expect(ana.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
 
-  step('End game goes back to the lobby, phones and all')
+  // ---- Build step 2: playing the rounds ----------------------------------------------
+  const inGame = [ana, twin, bart]
+  // Four players: Ana B, ana2 and Bartholomew Jon on their phones, and Latecomer, now offline.
+  // (Cy was offline when the game started, so Cy wasn't dealt in.)
+  const answeredText = (n: number) => host.getByText(`${n} of 4 answered`)
+
+  step('Space shows question 1: the email on the host screen, only the buttons on the phones')
+  await host.keyboard.press('Space')
+  await expect(host.getByRole('heading', { name: 'Phishing or legit?' })).toBeVisible()
+  await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
+  const q1 = await onScreen(host)
+  console.log(`    question ${q1.id}`)
+  await expect(host.getByRole('article', { name: /^Email from / })).toBeVisible()
+  for (const phone of inGame) {
+    await expect(phone.page.getByRole('heading', { name: 'Phishing or legit?' })).toBeVisible()
+    await expect(phone.page.getByRole('button', { name: 'Phishing', exact: true })).toBeVisible()
+  }
+  await noLeaks(inGame, q1)
+  await fitsWindow(host, 'Question')
+  await cardsFit(host, 'Question')
+  await mockupFits(host, `Question ${q1.id}`)
+  await shot(host, `host-5-question-${q1.id}`)
+  await shot(ana.page, 'phone-6-question')
+
+  step('Ana taps “Report it anyway” and the right answer: locked in on the first tap')
+  const right = VERDICT_BUTTON[q1.answer] ?? 'Phishing'
+  const wrong = right === 'Phishing' ? 'Legit' : 'Phishing'
+  await ana.page.getByRole('button', { name: /Report it anyway/ }).click()
+  await expect(ana.page.getByRole('button', { name: /Report it anyway/ })).toHaveAttribute('aria-pressed', 'true')
+  await ana.page.getByRole('button', { name: right, exact: true }).click()
+  await expect(ana.page.getByText('Locked in')).toBeVisible()
+  await expect(answeredText(1)).toBeVisible()
+  await shot(ana.page, 'phone-7-locked-in')
+
+  step('Ana’s phone reloads mid-question and is still locked in')
+  await ana.page.reload()
+  await expect(ana.page.getByText('Locked in')).toBeVisible()
+  await expect(ana.page.getByText('You’d report it')).toBeVisible()
+
+  step('Esc pauses the timer on the host screen and every phone; Esc again starts it')
+  await host.keyboard.press('Escape')
+  await expect(host.getByRole('timer', { name: /^Paused/ })).toBeVisible()
+  await expect(twin.page.getByText('Paused. Listen to the instructor.')).toBeVisible()
+  await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeDisabled()
+  await shot(host, 'host-6-paused')
+  await host.keyboard.press('Escape')
+  await expect(host.getByRole('timer', { name: /seconds left$/ })).toBeVisible()
+  await expect(twin.page.getByRole('button', { name: 'Phishing', exact: true })).toBeEnabled()
+
+  step('The others answer; with everyone connected in, the reveal comes early, with its callouts')
+  await twin.page.getByRole('button', { name: wrong, exact: true }).click()
+  await bart.page.getByRole('button', { name: right, exact: true }).click()
+  await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
+  await expect(host.getByRole('list', { name: 'How the room answered' }).getByText('Right answer')).toBeVisible()
+  await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  const badges = await host.locator('.callout-badge').count()
+  if (badges !== q1.tells.length) problems.push(`The reveal of ${q1.id} drew ${badges} callouts for ${q1.tells.length} tells`)
+  await expect(ana.page.getByRole('heading', { name: 'Correct!' })).toBeVisible()
+  await expect(ana.page.getByText(/^\+[\d,]+$/)).toBeVisible()
+  await expect(twin.page.getByRole('heading', { name: 'Not this time' })).toBeVisible()
+  await expect(twin.page.getByText(q1.why)).toBeVisible()
+  await fitsWindow(host, 'Reveal')
+  await cardsFit(host, 'Reveal')
+  await mockupFits(host, `Reveal ${q1.id}`)
+  await shot(host, `host-7-reveal-${q1.id}`)
+  await shot(ana.page, 'phone-8-reveal-right')
+  await shot(twin.page, 'phone-9-reveal-wrong')
+
+  step('Space moves on to question 2; S skips it, and the round ends on the leaderboard')
+  await host.keyboard.press('Space')
+  await expect.poll(async () => (await onScreen(host)).asked).toBe(2)
+  await expect(answeredText(0)).toBeVisible()
+  await noLeaks(inGame, await onScreen(host))
+  await host.keyboard.press('s')
+  await expect(host.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
+  await expect(ana.page.getByRole('heading', { name: '1st' })).toBeVisible()
+  await expect(twin.page.getByText(/behind Bartholomew Jon$/)).toBeVisible()
+  await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+  await host.waitForTimeout(1800)
+  await fitsWindow(host, 'Leaderboard')
+  await shot(host, 'host-8-leaderboard')
+  await shot(twin.page, 'phone-10-standing')
+
+  step('The next rounds: every question answered on every phone, every reveal checked')
+  for (const name of ['Open Ocean', 'Deep Sea']) {
+    await host.keyboard.press('Space')
+    await expect(host.getByRole('heading', { name })).toBeVisible()
+    for (const phone of inGame) await expect(phone.page.getByRole('heading', { name })).toBeVisible()
+    await host.keyboard.press('Space')
+    for (;;) {
+      await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
+      const q = await onScreen(host)
+      await expect(host.getByRole('heading', { name: 'Phishing or legit?' })).toBeVisible()
+      await noLeaks(inGame, q)
+      const scale = await mockupFits(host, `Question ${q.id}`)
+      await fitsWindow(host, `Question ${q.id}`)
+      await shot(host, `host-q-${q.id}`)
+      // Two phones pick the right answer, one the wrong one.
+      const yes = VERDICT_BUTTON[q.answer] ?? 'Phishing'
+      const no = yes === 'Phishing' ? 'Legit' : 'Phishing'
+      await ana.page.getByRole('button', { name: yes, exact: true }).click()
+      await twin.page.getByRole('button', { name: no, exact: true }).click()
+      await bart.page.getByRole('button', { name: yes, exact: true }).click()
+      await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
+      await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+      const count = await host.locator('.callout-badge').count()
+      if (count !== q.tells.length) problems.push(`The reveal of ${q.id} drew ${count} callouts for ${q.tells.length} tells`)
+      await cardsFit(host, `Reveal ${q.id}`)
+      await mockupFits(host, `Reveal ${q.id}`)
+      await shot(host, `host-reveal-${q.id}`)
+      console.log(`    ${q.id}: mock-up drawn at ${Math.round(scale * 100)}%`)
+      await host.keyboard.press('Space')
+      await expect.poll(async () => (await onScreen(host)).phase).not.toBe('reveal')
+      if ((await onScreen(host)).phase === 'leaderboard') break
+    }
+  }
+
+  step('The last leaderboard is the final standings; New game goes back to the lobby, phones and all')
+  await expect(host.getByRole('heading', { name: 'Final standings' })).toBeVisible()
+  await expect(ana.page.getByText('Final standings')).toBeVisible()
+  await host.waitForTimeout(1800)
+  await shot(host, 'host-9-final')
+  await shot(ana.page, 'phone-11-final')
+  await host.getByRole('button', { name: 'New game' }).click()
+  await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()
+  await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
+  await expect(host.getByText(/^This game: /)).toBeVisible()
+
+  step('End game from the top corner also goes back to the lobby')
+  await host.keyboard.press('Space')
+  await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
   await host.getByRole('button', { name: 'End game' }).click()
   await host.getByRole('dialog').getByRole('button', { name: 'End game' }).click()
   await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()

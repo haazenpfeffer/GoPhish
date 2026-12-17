@@ -1,0 +1,52 @@
+/**
+ * Made-up questions and players for the tests (not part of the game).
+ */
+import type { Question } from '../questions/schema.ts'
+import { type Card, toCard } from './deck.ts'
+import { createInitialState, gameReducer, type GameSettings, type GameState, type Newcomer, ROUND_PLANS, type Tier } from './gameReducer.ts'
+
+/** A sound phish-or-legit question. */
+export function sampleQuestion(id: string, difficulty: Tier = 'easy', answer: 'phishing' | 'legit' = 'phishing', extra: Partial<Question> = {}): Question {
+  return {
+    id,
+    type: 'phish-or-legit',
+    difficulty,
+    category: 'email',
+    timerSeconds: 30,
+    content: {
+      email: {
+        fromName: 'IT Service Desk',
+        fromAddress: 'it-desk@example.com',
+        subject: `Test message ${id}`,
+        body: ['Please read this.'],
+      },
+    },
+    answer,
+    tells: [{ anchor: 'from', text: 'A test tell.' }],
+    why: `The why of ${id}.`,
+    source: null,
+    ...extra,
+  }
+}
+
+/** Dice that always roll the same, so a test's deal never changes. */
+export const fixedRandom = () => 0.5
+
+/** A deal with `perRound` cards in every round of the plan; answers alternate phishing, legit. */
+export function sampleDeal(settings: GameSettings = createInitialState().settings, perRound = 2): { plan: Tier[]; rounds: Card[][] } {
+  const plan = [...ROUND_PLANS[settings.rounds]]
+  const rounds = plan.map((tier, r) =>
+    Array.from({ length: perRound }, (_, i) => toCard(sampleQuestion(`Q${r}${i}`, tier, i % 2 === 0 ? 'phishing' : 'legit'), fixedRandom)),
+  )
+  return { plan, rounds }
+}
+
+export const newcomer = (i: number): Newcomer => ({ id: `p${i}`, name: `Player ${i}`, fish: 'guppy' })
+
+/** A game just started (on round 1's title card), with `count` players. */
+export function startedGame(count = 3, settings?: Partial<GameSettings>, perRound = 2): GameState {
+  let state = createInitialState()
+  if (settings) state = gameReducer(state, { type: 'CONFIGURE', settings })
+  const players = Array.from({ length: count }, (_, i) => newcomer(i))
+  return gameReducer(state, { type: 'START', players, gameId: 'g1', deal: sampleDeal(state.settings, perRound) })
+}

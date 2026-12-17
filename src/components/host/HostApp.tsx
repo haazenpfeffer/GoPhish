@@ -2,8 +2,21 @@ import { Maximize2, Minimize2, RefreshCw, Square } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
 import { type RoomHost, type RoomPace, useRoomHost } from '../../net/useRoomHost.ts'
-import { currentRound, type GameAction, MAX_PLAYERS, MIN_PLAYERS } from '../../state/gameReducer.ts'
+import { BANK } from '../../questions/bank.ts'
+import { cardAnswerLabel, cardPrompt, dealGame } from '../../state/deck.ts'
+import {
+  currentCard,
+  currentRound,
+  type GameAction,
+  isLastRound,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  ROUND_LOOKS,
+  roundPoints,
+  timeLeft,
+} from '../../state/gameReducer.ts'
 import { Announcer, useAnnouncer } from '../../state/useAnnouncer.tsx'
+import { useClock } from '../../state/useClock.ts'
 import { useGame, useSettings } from '../../state/useGame.ts'
 import { useStayAwake } from '../../state/useStayAwake.ts'
 import { joinAddress } from '../../utils/joinAddress.ts'
@@ -11,7 +24,9 @@ import { isBlockedName } from '../../utils/profanity.ts'
 import { Button } from '../ui/Button.tsx'
 import { Modal } from '../ui/Modal.tsx'
 import { HostFooter } from './HostFooter.tsx'
+import { LeaderboardScreen } from './LeaderboardScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
+import { QuestionStage } from './QuestionStage.tsx'
 import { RoundIntro } from './RoundIntro.tsx'
 
 /** A fresh random id for a game, from the browser's secure generator. */
@@ -23,6 +38,8 @@ function newGameId(): string {
 const NOTICE_MS = 5000
 /** After this long with nothing happening, the room rests and the screen may sleep. */
 const IDLE_MS = 30 * 60_000
+/** Once every connected player has answered, the timer stops this long after the last answer. */
+const GRACE_MS = 2000
 
 /** Whether a key press belongs to a text box or button that has the focus (so it isn't a game shortcut). */
 function typingOrPressing(target: EventTarget | null): boolean {
@@ -36,7 +53,7 @@ function typingOrPressing(target: EventTarget | null): boolean {
  * The instructor drives it with the mouse or the keyboard:
  *
  *   Space or Enter  next          F  fullscreen
- *   Esc             pause timer   S  skip question   (from milestone 2)
+ *   Esc             pause timer   S  skip question
  */
 export default function HostApp() {
   const { state, dispatch, latest, stop: stopGame } = useGame()
@@ -78,8 +95,14 @@ export default function HostApp() {
       const phone = ready.find((p) => p.token === token)
       return phone ? [{ id: phone.id, name: phone.name, fish: phone.fish }] : []
     })
+    // Deal every question of the game now: shuffled, from the settings' categories, no repeats.
+    const deal = dealGame(BANK, latest().settings)
+    if (deal.plan.length === 0) {
+      say('No questions match these settings. Switch on more categories.')
+      return
+    }
     removed.current.clear()
-    act({ type: 'START', players, gameId: newGameId() })
+    act({ type: 'START', players, gameId: newGameId(), deal })
   }
 
   /**
@@ -110,7 +133,11 @@ export default function HostApp() {
     // Someone who taps Leave comes off the list, at any point. (A phone that only loses
     // its connection keeps its place, shown grayed out, and can come back.)
     if (message.t === 'bye' && entry) removePlayer(entry.id, false)
-    // Answers, rankings and wagers arrive in the next milestones.
+    // An answer: the reducer checks it's for the question on screen, in time, and the player's first.
+    if (message.t === 'answer' && entry) {
+      dispatch({ type: 'ANSWER', playerId: entry.id, n: message.n, choice: message.choice, report: message.report, now: Date.now() })
+    }
+    // Rankings and wagers arrive in steps 3 and 4.
   }
 
   const room = useRoomHost({
@@ -164,6 +191,35 @@ export default function HostApp() {
     // `rosterKey` stands in for the roster list, which is rebuilt on every render.
   }, [state, roomCode, rosterKey, sendToPhone])
 
+  // ---- the answer timer -----------------------------------------------------------------
+
+  // Time is up: score the question and show the answer.
+  const { phase, deadline, asked } = state
+  useEffect(() => {
+    if (phase !== 'question' || deadline === null) return
+    const timer = window.setTimeout(
+      () => {
+        const game = latest()
+        if (game.phase === 'question' && game.asked === asked && game.deadline !== null && Date.now() >= game.deadline) dispatch({ type: 'REVEAL', now: Date.now() })
+      },
+      Math.max(0, deadline - Date.now()) + 50,
+    )
+    return () => window.clearTimeout(timer)
+  }, [phase, deadline, asked, latest, dispatch])
+
+  // Everyone connected has answered: stop the timer early, after a short grace.
+  const onlineIds = new Set(room.roster.filter((p) => p.online).map((p) => p.id))
+  const connectedPlayers = state.players.filter((p) => onlineIds.has(p.id))
+  const allIn = phase === 'question' && deadline !== null && connectedPlayers.length > 0 && connectedPlayers.every((p) => state.answers[p.id])
+  useEffect(() => {
+    if (!allIn) return
+    const timer = window.setTimeout(() => {
+      const game = latest()
+      if (game.phase === 'question' && game.asked === asked && game.deadline !== null) dispatch({ type: 'REVEAL', now: Date.now() })
+    }, GRACE_MS)
+    return () => window.clearTimeout(timer)
+  }, [allIn, asked, latest, dispatch])
+
   // Keep the projector's screen on: nobody touches the host computer for long stretches.
   useStayAwake(!room.elsewhere)
 
@@ -191,6 +247,16 @@ export default function HostApp() {
     if (state.phase === 'intro' && round && (before.phase !== 'intro' || before.round !== state.round)) {
       say(`Round ${round.number} of ${round.total}: ${round.name}. ${round.label}.`)
     }
+    const card = currentCard(state)
+    if (state.phase === 'question' && card && before.asked !== state.asked) {
+      say(`Question ${state.index + 1} of ${state.rounds[state.round]?.length ?? 0}. ${cardPrompt(card)}`)
+    }
+    if (state.phase === 'reveal' && card && before.phase === 'question') say(`Time’s up. The answer: ${cardAnswerLabel(card)}.`)
+    if (state.phase === 'question' && before.phase === 'question' && before.asked === state.asked) {
+      if (state.pausedLeft !== null && before.pausedLeft === null) say('Timer paused.')
+      if (state.pausedLeft === null && before.pausedLeft !== null) say('Timer running again.')
+    }
+    if (state.phase === 'leaderboard' && before.phase !== 'leaderboard') say(isLastRound(state) ? 'Final standings.' : 'Leaderboard.')
   }, [state, say])
 
   // Someone joined or left the lobby.
@@ -218,14 +284,27 @@ export default function HostApp() {
   }, [])
 
   const online = room.roster.filter((p) => p.online).length
-  const canStart = online >= MIN_PLAYERS && room.code !== null
+  const dealt = dealGame(BANK, state.settings, () => 0).rounds.map((r) => r.length)
+  const canStart = online >= MIN_PLAYERS && room.code !== null && dealt.length > 0
+
+  const next = () => {
+    if (state.phase === 'lobby') {
+      if (canStart) startGame()
+      return
+    }
+    act({ type: 'NEXT', now: Date.now() })
+  }
+  const togglePause = () => {
+    if (state.phase !== 'question') return
+    act(state.pausedLeft !== null ? { type: 'RESUME', now: Date.now() } : { type: 'PAUSE', now: Date.now() })
+  }
+  const skip = () => {
+    if (state.phase === 'question') act({ type: 'SKIP', now: Date.now() })
+  }
 
   // Read through a ref, so the key listener below is added once and still sees the newest screen.
-  const keys = useRef({ next: () => {} })
-  keys.current.next = () => {
-    if (state.phase === 'lobby' && canStart) startGame()
-    // Each later phase gets its "next" in the next milestones.
-  }
+  const keys = useRef({ next, togglePause, skip })
+  keys.current = { next, togglePause, skip }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
@@ -242,6 +321,15 @@ export default function HostApp() {
       if ((e.key === ' ' || e.key === 'Enter') && !typingOrPressing(e.target)) {
         e.preventDefault()
         keys.current.next()
+        return
+      }
+      if (e.key === 'Escape') {
+        keys.current.togglePause()
+        return
+      }
+      if ((e.key === 's' || e.key === 'S') && !(typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON')) {
+        e.preventDefault()
+        keys.current.skip()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -252,7 +340,10 @@ export default function HostApp() {
 
   const join = joinAddress(window.location, room.code)
   const round = currentRound(state)
-  const offline = new Set(state.players.filter((p) => !room.roster.some((r) => r.id === p.id && r.online)).map((p) => p.id))
+  const offline = new Set(state.players.filter((p) => !onlineIds.has(p.id)).map((p) => p.id))
+  const card = currentCard(state)
+  // The countdown redraws a few times a second, only while a timer runs.
+  const now = useClock(state.phase === 'question' && state.deadline !== null, 250)
 
   let screen
   if (state.phase === 'lobby') {
@@ -264,14 +355,52 @@ export default function HostApp() {
         roster={room.roster}
         settings={state.settings}
         canStart={canStart}
+        dealt={dealt}
         onSettings={(change) => act({ type: 'CONFIGURE', settings: change })}
         onRemove={(id) => removePlayer(id, true)}
         onStart={startGame}
       />
     )
+  } else if ((state.phase === 'question' || state.phase === 'reveal') && card && round) {
+    const count = state.rounds[state.round]?.length ?? 0
+    screen = (
+      <QuestionStage
+        key={state.asked}
+        card={card}
+        round={round}
+        number={state.index + 1}
+        count={count}
+        players={state.players}
+        offline={offline}
+        answers={state.phase === 'reveal' ? (state.history.at(-1)?.answers ?? {}) : state.answers}
+        msLeft={timeLeft(state, now)}
+        limit={state.limit}
+        paused={state.pausedLeft !== null}
+        revealed={state.phase === 'reveal'}
+        lastInRound={state.index + 1 >= count}
+        onPause={togglePause}
+        onResume={togglePause}
+        onSkip={skip}
+        onNext={next}
+      />
+    )
+  } else if (state.phase === 'leaderboard' && round) {
+    const upcoming = state.plan[state.round + 1]
+    screen = (
+      <LeaderboardScreen
+        key={state.round}
+        players={state.players}
+        gained={roundPoints(state, state.round)}
+        round={round}
+        final={isLastRound(state)}
+        nextRound={upcoming ? ROUND_LOOKS[upcoming].name : null}
+        offline={offline}
+        onNext={next}
+        onNewGame={() => act({ type: 'LOBBY' })}
+      />
+    )
   } else {
-    // Milestone 1 stops at the first round's title card; the questions arrive in milestone 2.
-    screen = round && <RoundIntro round={round} players={state.players} offline={offline} />
+    screen = round && <RoundIntro round={round} players={state.players} offline={offline} onStart={next} />
   }
 
   const closeEnd = () => setConfirmEnd(false)

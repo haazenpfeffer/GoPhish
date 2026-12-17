@@ -75,9 +75,12 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
-:focus-visible {
-  outline: 0.15rem solid var(--color-strong);
-  outline-offset: 0.15rem;
+/* In the base layer, so a heading that only receives focus to be read aloud (outline-none) can turn it off. */
+@layer base {
+  :focus-visible {
+    outline: 0.15rem solid var(--color-strong);
+    outline-offset: 0.15rem;
+  }
 }
 
 h1,
@@ -177,6 +180,90 @@ h2 {
  */
 .code-tile { container-type: inline-size; }
 .code-tile-letter { font-size: 70cqw; }
+
+/* ---- Mock-ups ------------------------------------------------------------ */
+
+/*
+ * The email mock-up: a light, generic mail client (not any real product's
+ * look), so it reads as "an email" at a glance against the dark water.
+ * Every text color keeps 4.5:1 contrast on white.
+ */
+.mail {
+  background: #ffffff;
+  color: #1f2933;
+}
+.mail-muted { color: #56616d; }
+.mail-avatar { background: #dde7f0; color: #24435c; }
+.mail-banner { background: #fff1c2; color: #5a4300; }
+.mail-body { border-color: #dfe4ea; }
+.mail-button { background: #1f5fbf; color: #ffffff; }
+.mail-link { color: #1a52a8; }
+.mail-chip { border-color: #cfd6de; background: #f5f7fa; }
+.mail-quote { border-color: #cfd6de; }
+
+/*
+ * Reveal callouts: a ring around the part of the mock-up a tell points at,
+ * and a numbered badge on its corner. The ring is a deep orange, which stands
+ * out on the white mail and on the dark screens.
+ */
+.callout-ring {
+  outline: 0.14em solid #d9480f;
+  outline-offset: 0.12em;
+  border-radius: 0.25em;
+  background-color: rgb(255 201 60 / 0.2);
+}
+.callout-badges {
+  position: absolute;
+  top: -0.8rem;
+  left: -1.05rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.15rem;
+}
+.callout-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 9999px;
+  border: 0.1rem solid var(--color-strong);
+  background: #0b1b26;
+  color: var(--color-strong);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0.1rem 0.3rem rgb(0 0 0 / 0.4);
+}
+
+/* The number badge beside each tell in the reveal's list (the same look as on the mock-up). */
+.tell-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 9999px;
+  border: 0.12em solid var(--color-strong);
+  background: #0b1b26;
+  color: var(--color-strong);
+  font-size: 0.875em;
+  font-weight: 800;
+}
+
+/* The answer timer: a ring that empties as time runs out. */
+.timer-ring { transition: stroke-dashoffset 0.25s linear; }
+
+/* Leaderboard rows slide to their new place. */
+.board-row { transition: transform 0.9s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.6s ease-out; }
+
+/* An answer bar growing to its share. */
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.anim-bar-grow { transform-origin: left; animation: bar-grow 0.8s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
 
 /*
  * Windows contrast themes (forced colors) repaint every button the same way,

@@ -1,0 +1,158 @@
+/**
+ * Dealing the questions for a game, and reading a dealt question ("card").
+ *
+ * When a game starts, the host screen picks every question it will ask, round
+ * by round: the round's difficulty, the categories switched on in the lobby,
+ * shuffled, and never the same question twice in one game. Each picked
+ * question becomes a card, kept whole in the game state (so a new version of
+ * the site arriving mid-game can't change a question under the players).
+ *
+ * Questions with four options have them shuffled when dealt, and are then
+ * lettered A–D by where they appear on screen. So the letter a phone sends
+ * says nothing about how the question was written ("the answer is usually b").
+ *
+ * This file is given the bank; it doesn't import it. So the rules stay easy to
+ * test, and nothing here puts question data in a phone's download.
+ */
+import { OPTION_LETTERS, type OptionLetter, type Question, type QuestionType, TYPE_INFO, verdictLabel, VERDICTS } from '../questions/schema.ts'
+import { type GameSettings, ROUND_PLANS, scaledTimer, type Tier } from './rules.ts'
+
+/**
+ * The question types the game can play so far. Questions of other types stay
+ * in the bank but aren't dealt until their screens exist (build step 3).
+ */
+export const PLAYABLE_TYPES: readonly QuestionType[] = ['phish-or-legit']
+
+/** A question dealt into a game. */
+export interface Card {
+  /** The question as written in the bank. */
+  question: Question
+  /**
+   * For questions with four options: the written letters in the order they
+   * are shown (['c', 'a', 'd', 'b'] shows option c first, as A). Null for
+   * phish-or-legit, whose two buttons never move.
+   */
+  order: OptionLetter[] | null
+}
+
+/** One answer button as the players see it. `id` is what a phone sends back. */
+export interface CardOption {
+  id: string
+  label: string
+}
+
+/** A question as the bank stores it, with whether it has been reviewed (see bank.ts). */
+type Dealable = Question & { reviewed?: boolean }
+
+/** Whether a question may be dealt under these lobby settings. */
+function usable(q: Dealable, settings: GameSettings): boolean {
+  return PLAYABLE_TYPES.includes(q.type) && settings.categories.includes(q.category) && (q.reviewed !== false || settings.unreviewed)
+}
+
+/** How many questions of each difficulty these settings can draw from (the lobby shows this). */
+export function questionsAvailable(bank: readonly Dealable[], settings: GameSettings): Record<Tier, number> {
+  const counts: Record<Tier, number> = { easy: 0, medium: 0, hard: 0 }
+  for (const q of bank) if (usable(q, settings)) counts[q.difficulty] += 1
+  return counts
+}
+
+/** A fair shuffle (Fisher–Yates), using `random` for the dice. Returns a new list. */
+export function shuffle<T>(list: readonly T[], random: () => number): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[out[i], out[j]] = [out[j] as T, out[i] as T]
+  }
+  return out
+}
+
+/**
+ * Pick up to `count` questions, spreading them over the categories: one from
+ * each category in turn (in a shuffled order), so a round isn't five
+ * business-email questions in a row when other categories are switched on.
+ */
+function pickSpread(pool: readonly Dealable[], count: number, random: () => number): Dealable[] {
+  const byCategory = new Map<string, Dealable[]>()
+  for (const q of shuffle(pool, random)) byCategory.set(q.category, [...(byCategory.get(q.category) ?? []), q])
+  const piles = shuffle([...byCategory.values()], random)
+  const picked: Dealable[] = []
+  while (picked.length < count && piles.some((p) => p.length > 0)) {
+    for (const pile of piles) {
+      const q = pile.shift()
+      if (q && picked.length < count) picked.push(q)
+    }
+  }
+  return picked
+}
+
+/** A question made into a card: options shuffled where the type has four. */
+export function toCard(question: Question, random: () => number): Card {
+  const four = TYPE_INFO[question.type].options !== 'phish-or-legit'
+  const { reviewed: _, ...plain } = question as Dealable
+  return { question: plain, order: four ? shuffle(OPTION_LETTERS, random) : null }
+}
+
+/**
+ * Deal a whole game: the rounds' difficulties from the lobby's "rounds"
+ * setting, and up to "questions per round" cards for each. A round with too
+ * few questions in the bank is shorter; one with none is left out. An empty
+ * plan means nothing can be dealt with these settings.
+ */
+export function dealGame(bank: readonly Dealable[], settings: GameSettings, random: () => number = Math.random): { plan: Tier[]; rounds: Card[][] } {
+  const plan: Tier[] = []
+  const rounds: Card[][] = []
+  for (const tier of ROUND_PLANS[settings.rounds]) {
+    const pool = bank.filter((q) => q.difficulty === tier && usable(q, settings))
+    const cards = pickSpread(pool, settings.perRound, random).map((q) => toCard(q, random))
+    if (cards.length === 0) continue
+    plan.push(tier)
+    rounds.push(cards)
+  }
+  return { plan, rounds }
+}
+
+// ---- reading a card -------------------------------------------------------------
+
+/** The answer buttons, in the order the players see them. */
+export function cardOptions(card: Card): CardOption[] {
+  if (!card.order) return VERDICTS.map((v) => ({ id: v, label: verdictLabel(v) }))
+  const written = card.question.options ?? []
+  return card.order.map((letter, i) => ({ id: OPTION_LETTERS[i] as string, label: written[OPTION_LETTERS.indexOf(letter)] ?? '' }))
+}
+
+/** The right answer, as the players see it: a button's id (or, for rank-it, every id from first to last). */
+export function cardAnswer(card: Card): string | string[] {
+  const { answer } = card.question
+  const order = card.order
+  if (!order) return answer
+  const shown = (letter: string) => OPTION_LETTERS[order.indexOf(letter as OptionLetter)] ?? letter
+  return Array.isArray(answer) ? answer.map(shown) : shown(answer)
+}
+
+/** The right answer in words ("Phishing", or "B. Call the help desk…"). */
+export function cardAnswerLabel(card: Card): string {
+  const answer = cardAnswer(card)
+  const options = cardOptions(card)
+  const label = (id: string) => {
+    const option = options.find((o) => o.id === id)
+    if (!option) return id
+    return card.order ? `${id.toUpperCase()}. ${option.label}` : option.label
+  }
+  return Array.isArray(answer) ? answer.map(label).join(' → ') : label(answer)
+}
+
+/** The one-line question on the phone. */
+export function cardPrompt(card: Card): string {
+  return card.question.prompt ?? TYPE_INFO[card.question.type].prompt
+}
+
+/** How long the players get to answer (milliseconds), under the lobby's timer setting. */
+export function cardLimit(card: Card, timerSetting: number): number {
+  return scaledTimer(card.question.timerSeconds, timerSetting) * 1000
+}
+
+/** Whether a phone's answer is one of this card's buttons (rank-it orders come in step 3). */
+export function isCardChoice(card: Card, choice: string): boolean {
+  return cardOptions(card).some((o) => o.id === choice)
+}
+

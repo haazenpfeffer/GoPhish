@@ -14,8 +14,10 @@
  *
  * This file must not import the question bank: the phone's download includes it.
  */
+import type { QuestionType } from '../questions/schema.ts'
+import { type CardOption, cardAnswer, cardAnswerLabel, cardOptions, cardPrompt } from '../state/deck.ts'
 import type { GameState } from '../state/gameReducer.ts'
-import { currentRound } from '../state/gameReducer.ts'
+import { currentCard, currentRound, isLastRound, lastPlayed, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
 import type { Phase, Tier } from '../state/rules.ts'
 import { isFishId } from '../utils/avatars.ts'
 import { cleanText, MAX_NAME_LENGTH } from '../utils/names.ts'
@@ -24,10 +26,12 @@ export const PROTOCOL_VERSION = 1
 
 // ---- phone -> host screen ---------------------------------------------------------
 
-/** The phone messages, as the spec names them: join, answer, rankOrder, wager (and bye, for Leave). */
+/** The phone messages, as the spec names them: join, answer, rankOrder, wager (and bye, for Leave). rankOrder and wager arrive in steps 3 and 4. */
 export type GuestMessage =
   /** First message on every connection: who this phone is. */
   | { v: typeof PROTOCOL_VERSION; t: 'join'; token: string; name: string; fish: string }
+  /** This phone's answer to question number `n` (the button's id), and whether "Report it anyway" was on. */
+  | { v: typeof PROTOCOL_VERSION; t: 'answer'; n: number; choice: string; report: boolean }
   /** This phone is leaving the room on purpose. */
   | { v: typeof PROTOCOL_VERSION; t: 'bye' }
 
@@ -75,6 +79,56 @@ export interface PhoneState {
   /** Answer time left when this snapshot was sent (milliseconds), while a timer runs. */
   msLeft: number | null
   paused: boolean
+  /** The question on screen, during the question and its reveal. Never says which answer is right. */
+  question: PhoneQuestion | null
+  /** How many players have answered the question on screen. */
+  answered: number
+  /** This phone's own answer to the question on screen, once it has one. */
+  mine: { choice: string; report: boolean } | null
+  /** Once time is up: the right answer, the why, and how this phone did. */
+  reveal: PhoneReveal | null
+  /** On the leaderboard: this phone's place. */
+  standing: PhoneStanding | null
+}
+
+/** The question on screen, as a phone needs it: the one-line question and the buttons. */
+export interface PhoneQuestion {
+  /** Counts every question of the game (from 1); sent back with the answer. */
+  n: number
+  /** Which question of this round (from 1), and how many the round has. */
+  number: number
+  count: number
+  type: QuestionType
+  prompt: string
+  options: CardOption[]
+  /** The full answer time, in seconds. */
+  seconds: number
+}
+
+export interface PhoneReveal {
+  /** The right button's id. */
+  answer: string
+  /** The right answer in words. */
+  answerLabel: string
+  /** Whether this phone was right; null when it didn't answer. */
+  correct: boolean | null
+  points: number
+  /** Correct answers in a row, now. */
+  streak: number
+  why: string
+}
+
+export interface PhoneStanding {
+  rank: number
+  /** How many players there are. */
+  of: number
+  score: number
+  /** Points earned this round. */
+  gained: number
+  /** The player just above, and how many points behind them this phone is (null in first place). */
+  above: { name: string; gap: number } | null
+  /** This is the end of the game. */
+  final: boolean
 }
 
 /** One person who joined by phone, as the host screen remembers them. */
@@ -116,6 +170,11 @@ export function parseGuestMessage(raw: unknown): GuestMessage | null {
       if (!name || !isFishId(m.fish)) return null
       return { v: PROTOCOL_VERSION, t: 'join', token: m.token, name, fish: m.fish }
     }
+    case 'answer': {
+      if (!Number.isInteger(m.n) || (m.n as number) < 1) return null
+      if (typeof m.choice !== 'string' || !/^[a-z-]{1,16}$/.test(m.choice)) return null
+      return { v: PROTOCOL_VERSION, t: 'answer', n: m.n as number, choice: m.choice, report: m.report === true }
+    }
     case 'bye':
       return { v: PROTOCOL_VERSION, t: 'bye' }
     default:
@@ -130,6 +189,10 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
   const online = new Set(roster.filter((p) => p.online).map((p) => p.id))
   const inLobby = game.phase === 'lobby'
   const round = currentRound(game)
+  const you = entry?.id ?? ''
+  const card = currentCard(game)
+  const played = lastPlayed(game)
+  const mine = game.answers[you]
   return {
     room: input.room,
     gameId: game.gameId,
@@ -140,7 +203,54 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
       ? roster.map((p) => ({ id: p.id, name: p.name, fish: p.fish, score: 0, online: p.online }))
       : game.players.map((p) => ({ id: p.id, name: p.name, fish: p.fish, score: p.score, online: online.has(p.id) })),
     round: round && { number: round.number, total: round.total, tier: round.tier, name: round.name },
-    msLeft: null,
-    paused: false,
+    msLeft: timeLeft(game, input.now),
+    paused: game.phase === 'question' && game.pausedLeft !== null,
+    question: card && {
+      n: game.asked,
+      number: game.index + 1,
+      count: game.rounds[game.round]?.length ?? 0,
+      type: card.question.type,
+      prompt: cardPrompt(card),
+      options: cardOptions(card),
+      seconds: Math.round(game.limit / 1000),
+    },
+    answered: game.phase === 'question' ? Object.keys(game.answers).length : 0,
+    mine: card && mine ? { choice: mine.choice, report: mine.report } : null,
+    // The answer and the why leave the host screen only once time is up.
+    reveal:
+      card && played
+        ? (() => {
+            const result = played.results[you]
+            const answer = cardAnswer(card)
+            return {
+              answer: Array.isArray(answer) ? answer.join('') : answer,
+              answerLabel: cardAnswerLabel(card),
+              correct: result?.correct ?? null,
+              points: result?.points ?? 0,
+              streak: result?.streak ?? 0,
+              why: card.question.why,
+            }
+          })()
+        : null,
+    standing: game.phase === 'leaderboard' ? standingOf(game, you) : null,
+  }
+}
+
+/** Where one player stands, for their phone's leaderboard card. */
+function standingOf(game: GameState, id: string): PhoneStanding | null {
+  const table = standings(game.players)
+  const place = table.findIndex((p) => p.id === id)
+  const me = table[place]
+  if (!me) return null
+  // The nearest player with more points (ties share a place, so they aren't "above").
+  const ahead = table.slice(0, place).filter((p) => p.score > me.score).at(-1)
+  const aheadName = ahead && game.players.find((p) => p.id === ahead.id)?.name
+  return {
+    rank: me.rank,
+    of: table.length,
+    score: me.score,
+    gained: roundPoints(game, game.round)[id] ?? 0,
+    above: ahead && aheadName ? { name: aheadName, gap: ahead.score - me.score } : null,
+    final: isLastRound(game),
   }
 }

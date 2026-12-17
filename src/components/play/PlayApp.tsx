@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { PROTOCOL_VERSION } from '../../net/protocol.ts'
 import { isRoomCode } from '../../net/roomApi.ts'
 import { useRoomGuest } from '../../net/useRoomGuest.ts'
 import { Announcer, useAnnouncer } from '../../state/useAnnouncer.tsx'
@@ -36,7 +37,9 @@ export default function PlayApp() {
   const saved = useMemo(loadPhoneIdentity, [])
   const [code, setCode] = useState<string | null>(codeFromAddress)
   const guest = useRoomGuest()
-  const { join, retry } = guest
+  const { join, retry, send } = guest
+  // An answer to question `n` (the host screen checks it is in time, and keeps only the first).
+  const sendAnswer = useCallback((n: number, choice: string, report: boolean) => send({ v: PROTOCOL_VERSION, t: 'answer', n, choice, report }), [send])
   useStayAwake()
   const { said, say } = useAnnouncer()
   const page = useRef<HTMLDivElement>(null)
@@ -96,7 +99,15 @@ export default function PlayApp() {
   let body
   if (inGame && guest.state) {
     body = (
-      <PlayGame state={guest.state} status={guest.status} problem={guest.problem} onRename={guest.rename} onReconnect={retry} onLeave={leave} />
+      <PlayGame
+        state={guest.state}
+        status={guest.status}
+        problem={guest.problem}
+        onRename={guest.rename}
+        onAnswer={sendAnswer}
+        onReconnect={retry}
+        onLeave={leave}
+      />
     )
   } else if (screen === 'joining') {
     body = (

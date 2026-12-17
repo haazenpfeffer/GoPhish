@@ -6,9 +6,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build && node scripts/check-phone-bundle.ts",
+    "build": "npm run typecheck && npm run validate && vite build && node scripts/check-phone-bundle.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p scripts",
+    "validate": "node scripts/validate.ts",
     "test": "vitest run",
     "test:browser": "node scripts/browser-check.ts"
   },

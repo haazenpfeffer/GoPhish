@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createInitialState, gameReducer } from '../state/gameReducer.ts'
+import { createInitialState, gameReducer, type GameState } from '../state/gameReducer.ts'
+import { sampleDeal } from '../state/testHelpers.ts'
 import { codeInPath, isPlayPath, joinAddress } from '../utils/joinAddress.ts'
 import { buildPhoneState, parseGuestMessage, PROTOCOL_VERSION, type RosterEntry } from './protocol.ts'
 
@@ -21,6 +22,20 @@ describe('messages from phones', () => {
     expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'start' })).toBeNull() // phones can't run the game
     expect(parseGuestMessage('x'.repeat(5000))).toBeNull()
   })
+
+  it('accepts an answer: the question number, a button id and the report toggle', () => {
+    expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'answer', n: 3, choice: 'phishing', report: true })).toEqual({
+      v: PROTOCOL_VERSION,
+      t: 'answer',
+      n: 3,
+      choice: 'phishing',
+      report: true,
+    })
+    expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'answer', n: 3, choice: 'b' })).toMatchObject({ report: false })
+    expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'answer', n: 0, choice: 'b' })).toBeNull()
+    expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'answer', n: 1.5, choice: 'b' })).toBeNull()
+    expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'answer', n: 1, choice: '<script>' })).toBeNull()
+  })
 })
 
 describe('what each phone is sent', () => {
@@ -41,11 +56,71 @@ describe('what each phone is sent', () => {
   })
 
   it('during a game: the round, and whether this phone is playing', () => {
-    const game = gameReducer(createInitialState(), { type: 'START', players: [{ id: 'a', name: 'Ana', fish: 'koi' }], gameId: 'g' })
+    const game = gameReducer(createInitialState(), { type: 'START', players: [{ id: 'a', name: 'Ana', fish: 'koi' }], gameId: 'g', deal: sampleDeal() })
     const ana = buildPhoneState({ game, room: 'BCDF', roster, token: 'token-ana-123', now: 0 })
     expect(ana).toMatchObject({ phase: 'intro', playing: true, round: { number: 1, total: 3, name: 'Shallow Water' } })
     const ben = buildPhoneState({ game, room: 'BCDF', roster, token: 'token-ben-123', now: 0 })
     expect(ben.playing).toBe(false)
+  })
+})
+
+describe('questions on the phone', () => {
+  const roster: RosterEntry[] = [
+    { token: 'token-ana-123', id: 'a', name: 'Ana', fish: 'koi', online: true, relayed: false },
+    { token: 'token-ben-123', id: 'b', name: 'Ben', fish: 'eel', online: true, relayed: false },
+  ]
+  const players = [
+    { id: 'a', name: 'Ana', fish: 'koi' },
+    { id: 'b', name: 'Ben', fish: 'eel' },
+  ]
+  const T0 = 5_000_000
+  const phone = (game: GameState, token = 'token-ana-123', now = T0) => buildPhoneState({ game, room: 'BCDF', roster, token, now })
+
+  function onQuestion(): GameState {
+    const game = gameReducer(createInitialState(), { type: 'START', players, gameId: 'g', deal: sampleDeal() })
+    return gameReducer(game, { type: 'NEXT', now: T0 })
+  }
+
+  it('shows the question and the buttons, but never the answer, the tells or the why before the reveal', () => {
+    let game = onQuestion()
+    game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 1, choice: 'legit', report: false, now: T0 + 1000 })
+    const ana = phone(game, 'token-ana-123', T0 + 4000)
+    expect(ana.question).toMatchObject({ n: 1, number: 1, count: 2, prompt: 'Phishing or legit?', seconds: 30 })
+    expect(ana.question?.options.map((o) => o.id)).toEqual(['phishing', 'legit'])
+    expect(ana).toMatchObject({ msLeft: 26_000, paused: false, answered: 1, mine: { choice: 'legit', report: false }, reveal: null })
+    const text = JSON.stringify(ana)
+    expect(text).not.toContain('The why of')
+    expect(text).not.toContain('test tell')
+    expect(text).not.toContain('it-desk@example.com')
+    expect(text).not.toContain('"answer"')
+    // Ben hasn't answered: he doesn't see Ana's answer.
+    expect(phone(game, 'token-ben-123').mine).toBeNull()
+  })
+
+  it('after the reveal: the right answer, the why, and how this phone did', () => {
+    let game = onQuestion()
+    game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 1, choice: 'phishing', report: false, now: T0 })
+    game = gameReducer(game, { type: 'REVEAL', now: T0 + 30_000 })
+    expect(phone(game).reveal).toEqual({ answer: 'phishing', answerLabel: 'Phishing', correct: true, points: 1500, streak: 1, why: 'The why of Q00.' })
+    expect(phone(game, 'token-ben-123').reveal).toMatchObject({ correct: null, points: 0 })
+    expect(phone(game).msLeft).toBeNull()
+  })
+
+  it('on the leaderboard: each phone’s place and the gap to the player above', () => {
+    let game = onQuestion()
+    game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 1, choice: 'phishing', report: false, now: T0 })
+    game = gameReducer(game, { type: 'REVEAL', now: T0 })
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    game = gameReducer(game, { type: 'REVEAL', now: T0 })
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    expect(game.phase).toBe('leaderboard')
+    expect(phone(game).standing).toEqual({ rank: 1, of: 2, score: 1500, gained: 1500, above: null, final: false })
+    expect(phone(game, 'token-ben-123').standing).toEqual({ rank: 2, of: 2, score: 0, gained: 0, above: { name: 'Ana', gap: 1500 }, final: false })
+  })
+
+  it('a paused timer stands still', () => {
+    const game = gameReducer(onQuestion(), { type: 'PAUSE', now: T0 + 10_000 })
+    expect(phone(game, 'token-ana-123', T0 + 99_000)).toMatchObject({ paused: true, msLeft: 20_000 })
   })
 })
 

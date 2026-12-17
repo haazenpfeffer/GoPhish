@@ -1,0 +1,137 @@
+[
+  {
+    "id": "P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Microsoft 365 Team",
+        "fromAddress": "no-reply@micros0ft-security.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 6:12 AM",
+        "subject": "Your mailbox is 98% full — act within 24 hours",
+        "body": ["Dear User, your account will be suspended. Click below to increase your quota."],
+        "links": [{ "text": "Increase quota", "href": "hxxp://mailbox-upgrade[.]xyz/login", "style": "button" }]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      { "anchor": "from", "text": "A zero, not an O: “micros0ft-security.com” isn’t Microsoft." },
+      { "anchor": "subject", "text": "A 24-hour threat, there to rush you." },
+      { "anchor": "body:1", "text": "“Dear User”: a generic greeting from a service that knows your name." },
+      { "anchor": "link:1", "text": "The button goes to an unencrypted http link on an unrelated domain." }
+    ],
+    "why": "Real quota warnings come from your own admin, not a countdown.",
+    "source": null
+  },
+  {
+    "id": "P02",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "Yesterday you opened a help desk ticket about your flickering second monitor.",
+      "email": {
+        "fromName": "ServiceDesk",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 9:41 AM",
+        "subject": "Ticket #48213 updated: monitor replacement scheduled Tuesday",
+        "body": [
+          "Your ticket #48213 (“Second monitor flickering”), opened yesterday, has been updated.",
+          "A replacement monitor is scheduled to be installed at your desk on Tuesday morning.",
+          "To add a comment to this ticket, reply to this email.",
+          "— Bluegrass Freight IT ServiceDesk"
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      { "anchor": "from", "text": "Our own help desk’s address, from the ticket system you used." },
+      { "anchor": "body:1", "text": "It matches the ticket you opened yesterday." },
+      { "anchor": "body:3", "text": "It asks for nothing: no link, no sign-in, no attachment." }
+    ],
+    "why": "It matches something you did, comes from the internal system, and asks for nothing.",
+    "source": null
+  },
+  {
+    "id": "P03",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "DocuSign via Priya Natarajan",
+        "fromAddress": "noreply@docusign-esign-portal.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 10:03 AM",
+        "subject": "Action required: acknowledge Updated Employee Handbook 2026",
+        "body": [
+          "Priya Natarajan sent you a document to review and acknowledge.",
+          "Updated Employee Handbook 2026 — Bluegrass Freight Co."
+        ],
+        "links": [{ "text": "Review Document", "href": "hxxps://docusign-esign-portal[.]com/view/8812", "style": "button" }]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      { "anchor": "from", "text": "DocuSign mail comes from docusign.net or docusign.com. “docusign-esign-portal.com” is a lookalike." },
+      { "anchor": "link:1", "text": "The button leads to the same lookalike site." }
+    ],
+    "why": "HR-themed lures were in 46% of the most-clicked simulated phishes in late 2025; when in doubt, open DocuSign directly and look for the envelope there.",
+    "source": "https://www.knowbe4.com/press/knowbe4-releases-q4-2025-phishing-trends-report-highlighting-the-power-of-personalized-attacks"
+  },
+  {
+    "id": "P06",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "HR Benefits",
+        "fromAddress": "benefits@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Wednesday 2:18 PM",
+        "subject": "Open enrollment closes Friday — confirm your 2027 elections",
+        "body": [],
+        "qr": { "caption": "Scan with your phone to confirm." }
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      { "anchor": "qr", "text": "A QR code where a link to the benefits portal would be normal. It moves you to your phone, off the company’s filters." }
+    ],
+    "why": "QR phishing peaked at 18.7 million attacks in March 2026 alone. Go to the benefits portal the way you normally do.",
+    "source": "https://microsoft.com/en-us/security/blog/2026/04/30/email-threat-landscape-q1-2026-trends-and-insights"
+  },
+  {
+    "id": "P08",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Elena Ortiz",
+        "fromAddress": "elena.ortiz@harborlinefoods.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 11:26 AM",
+        "subject": "Q3 rate sheet typo",
+        "external": true,
+        "body": ["Can you resend the Q3 rate sheet? The one from October has a typo on lane 4.", "Thanks,\nElena"]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      { "anchor": "banner", "text": "External only means it came from outside the company. It’s information, not a verdict." },
+      { "anchor": "body:1", "text": "A reasonable ask from a known customer: no credentials, payment, urgency or link." }
+    ],
+    "why": "The External banner is information, not a verdict. A reasonable ask with no credentials, payment, urgency, or link is just email. Marking everything phishing has a cost too.",
+    "source": null
+  }
+]

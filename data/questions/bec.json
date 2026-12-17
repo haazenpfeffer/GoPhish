@@ -1,0 +1,55 @@
+[
+  {
+    "id": "P05",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Dana Whitlock",
+        "fromAddress": "dana.whitlock@bluegrassfreight.com",
+        "replyTo": "dana.whitlock.ceo@gmail.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Friday 4:52 PM",
+        "subject": "Quick favor",
+        "body": ["Are you at your desk? I’m in a meeting and can’t talk. Need you to handle something discreetly.", "Dana"]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      { "anchor": "replyTo", "text": "Replies go to a Gmail address. A spoofed From with an outside Reply-To is the classic CEO-fraud setup." }
+    ],
+    "why": "The “can’t talk” line exists to stop you from verifying by phone.",
+    "source": null
+  },
+  {
+    "id": "P07",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "A reply in your email thread with Summit Pallet, which goes back months. The message passes every header check.",
+      "email": {
+        "fromName": "Tom Garza",
+        "fromAddress": "tom.garza@summitpallet.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Thursday 3:37 PM",
+        "subject": "RE: Invoice #2291 — Summit Pallet",
+        "body": [
+          "We’ve switched banks. Please update the remit-to for invoice #2291 to the attached ACH form before Friday’s run.",
+          "Thanks,\nTom Garza\nAccounts Receivable, Summit Pallet"
+        ],
+        "attachments": [{ "name": "ACH_Change_Form.pdf", "size": "212 KB" }],
+        "quote": { "from": "You", "sent": "Tuesday 10:05 AM", "text": "Hi Tom, invoice #2291 is approved and scheduled for Friday’s payment run." }
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      { "anchor": "body:1", "text": "No visible tell: it’s Tom’s real mailbox and the headers pass. A request to change bank details is itself the signal to call Tom on the number you already have." }
+    ],
+    "why": "Any change to payment details gets a phone call to the number you already have on file, never a reply, and a second approver. Clean headers prove the mailbox sent it, not that Tom did.",
+    "source": null
+  }
+]
