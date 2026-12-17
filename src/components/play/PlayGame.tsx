@@ -1,4 +1,4 @@
-import { LogOut, Pencil, RefreshCw, WifiOff } from 'lucide-react'
+import { LogOut, Pencil, RefreshCw, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { PhoneState } from '../../net/protocol.ts'
 import type { GuestStatus } from '../../net/useRoomGuest.ts'
@@ -6,6 +6,7 @@ import { MAX_PLAYERS, ROUND_LOOKS } from '../../state/rules.ts'
 import { fishById } from '../../utils/avatars.ts'
 import { cleanText, hasVisibleText, MAX_NAME_LENGTH, sameName } from '../../utils/names.ts'
 import { isBlockedName } from '../../utils/profanity.ts'
+import { useSoundSwitch } from '../../utils/useSoundSwitch.ts'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 import { FishPicker } from './FishPicker.tsx'
@@ -32,6 +33,7 @@ export function PlayGame(props: {
 }) {
   const { state } = props
   const [editing, setEditing] = useState(false)
+  const [soundOn, toggleSound] = useSoundSwitch()
   const heading = useRef<HTMLHeadingElement>(null)
 
   // Each new screen moves the focus to its heading, so a screen reader reads it out.
@@ -138,6 +140,16 @@ export function PlayGame(props: {
             Room <span className="font-mono font-bold tracking-wider">{state.room}</span>
           </p>
         </div>
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+          aria-label="Sound"
+          title={soundOn ? 'Sound is on' : 'Sound is off'}
+          className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-dim hover:text-ink"
+        >
+          {soundOn ? <Volume2 className="h-6 w-6" aria-hidden="true" /> : <VolumeX className="h-6 w-6" aria-hidden="true" />}
+        </button>
         <Button variant="ghost" className="min-h-12" onClick={props.onLeave}>
           <LogOut className="h-5 w-5" aria-hidden="true" />
           Leave

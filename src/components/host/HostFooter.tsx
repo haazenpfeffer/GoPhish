@@ -56,7 +56,7 @@ export function HostFooter(props: { code: string | null; join: JoinAddress; phas
       <span className="ml-auto flex items-center gap-[1.2rem] whitespace-nowrap">
         {ORG_NAME && <span>Presented by {ORG_NAME}</span>}
         <span className="text-faint" aria-hidden="true">
-          {props.phase === 'lobby' ? 'Space: start · F: fullscreen' : 'Space: next · Esc: pause · S: skip · F: fullscreen'}
+          {props.phase === 'lobby' ? 'Space: start · F: fullscreen · M: sound' : 'Space: next · Esc: pause · S: skip · F: fullscreen · M: sound'}
         </span>
       </span>
     </footer>

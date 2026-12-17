@@ -43,7 +43,17 @@ export function removeStored(key: string): void {
 
 // ---- This device's settings ----------------------------------------------------
 
+/** How loud the sound effects are when sound is on. */
+export type Volume = 'low' | 'medium' | 'high'
+
+export function isVolume(value: unknown): value is Volume {
+  return value === 'low' || value === 'medium' || value === 'high'
+}
+
 export interface Settings {
+  /** Sound effects switched off on this device (phones and the host screen each keep their own). */
+  muted: boolean
+  volume: Volume
   /**
    * How phones may reach this host screen. `far` (the default) tries a direct
    * link, then Cloudflare's TURN relay, then the site relay, because classroom
@@ -54,6 +64,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  muted: false,
+  volume: 'medium',
   reach: 'far',
 }
 
@@ -62,6 +74,8 @@ export function loadSettings(): Settings {
   if (typeof saved !== 'object' || saved === null) return DEFAULT_SETTINGS
   const s = saved as Partial<Record<keyof Settings, unknown>>
   return {
+    muted: typeof s.muted === 'boolean' ? s.muted : DEFAULT_SETTINGS.muted,
+    volume: isVolume(s.volume) ? s.volume : DEFAULT_SETTINGS.volume,
     reach: isRoomReach(s.reach) ? s.reach : DEFAULT_SETTINGS.reach,
   }
 }

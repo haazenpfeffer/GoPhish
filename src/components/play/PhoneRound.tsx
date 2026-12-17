@@ -4,6 +4,7 @@ import type { PhoneQuestion as Question, PhoneState } from '../../net/protocol.t
 import { TYPE_INFO } from '../../questions/schema.ts'
 import type { CardOption } from '../../state/deck.ts'
 import { useClock } from '../../state/useClock.ts'
+import { haptic, playLockIn, playResult } from '../../utils/sound.ts'
 import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { UrlText } from '../ui/UrlText.tsx'
 import { VERDICT_LOOK } from '../ui/Verdict.tsx'
@@ -80,7 +81,8 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
     const choiceReport = kind === 'phish-or-legit' && report
     const rank = kind === 'order'
     setSent({ n, choice, report: choiceReport, rank })
-    navigator.vibrate?.(20)
+    playLockIn()
+    haptic('success')
     onAnswer(n, choice, choiceReport, rank)
   }
   const total = question.seconds * 1000
@@ -377,13 +379,19 @@ function ChoiceLabel({ options, choice, rank, mono }: { options: readonly CardOp
 
 export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingRef: Ref<HTMLHeadingElement> }) {
   const reveal = state.reveal
-  // A small buzz when the answer arrives: one for right, two for wrong.
+  // A sound and a buzz when the answer arrives: coins for right (more for a streak), a soft "aww" otherwise.
+  // No sound for a question this phone didn't answer.
   const correct = reveal?.correct
-  const n = state.question?.n
+  const partlyRight = correct === false && (reveal?.points ?? 0) > 0
+  const streak = reveal?.streak ?? 0
+  const revealed = reveal ? (state.question?.n ?? 0) : null
   useEffect(() => {
-    if (correct === true) navigator.vibrate?.(60)
-    else if (correct === false) navigator.vibrate?.([40, 60, 40])
-  }, [correct, n])
+    if (revealed === null || correct === null || correct === undefined) return
+    const coins = correct ? (streak >= 3 ? 3 : 2) : partlyRight ? 1 : 0
+    playResult(coins)
+    haptic(coins > 0 ? 'score' : 'error', coins)
+    // Once per reveal: `revealed` is the question's number once its answer is in.
+  }, [revealed])
   if (!reveal) return null
 
   const options = state.question?.options ?? []

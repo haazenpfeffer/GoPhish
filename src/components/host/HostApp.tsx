@@ -1,10 +1,11 @@
-import { Maximize2, Minimize2, RefreshCw, Square } from 'lucide-react'
+import { Maximize2, Minimize2, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
 import { type RoomHost, type RoomPace, useRoomHost } from '../../net/useRoomHost.ts'
 import { BANK } from '../../questions/bank.ts'
 import { AWARD_BOOK } from '../../state/awardBook.ts'
 import { ceremonySteps } from '../../state/awards.ts'
+import { DRUMROLL_MS } from '../../state/rules.ts'
 import { cardAnswerLabel, cardPrompt, dealGame } from '../../state/deck.ts'
 import {
   currentCard,
@@ -25,6 +26,29 @@ import { useGame, useSettings } from '../../state/useGame.ts'
 import { useStayAwake } from '../../state/useStayAwake.ts'
 import { joinAddress } from '../../utils/joinAddress.ts'
 import { isBlockedName } from '../../utils/profanity.ts'
+import {
+  moodFor,
+  playAllIn,
+  playAward,
+  playClue,
+  playCoins,
+  playDrumroll,
+  playFanfare,
+  playJoin,
+  playLeave,
+  playLockIn,
+  playNewRound,
+  playPop,
+  playScore,
+  playStart,
+  playTally,
+  playUndo,
+  playWhoosh,
+  setMuted,
+  setVolume,
+  useSoundLocked,
+} from '../../utils/sound.ts'
+
 import { Button } from '../ui/Button.tsx'
 import { Modal } from '../ui/Modal.tsx'
 import { AwardsScreen } from './AwardsScreen.tsx'
@@ -63,7 +87,19 @@ function typingOrPressing(target: EventTarget | null): boolean {
  */
 export default function HostApp() {
   const { state, dispatch, latest, stop: stopGame } = useGame()
-  const [settings] = useSettings()
+  const [settings, updateSettings] = useSettings()
+  // Sound on or off for this computer (M, or the speaker button in the top corner).
+  useEffect(() => {
+    setMuted(settings.muted)
+    setVolume(settings.volume)
+  }, [settings.muted, settings.volume])
+  const toggleSound = useCallback(() => {
+    const muted = !settings.muted
+    // Straight away, inside the click or key press: browsers only start sound from one.
+    setMuted(muted)
+    updateSettings({ muted })
+  }, [settings.muted, updateSettings])
+  const soundLocked = useSoundLocked()
   const { said, say } = useAnnouncer()
   const lastActivity = useRef(Date.now())
   const roomView = useRef<RoomHost | null>(null)
@@ -196,6 +232,7 @@ export default function HostApp() {
     for (const phone of roster) {
       if (seats.includes(phone.token) && !state.players.some((p) => p.id === phone.id)) {
         dispatch({ type: 'ADD_PLAYER', player: { id: phone.id, name: phone.name, fish: phone.fish } })
+        playJoin(state.players.length)
         say(`${phone.name} joined the game.`)
       }
     }
@@ -238,6 +275,7 @@ export default function HostApp() {
   const allIn = phase === 'question' && deadline !== null && connectedPlayers.length > 0 && connectedPlayers.every((p) => state.answers[p.id])
   useEffect(() => {
     if (!allIn) return
+    playAllIn()
     const timer = window.setTimeout(() => {
       const game = latest()
       if (game.phase === 'question' && game.asked === asked && game.deadline !== null) dispatch({ type: 'REVEAL', now: Date.now() })
@@ -255,7 +293,7 @@ export default function HostApp() {
     if (elsewhere) stopGame()
   }, [elsewhere, stopGame])
 
-  // ---- spoken notices as people come and go -------------------------------------------
+  // ---- sounds and spoken notices as the game moves ------------------------------------------
 
   const previous = useRef(state)
   useEffect(() => {
@@ -265,27 +303,66 @@ export default function HostApp() {
     if (before.gameId === state.gameId && before.phase !== 'lobby' && state.players.length < before.players.length) {
       const gone = before.players.filter((p) => !state.players.some((q) => q.id === p.id)).map((p) => p.name)
       const words = `${gone.join(' and ')} left the game.`
+      playLeave()
       say(words)
       setNotice(words)
     }
     const round = currentRound(state)
-    if (state.phase === 'intro' && round && (before.phase !== 'intro' || before.round !== state.round)) {
+    if (state.phase === 'intro' && round && (before.phase !== 'intro' || before.round !== state.round || before.gameId !== state.gameId)) {
+      // The game begins with a flourish; each round after it is a dive deeper.
+      if (round.number === 1) playStart()
+      else playNewRound()
       say(`Round ${round.number} of ${round.total}: ${round.name}. ${round.label}.`)
     }
     const card = currentCard(state)
     if (state.phase === 'question' && card && before.asked !== state.asked) {
+      playClue()
       say(`Question ${state.index + 1} of ${state.rounds[state.round]?.length ?? 0}. ${cardPrompt(card)}`)
     }
-    if (state.phase === 'reveal' && card && before.phase === 'question') say(`Time’s up. The answer: ${cardAnswerLabel(card)}.`)
+    // Each answer as it arrives: a wooden tock that gives nothing away.
+    if (state.phase === 'question' && before.phase === 'question' && before.asked === state.asked) {
+      if (Object.keys(state.answers).length > Object.keys(before.answers).length) playLockIn()
+    }
+    if (state.phase === 'reveal' && card && before.phase === 'question') {
+      const played = state.history.at(-1)
+      const answered = Object.keys(played?.answers ?? {}).length
+      const right = Object.values(played?.results ?? {}).filter((r) => r.correct === true).length
+      playWhoosh()
+      playScore(moodFor(right, answered), 0.6)
+      say(`Time’s up. The answer: ${cardAnswerLabel(card)}.`)
+    }
+    // Skipped: a quick sweep away.
+    if (before.phase === 'question' && state.history.length > before.history.length && state.history.at(-1)?.skipped) playUndo()
     if (state.phase === 'question' && before.phase === 'question' && before.asked === state.asked) {
       if (state.pausedLeft !== null && before.pausedLeft === null) say('Timer paused.')
       if (state.pausedLeft === null && before.pausedLeft !== null) say('Timer running again.')
     }
-    if (state.phase === 'leaderboard' && before.phase !== 'leaderboard') say(isLastRound(state) ? 'Final standings.' : 'Leaderboard.')
-    if (state.phase === 'wager' && before.phase !== 'wager') say('The Final Catch. Everyone wagers on their phone before the last question.')
+    if (state.phase === 'leaderboard' && before.phase !== 'leaderboard') {
+      // A coin for each row as it settles into place, brighter towards the top; the final standings ring out.
+      const shown = Math.min(8, rankedPlayers(state.players).length)
+      if (isLastRound(state)) playScore('bullseye', 0.7)
+      else for (let i = 0; i < shown; i++) playTally(4 - Math.min(3, Math.floor(i / 2)), i, 0.75 + i * 0.1)
+      say(isLastRound(state) ? 'Final standings.' : 'Leaderboard.')
+    }
+    if (state.phase === 'wager' && before.phase !== 'wager') {
+      playCoins()
+      say('The Final Catch. Everyone wagers on their phone before the last question.')
+    }
+    if (state.phase === 'wager' && before.phase === 'wager' && Object.keys(state.wagers).length > Object.keys(before.wagers).length) playLockIn()
     if (state.phase === 'awards' && (before.phase !== 'awards' || before.shown !== state.shown)) {
       const steps = ceremonySteps(state.awards)
       const step = steps[state.shown - 1]
+      // Each award: a drumroll as long as the screen's, then the winner (the top score gets the fanfare).
+      const drum = DRUMROLL_MS / 1000
+      if (state.shown === 0) playScore('good')
+      else if (step?.kind === 'crew') playAward()
+      else if (step && state.shown === steps.length) {
+        playDrumroll(drum)
+        playFanfare(drum)
+      } else if (step) {
+        playDrumroll(drum)
+        playAward(drum)
+      }
       if (state.shown === 0) say('The awards.')
       else if (step?.kind === 'crew') say(`For the rest of the crew: ${step.awards.map((a) => `${a.player}, ${a.title}`).join('; ')}.`)
       else if (step) say(`${step.award.title}. ${step.award.description}`)
@@ -299,7 +376,10 @@ export default function HostApp() {
   useEffect(() => {
     const before = lastCount.current
     lastCount.current = lobbyCount
-    if (before < 0 || lobbyCount <= before) return
+    if (before < 0) return
+    if (lobbyCount < before) playLeave()
+    if (lobbyCount <= before) return
+    playJoin(lobbyCount - 1)
     say(`${room.roster[room.roster.length - 1]?.name ?? 'Someone'} joined. ${lobbyCount} of ${MAX_PLAYERS}.`)
     // Only the count matters here; the names are read when it changes.
   }, [lobbyCount])
@@ -342,8 +422,8 @@ export default function HostApp() {
   }
 
   // Read through a ref, so the key listener below is added once and still sees the newest screen.
-  const keys = useRef({ next, togglePause, skip })
-  keys.current = { next, togglePause, skip }
+  const keys = useRef({ next, togglePause, skip, toggleSound })
+  keys.current = { next, togglePause, skip, toggleSound }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
@@ -369,6 +449,11 @@ export default function HostApp() {
       if ((e.key === 's' || e.key === 'S') && !(typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON')) {
         e.preventDefault()
         keys.current.skip()
+        return
+      }
+      if ((e.key === 'm' || e.key === 'M') && !(typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON')) {
+        e.preventDefault()
+        keys.current.toggleSound()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -383,6 +468,12 @@ export default function HostApp() {
   const card = currentCard(state)
   // The countdown redraws a few times a second, only while a timer runs.
   const now = useClock(state.phase === 'question' && state.deadline !== null, 250)
+  // The last five seconds: a water-drop pop each second, rising (not once everyone is in).
+  const left = state.phase === 'question' && state.pausedLeft === null ? timeLeft(state, now) : null
+  const secondsLeft = left === null ? 0 : Math.ceil(left / 1000)
+  useEffect(() => {
+    if (!allIn && secondsLeft > 0 && secondsLeft <= 5) playPop(secondsLeft <= 2 ? 3 : secondsLeft <= 4 ? 2 : 1)
+  }, [secondsLeft, allIn])
 
   let screen
   if (state.phase === 'lobby') {
@@ -454,8 +545,22 @@ export default function HostApp() {
       <div className="relative min-h-0 flex-1">{screen}</div>
       <HostFooter code={room.code} join={join} phase={state.phase} turn={room.turn} reach={settings.reach} online={online} />
 
-      {/* Top right: fullscreen, and ending a game under way. */}
+      {/* Top right: sound, fullscreen, and ending a game under way. */}
       <div className="absolute top-[0.8rem] right-[1rem] flex items-center gap-[0.5rem]">
+        {soundLocked && !settings.muted && (
+          // Browsers start sound only after a click or key press on the page.
+          <span className="text-[0.62rem] text-dim">Click or press a key for sound</span>
+        )}
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={!settings.muted}
+          aria-label="Sound (M)"
+          title={settings.muted ? 'Sound is off (M)' : 'Sound is on (M)'}
+          className="rounded-[0.5rem] border border-line bg-panel p-[0.4rem] text-dim hover:text-ink"
+        >
+          {settings.muted ? <VolumeX className="h-[1rem] w-[1rem]" aria-hidden="true" /> : <Volume2 className="h-[1rem] w-[1rem]" aria-hidden="true" />}
+        </button>
         {state.phase !== 'lobby' && (
           <Button size="sm" onClick={() => setConfirmEnd(true)} className="text-[0.7rem]!">
             <Square className="h-[1em] w-[1em]" aria-hidden="true" />

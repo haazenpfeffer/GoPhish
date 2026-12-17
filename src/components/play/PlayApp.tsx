@@ -7,6 +7,7 @@ import { useStayAwake } from '../../state/useStayAwake.ts'
 import { isFishId } from '../../utils/avatars.ts'
 import { codeInPath } from '../../utils/joinAddress.ts'
 import { hasVisibleText } from '../../utils/names.ts'
+import { haptic, playJoined, unlockSound } from '../../utils/sound.ts'
 import { loadPhoneIdentity } from '../../utils/storage.ts'
 import { Button } from '../ui/Button.tsx'
 import { CodeTiles } from '../ui/CodeTiles.tsx'
@@ -161,6 +162,10 @@ export default function PlayApp() {
           notice={cleared ? guest.problem : null}
           suggest={nameRefused ? guest.refusal?.suggest : null}
           onJoin={(room, name, fish) => {
+            // From inside the tap: starts sound on phones that want a tap first (iPhones).
+            unlockSound()
+            playJoined()
+            haptic('success')
             setCode(room)
             showAddress(room)
             join(room, name, fish)

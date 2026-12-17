@@ -350,6 +350,14 @@ try {
   await settings.getByRole('button', { name: 'AI-era scams' }).click()
   await expect(settings.getByRole('group', { name: 'Roast mode' }).getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true')
 
+  step('Sound: the speaker button and the M key switch the host screen’s sound off and on')
+  const hostSound = host.getByRole('button', { name: 'Sound (M)' })
+  await expect(hostSound).toHaveAttribute('aria-pressed', 'true')
+  await hostSound.click()
+  await expect(hostSound).toHaveAttribute('aria-pressed', 'false')
+  await host.keyboard.press('m')
+  await expect(hostSound).toHaveAttribute('aria-pressed', 'true')
+
   step('A phone opens the QR code’s address, picks a name and a fish, and joins')
   {
     const context = await phoneContext(browser, true)
@@ -425,10 +433,17 @@ try {
     await context.close()
   }
 
-  step('A phone that reloads goes straight back to its own place')
+  step('A phone that reloads goes straight back to its own place, with its own sound setting kept')
+  const phoneSound = ana.page.getByRole('button', { name: 'Sound', exact: true })
+  await expect(phoneSound).toHaveAttribute('aria-pressed', 'true')
+  await phoneSound.click()
+  await expect(phoneSound).toHaveAttribute('aria-pressed', 'false')
   const before = await gridNames(host)
   await ana.page.reload()
   await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana!' })).toBeVisible()
+  await expect(phoneSound).toHaveAttribute('aria-pressed', 'false')
+  await phoneSound.click()
+  await expect(phoneSound).toHaveAttribute('aria-pressed', 'true')
   const after = await gridNames(host)
   if (after.join('|') !== before.join('|')) problems.push(`The lobby changed when Ana reloaded: ${after.join(', ')}`)
 

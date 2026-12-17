@@ -3,6 +3,7 @@ import { type Ref, useEffect, useState } from 'react'
 import type { PhoneState } from '../../net/protocol.ts'
 import { DRUMROLL_MS } from '../../state/rules.ts'
 import { onConsolation, SCORING } from '../../state/scoring.ts'
+import { haptic, playGameOver, playLockIn } from '../../utils/sound.ts'
 import { formatPoints } from '../ui/points.ts'
 import { ordinal } from './PhoneRound.tsx'
 
@@ -53,7 +54,8 @@ export function PhoneWager(props: { state: PhoneState; headingRef: Ref<HTMLHeadi
 
   const lock = () => {
     setSent(amount)
-    navigator.vibrate?.(20)
+    playLockIn()
+    haptic('success')
     props.onWager(amount)
   }
 
@@ -153,7 +155,8 @@ export function PhoneEnding({ state, headingRef }: { state: PhoneState; headingR
     if (!title) return
     const timer = window.setTimeout(() => {
       setReady(true)
-      navigator.vibrate?.([60, 40, 60])
+      playGameOver(true)
+      haptic('score', 3)
     }, DRUMROLL_MS)
     return () => window.clearTimeout(timer)
   }, [title])
