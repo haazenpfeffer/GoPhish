@@ -1,0 +1,253 @@
+[
+  {
+    "id": "EM-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight HR",
+        "fromAddress": "hr@bluegrassfreight-hr.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 9:12 AM",
+        "subject": "2027 holiday schedule: please confirm",
+        "external": true,
+        "body": [
+          "The 2027 holiday schedule is ready. Please sign in and confirm the days you plan to take off before Friday.",
+          "Employees who don’t confirm may lose their floating holiday."
+        ],
+        "links": [
+          {
+            "text": "Confirm my holidays",
+            "href": "hxxps://bluegrassfreight-hr[.]com/holidays/login",
+            "style": "button"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "bluegrassfreight-hr.com isn’t our domain."
+      },
+      {
+        "anchor": "banner",
+        "text": "Our own HR team wouldn’t set off the outside-sender banner."
+      },
+      {
+        "anchor": "body:2",
+        "text": "A threat to take away a holiday is pressure, not policy."
+      }
+    ],
+    "why": "Our HR writes from bluegrassfreight.com, and the banner says this came from outside. A threat of losing something is there to hurry you past checking.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-P02",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight Facilities",
+        "fromAddress": "facilities@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Tuesday 11:30 AM",
+        "subject": "Parking passes: 2027 renewals are open",
+        "body": [
+          "Parking pass renewals for 2027 are open through December 20.",
+          "Renew on the intranet under Facilities, then Parking. Your current pass works until January 15.",
+          "Questions? Stop by the front desk."
+        ],
+        "links": [
+          {
+            "text": "intranet.bluegrassfreight.com/parking",
+            "href": "hxxps://intranet[.]bluegrassfreight[.]com/parking",
+            "style": "link"
+          }
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Our own facilities team, with no outside-sender banner."
+      },
+      {
+        "anchor": "link:1",
+        "text": "The link goes where it says: our own intranet."
+      },
+      {
+        "anchor": "body:2",
+        "text": "A relaxed deadline, and the old pass still works: no pressure."
+      }
+    ],
+    "why": "Our domain, a link that matches its text, and a calm deadline. It asks for nothing you wouldn’t do on the intranet anyway.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-S01",
+    "type": "spot-the-tell",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight Payroll",
+        "fromAddress": "payroll@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Friday 6:05 PM",
+        "subject": "Corrected pay stub: November",
+        "body": [
+          "A tax error affected some November pay stubs. Your corrected stub is attached.",
+          "For your privacy, the file is password protected. Password: Nov2026",
+          "Please review it this weekend; corrections close Monday."
+        ],
+        "attachments": [
+          {
+            "name": "PayStub_Corrected.zip",
+            "size": "96 KB"
+          }
+        ]
+      }
+    },
+    "options": [
+      "A locked zip, password included",
+      "It came from our payroll address",
+      "It mentions your pay stub",
+      "It was sent on a Friday",
+      "Nothing: payroll sends pay stubs"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "tells": [
+      {
+        "anchor": "attachment:1",
+        "text": "A locked zip can’t be scanned by email filters, which is exactly why attackers use them."
+      },
+      {
+        "anchor": "body:2",
+        "text": "The password sits right next to the file, so the lock only protects the attacker."
+      },
+      {
+        "anchor": "from",
+        "text": "A real address, but a mailbox can be taken over. Pay stubs live in the payroll portal."
+      }
+    ],
+    "why": "Locked zips slip past the filters that would catch the malware inside, and pay stubs live in the payroll portal anyway. A real address doesn’t help if someone else is in the mailbox.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-I01",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "question": "Five emails, one phish. Which one is the impostor?",
+      "pictures": [
+        {
+          "look": "inbox",
+          "from": "ServiceDesk",
+          "subject": "Planned maintenance Saturday, 10 PM",
+          "preview": "Email may be slow for about an hour. There’s nothing you need to do.",
+          "time": "7:55 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Microsoft 365 Admin",
+          "subject": "Your password expires today",
+          "preview": "Keep your current password: confirm it below to avoid losing access.",
+          "time": "8:10 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Priya Natarajan",
+          "subject": "Open enrollment reminder",
+          "preview": "Enrollment closes Friday. Make your choices in the benefits portal as usual.",
+          "time": "8:31 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Marcus Reed",
+          "subject": "Q4 forecast deck",
+          "preview": "Thanks for the comments. The updated version is in the Finance channel.",
+          "time": "9:02 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Jake Morrow",
+          "subject": "Lunch Thursday?",
+          "preview": "Tacos for the dock crew at noon. Can you make it?",
+          "time": "9:20 AM"
+        }
+      ]
+    },
+    "options": [
+      "ServiceDesk: maintenance",
+      "Microsoft 365: password",
+      "Priya: enrollment",
+      "Marcus: forecast deck",
+      "Jake: lunch Thursday"
+    ],
+    "answer": "b",
+    "impostor": true,
+    "tells": [
+      {
+        "anchor": "option:b",
+        "text": "No real expiry notice lets you “keep” your password by typing it in."
+      },
+      {
+        "anchor": "option:c",
+        "text": "Points you to the portal you already use, and asks for nothing."
+      }
+    ],
+    "why": "“Keep your current password” is bait to get you to type yours in; real password systems don’t work that way. The others point to places you already use, or ask for nothing.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-ST1",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "email",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "An email from Rachel in sales, sent from her real address, says “Here’s the signed contract we talked about,” with a link. You never talked about a contract, and every check passes."
+    },
+    "options": [
+      "Open it, since it’s from Rachel",
+      "Reply and ask if she sent it",
+      "Ask Rachel on Teams or by phone",
+      "Open it on your phone instead",
+      "Delete it and move on"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "A real address and passing checks can still mean someone else is in Rachel’s mailbox. Ask her another way, since a reply would only reach whoever is in it.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "Rachel says she never sent it, and her Sent folder shows it went to 40 people.",
+        "options": [
+          "Report it to IT so they can pull it",
+          "Reply-all to warn everyone",
+          "Tell her to empty her Sent folder",
+          "Open the link to see what it wants",
+          "Have her change her password tonight"
+        ],
+        "answer": "a",
+        "deadWrong": "d",
+        "why": "IT can pull the email from every inbox at once and lock Rachel’s account, while a reply-all only spreads the link. Her Sent folder is evidence, so it stays."
+      }
+    ]
+  }
+]

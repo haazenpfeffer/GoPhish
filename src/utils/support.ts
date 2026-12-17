@@ -9,6 +9,18 @@
  * reaches a quiet moment (the end of a game, the join screen) doesn't use it up.
  */
 
+/** Where people can chip in for the game's hosting costs (the same page as GuessHue's and Non-Standard Units'). */
+export const SUPPORT_URL = 'https://ko-fi.com/haazenpfeffer'
+
+/** The address without "https://", short enough to type. */
+export const SUPPORT_ADDRESS = SUPPORT_URL.replace(/^https?:\/\//, '')
+
+/** What the reminder says, on the host screen and on phones. */
+export const SUPPORT_WORDS = {
+  title: 'Free to play, not free to host',
+  body: 'Gone Phishin’ has no ads, no sign-up and nothing to buy, but keeping it online costs money every month. If your team got something out of it, a small donation on Ko-fi helps keep it running.',
+}
+
 /** The first visit that gets a reminder: the second, so a first-timer just plays. */
 export const FIRST_REMINDER_VISIT = 2
 /** How many visits pass between reminders after that. */

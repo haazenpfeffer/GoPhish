@@ -66,7 +66,8 @@ export function QuestionStage(props: {
       <div className="mt-[0.5rem] flex min-h-0 flex-1 gap-[1.2rem]">
         <section aria-label={TYPE_INFO[q.type].label} className="flex min-h-0 w-[36rem] shrink-0 flex-col">
           {/* Room above and to the left for the callouts' number badges. */}
-          <FitBox fitKey={`${q.id}:${revealed}`} className="pt-[0.9rem] pl-[1.2rem] text-[0.95rem]">
+          {/* Five pictures take more room than one mock-up, so they may be drawn a little smaller. */}
+          <FitBox fitKey={`${q.id}:${revealed}`} min={q.content.pictures ? 0.72 : undefined} className="pt-[0.9rem] pl-[1.2rem] text-[0.95rem]">
             <Callouts marks={marks}>
               <QuestionView
                 type={q.type}
@@ -112,10 +113,16 @@ function FitBox({ fitKey, min = 0.875, className = '', children }: { fitKey: str
       const outer = box.current
       const content = inner.current
       if (!outer || !content) return
+      // The room inside the box's own padding.
+      const style = getComputedStyle(outer)
+      const room = outer.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
       content.style.fontSize = '1em'
-      const natural = content.scrollHeight
-      const room = outer.clientHeight
-      content.style.fontSize = natural > room ? `${Math.max(min, room / natural)}em` : '1em'
+      let size = 1
+      // Text rewraps as it shrinks, so the first guess can still be a little too big: try again, a few times at most.
+      for (let tries = 0; tries < 4 && content.scrollHeight > room + 0.5 && size > min; tries++) {
+        size = Math.max(min, (size * room) / content.scrollHeight - 0.005)
+        content.style.fontSize = `${size}em`
+      }
     }
     fit()
     // Fit again when the box changes size, when what's inside does (a long answer wrapping), and once the fonts

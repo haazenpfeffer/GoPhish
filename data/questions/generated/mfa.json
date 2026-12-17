@@ -1,0 +1,326 @@
+[
+  {
+    "id": "MFA-N01",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "mfa",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Someone calls saying they’re from IT. To “confirm it’s really you,” they ask you to read back the six-digit code that was just texted to your phone."
+    },
+    "options": [
+      "Read it to them, since they’re from IT",
+      "Hang up and call the help desk",
+      "Ask for their name first, then read it",
+      "Read only the first three digits",
+      "Ask them to text you their number"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "That code is the key to your account, and whoever asks for it is the one trying to get in. Real IT never needs it, so hang up and call them on the number you know.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-R01",
+    "type": "rank-it",
+    "difficulty": "easy",
+    "category": "mfa",
+    "timerSeconds": 45,
+    "prompt": "Best to worst",
+    "content": {
+      "question": "Your phone shows a sign-in approval you didn’t start. Rank these responses from best to worst."
+    },
+    "options": [
+      "Approve it to make it go away",
+      "Deny it, then report it to IT",
+      "Ignore it until it times out",
+      "Deny it and get on with your day"
+    ],
+    "answer": [
+      "b",
+      "d",
+      "c",
+      "a"
+    ],
+    "why": "A prompt you didn’t start means someone has your password. Denying blocks them, and reporting lets IT reset the password before they try again.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight ServiceDesk",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Thursday 2:15 PM",
+        "subject": "Starting Monday: type the number when you sign in",
+        "body": [
+          "Starting Monday, Microsoft Authenticator will ask you to type the two-digit number shown on your sign-in screen, instead of just tapping Approve.",
+          "There’s nothing to set up. If you ever get a prompt with no sign-in screen in front of you, tap Deny and call us.",
+          "ServiceDesk, extension 4357"
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Our own help desk, with no outside-sender banner."
+      },
+      {
+        "anchor": "body:1",
+        "text": "Number matching is a real change that makes accidental approvals harder."
+      },
+      {
+        "anchor": "body:2",
+        "text": "Nothing to set up, no link, and advice that matches what IT always says."
+      }
+    ],
+    "why": "It announces a change without asking you to click or sign in anywhere, and its advice is sound. Not every IT email is a trap.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-S01",
+    "type": "spot-the-tell",
+    "difficulty": "easy",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "IT Support",
+        "fromAddress": "it-support@bluegrassfreight-password.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 6:58 AM",
+        "subject": "Your password expires today",
+        "external": true,
+        "body": [
+          "Your Bluegrass Freight password expires in 3 hours.",
+          "To keep using your current password, confirm it below. Otherwise you may be locked out."
+        ],
+        "links": [
+          {
+            "text": "Keep current password",
+            "href": "hxxps://bluegrassfreight-password[.]com/keep",
+            "style": "button"
+          }
+        ]
+      }
+    },
+    "options": [
+      "The address isn’t our domain",
+      "It came early in the morning",
+      "It mentions your password",
+      "It has a three-hour deadline",
+      "Nothing: passwords do expire"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "bluegrassfreight-password.com isn’t our domain."
+      },
+      {
+        "anchor": "link:1",
+        "text": "“Keep current password” is a button no real IT system has."
+      },
+      {
+        "anchor": "banner",
+        "text": "It came from outside the company."
+      }
+    ],
+    "why": "The domain proves it isn’t our IT, and no real system lets you keep a password by typing it into a link. A deadline in hours is there to rush you.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-N02",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "mfa",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your phone suddenly shows “No service” in the middle of the day. A minute later, your personal email gets a notice that your number was moved to a new SIM card."
+    },
+    "options": [
+      "Restart the phone and wait for service",
+      "Call your carrier on another phone",
+      "Reply to the notice to undo it",
+      "Wait until you’re home on Wi-Fi",
+      "Ignore it; carriers do upgrades"
+    ],
+    "answer": "b",
+    "deadWrong": "e",
+    "why": "Someone may have taken over your number to catch your sign-in codes. Your carrier can undo it quickly, and IT should hear too, since work codes may go to that number.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-ST1",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "mfa",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A caller from “IT” says they’re fixing a problem with your mailbox. A sign-in prompt will appear on your phone, they say, and they read you the two-digit number to type in. The prompt appears."
+    },
+    "options": [
+      "Type the number they read out",
+      "Deny it, then call IT yourself",
+      "Ask them to read the number twice",
+      "Type it, then change your password",
+      "Ask for their employee ID first"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Number matching only protects you when the number comes from a sign-in screen in front of you. A caller reading you a number is signing in as you.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "The help desk says nobody called you. They ask whether you’ve typed your password anywhere unusual lately. You remember a “shared document” sign-in page yesterday.",
+        "options": [
+          "Tell them about it now, in detail",
+          "Say no, since nothing came of it",
+          "Check the page again before telling them",
+          "Mention it if things get worse",
+          "Change your password, then mention it"
+        ],
+        "answer": "a",
+        "deadWrong": "b",
+        "why": "That page is probably where the caller got your password. IT can only close the door if they know how it was opened, and they’re glad to hear it."
+      },
+      {
+        "scenario": "IT resets your password. Since the attacker may already be signed in somewhere, what else has to happen?",
+        "options": [
+          "Sign out every session on every device",
+          "Nothing: the new password locks them out",
+          "Turn MFA off and back on again",
+          "Clear the cookies in your own browser",
+          "Change your laptop’s PIN"
+        ],
+        "answer": "a",
+        "deadWrong": "b",
+        "why": "A session that’s already signed in can keep working after a password change. Ending every session makes everyone, the attacker included, sign in again."
+      }
+    ]
+  },
+  {
+    "id": "MFA-M01",
+    "type": "multiple-choice",
+    "difficulty": "hard",
+    "category": "mfa",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A phishing site can copy Microsoft’s sign-in page perfectly, logo and all. Which habit still protects you?"
+    },
+    "options": [
+      "Checking for your company’s logo",
+      "Looking for the padlock",
+      "Signing in from your bookmark or app",
+      "Approving only when the numbers match",
+      "Trusting pages that already know your email"
+    ],
+    "answer": "c",
+    "deadWrong": "e",
+    "why": "Proxy sites pass your sign-in, even the matching number, straight through to the real Microsoft. Going in through your own bookmark or app means you never land on their copy.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-P02",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "An hour ago you called the help desk because your new phone needs Authenticator set up again.",
+      "email": {
+        "fromName": "Bluegrass Freight ServiceDesk",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 10:47 AM",
+        "subject": "Ticket #51177: MFA reset done",
+        "body": [
+          "As requested on your call this morning, we’ve reset your sign-in methods.",
+          "Next time you sign in, you’ll be asked to set up Authenticator on your new phone. You can also start now at the usual page:",
+          "If you didn’t ask for this, call us right away at extension 4357."
+        ],
+        "links": [
+          {
+            "text": "aka.ms/mysecurityinfo",
+            "href": "hxxps://aka[.]ms/mysecurityinfo",
+            "style": "link"
+          }
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "It matches what you just asked for, down to the ticket."
+      },
+      {
+        "anchor": "link:1",
+        "text": "The link goes where it says: Microsoft’s own short address for security info."
+      },
+      {
+        "anchor": "body:3",
+        "text": "It tells you what to do if you didn’t ask, the way a real help desk does."
+      }
+    ],
+    "why": "It matches something you started, the link goes where it says to Microsoft’s real page, and it asks for nothing more. Context is evidence.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-P03",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You haven’t asked IT for anything this week.",
+      "email": {
+        "fromName": "Bluegrass Freight ServiceDesk",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 7:31 AM",
+        "subject": "Action needed: re-register your MFA by Friday",
+        "body": [
+          "We’re moving everyone to a new MFA system. Scan the code below with your phone’s camera and sign in to keep your access.",
+          "It takes two minutes. Accounts not moved by Friday will be locked."
+        ],
+        "qr": {
+          "caption": "Scan with your phone’s camera"
+        }
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You didn’t start this, and IT hasn’t announced it anywhere else."
+      },
+      {
+        "anchor": "qr",
+        "text": "A QR code moves the sign-in to your phone, away from the company’s protections."
+      },
+      {
+        "anchor": "body:2",
+        "text": "Locked by Friday: pressure."
+      }
+    ],
+    "why": "Even from our real address, a request you didn’t start to sign in through a QR code fails the habit check. Re-register only by going to the security page yourself, or by calling IT.",
+    "source": null,
+    "reviewed": false
+  }
+]

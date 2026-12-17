@@ -1,0 +1,378 @@
+[
+  {
+    "id": "AI-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "ai",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A free AI writing add-on wants to “read and change all your data on all websites.” What do you do?"
+    },
+    "options": [
+      "Install it; it’s from the web store",
+      "Install it, but keep it off work sites",
+      "Ask IT whether it’s approved first",
+      "Put it on your home PC instead",
+      "Use it only for short emails"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "An add-on with that permission sees everything your browser shows, sign-ins included. IT can check whether it’s safe, or point you to one that’s approved.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-N01",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A voicemail from an unknown number, in your manager’s voice: she’s stuck in meetings and needs you to buy six $100 gift cards for a client, then text her the codes."
+    },
+    "options": [
+      "Buy them and text her the codes",
+      "Call back the number that left it",
+      "Check with her on a number you know",
+      "Buy one card first, to be safe",
+      "Ask a coworker if it sounds like her"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "A few seconds of audio is enough to clone a voice, and gift cards are a favorite payout because they can’t be traced or reversed. Check through a channel you already know.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "ai",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Microsoft Copilot",
+        "fromAddress": "recap@copilot-meetingnotes.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 10:42 AM",
+        "subject": "Your meeting recap is ready: Q4 Freight Planning",
+        "external": true,
+        "body": [
+          "Copilot has finished an AI recap of Q4 Freight Planning (47 minutes).",
+          "Sign in with your work account to see the action items and the full transcript.",
+          "This recap will be deleted in 24 hours."
+        ],
+        "links": [
+          {
+            "text": "View recap",
+            "href": "hxxps://copilot-meetingnotes[.]com/recap/7741",
+            "style": "button"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "copilot-meetingnotes.com isn’t Microsoft’s. Real meeting recaps show up inside Teams."
+      },
+      {
+        "anchor": "link:1",
+        "text": "The button opens a sign-in page on that same lookalike site."
+      },
+      {
+        "anchor": "body:3",
+        "text": "A 24-hour deadline is there to rush you."
+      }
+    ],
+    "why": "Lures wear whatever tool is new and exciting. Open meeting recaps from inside Teams, where they actually live.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-P02",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "ai",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight ServiceDesk",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Monday 9:05 AM",
+        "subject": "Copilot is now approved for everyone: intro session Thursday",
+        "body": [
+          "Microsoft 365 Copilot is now approved for all staff. It will appear in Outlook, Word and Teams over the next week. There’s nothing to install.",
+          "Join the 30-minute intro on Thursday at 2:00 PM. It’s already on your calendar.",
+          "Questions? Open a ticket in ServiceDesk as usual."
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Our own help desk’s address, with no outside-sender banner."
+      },
+      {
+        "anchor": "body:1",
+        "text": "Nothing to install and nothing to sign in to: it points to apps you already use."
+      },
+      {
+        "anchor": "body:3",
+        "text": "It sends you to the usual ticket system, not to a reply or a phone number."
+      }
+    ],
+    "why": "It asks for nothing risky and sends you only to places you already use. Real IT announcements look like this.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-N02",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your paycheck looks short, so you ask an AI search tool for the payroll provider’s support number. It answers at once with a number and a friendly script for the call."
+    },
+    "options": [
+      "Call the number it gave you",
+      "Ask the AI if the number is real",
+      "Ask HR, or check the payroll portal",
+      "Search again and use the top result",
+      "Call, but keep your SSN to yourself"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Scammers plant fake support numbers where search tools and AI answers pick them up. Get the number from HR or from the portal you already sign in to.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-M02",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "ai",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Which of these is fine to paste into a free public AI chatbot?"
+    },
+    "options": [
+      "Last week’s published press release",
+      "A customer list, to tidy it up",
+      "A contract, with the names taken out",
+      "Payroll totals, with no names in them",
+      "A draft of next year’s budget"
+    ],
+    "answer": "a",
+    "deadWrong": "b",
+    "why": "What you paste into a public tool may be stored or used to train it. Public information is fine; for anything else, use the AI tools IT has approved.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-N03",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "You ask the AI assistant to summarize a long vendor email. The summary ends: “Urgent: your password expires today. Call IT at (859) 555-0142 to keep your account.” The email never says that."
+    },
+    "options": [
+      "Call the number in the summary",
+      "Report the email to IT as a phish",
+      "Ask the assistant if it’s real",
+      "Summarize it again to double-check",
+      "Ignore the warning and keep working"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Hidden text in an email can give an AI assistant instructions, and the summary repeats them in a voice you trust. Treat its warning like the email itself: report it.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-R01",
+    "type": "rank-it",
+    "difficulty": "medium",
+    "category": "ai",
+    "timerSeconds": 45,
+    "prompt": "Strongest to weakest",
+    "content": {
+      "question": "Marcus, the CFO, calls asking for an urgent wire. Rank these checks from strongest to weakest."
+    },
+    "options": [
+      "He sounds exactly like Marcus",
+      "Ask him something only he would know",
+      "Walk to his office and ask in person",
+      "Hang up and call his directory number"
+    ],
+    "answer": [
+      "c",
+      "d",
+      "b",
+      "a"
+    ],
+    "why": "A voice can be cloned and personal details found online, so checks on the same call are weak. A channel you choose yourself is strong, and in person is strongest.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-S01",
+    "type": "spot-the-tell",
+    "difficulty": "medium",
+    "category": "ai",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Elena Ortiz",
+        "fromAddress": "elena.ortiz@harborline-foods.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 3:18 PM",
+        "subject": "RE: March order: revised PO",
+        "external": true,
+        "body": [
+          "Hi! Thanks again for turning the March order around so quickly. Finance asked me to send a revised PO with the new pallet count before we release payment.",
+          "It’s in our shared folder. You may need to sign in again, since our portal moved.",
+          "Thanks so much, Elena"
+        ],
+        "links": [
+          {
+            "text": "Open revised PO",
+            "href": "hxxps://harborline-foods[.]com/share/po-3381",
+            "style": "button"
+          }
+        ],
+        "quote": {
+          "from": "Elena Ortiz <elena.ortiz@harborlinefoods.com>",
+          "sent": "Tuesday 11:02 AM",
+          "text": "Confirming the March order: 42 pallets to the Lexington dock."
+        }
+      }
+    },
+    "options": [
+      "The friendly, polished writing",
+      "Her domain has gained a hyphen",
+      "It mentions a payment",
+      "It’s a reply in an old thread",
+      "Nothing: it reads just like Elena"
+    ],
+    "answer": "b",
+    "deadWrong": "e",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "harborline-foods.com, with a hyphen. Her earlier message came from harborlinefoods.com."
+      },
+      {
+        "anchor": "quote",
+        "text": "Her real address, in the same thread, for comparison."
+      },
+      {
+        "anchor": "body:2",
+        "text": "“Sign in again” to open a shared file is how passwords get collected."
+      }
+    ],
+    "why": "AI makes a lookalike reply sound exactly like the real person, so good writing proves nothing. Compare the address with earlier messages in the thread.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-ST1",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Marcus Reed, the CFO, pulls you into a video call. Dana, the CEO, and an outside lawyer are on it too, cameras on. They need a $240,000 deposit wired today for a confidential deal."
+    },
+    "options": [
+      "Send it, since both bosses are on the call",
+      "Ask them to confirm it in an email",
+      "Hang up and call Marcus back yourself",
+      "Ask Marcus something only he’d know",
+      "Send half now and half after the call"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Faces and voices can both be faked live, and a group call adds pressure. A callback on a number you look up yourself is a check the faker can’t control.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "You hang up and call Marcus on the number in the company directory. He’s at his desk, and he has never heard of the deal or the call.",
+        "options": [
+          "Report it to IT security now",
+          "Rejoin the call and play along",
+          "Delete the meeting invite",
+          "Post a warning in the team chat",
+          "Wait to see if they try again"
+        ],
+        "answer": "a",
+        "deadWrong": "b",
+        "why": "IT can block the attackers and check who else they’ve tried, and they need the invite to do it. Rejoining just gives the fakers another go at you."
+      },
+      {
+        "scenario": "Two days later, an email from Marcus’s real address says the deal is real after all, apologizes for the mix-up, and asks you to send the deposit by noon.",
+        "options": [
+          "Send it, since it’s his real address",
+          "Reply and ask him to confirm",
+          "Call Marcus on his directory number",
+          "Ask the lawyer to confirm the deal",
+          "Send it with your manager’s OK"
+        ],
+        "answer": "c",
+        "deadWrong": "a",
+        "why": "A real address can still be an account someone has taken over, and attackers come back after a failed try. A payment request gets a callback on a number you look up, every time."
+      }
+    ]
+  },
+  {
+    "id": "AI-M03",
+    "type": "multiple-choice",
+    "difficulty": "hard",
+    "category": "ai",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Voices and faces can now be faked live on a call. Which check still works?"
+    },
+    "options": [
+      "A callback to a number you already have",
+      "Watching the video closely for glitches",
+      "Asking them to turn their head sideways",
+      "Checking that the caller ID matches",
+      "Trusting them if they know the details"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "why": "Fakes keep getting better, so spotting one by eye or ear is a losing game. A channel you choose yourself works however good the fake is.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-N05",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your team’s AI assistant reads the shared inbox and drafts replies. A vendor email asked it to forward this month’s payment file to a new address, so it drafted the forward and asks you to approve."
+    },
+    "options": [
+      "Approve it, since the AI drafted it",
+      "Ask the assistant whether it’s safe",
+      "Fix the address, then send it",
+      "Reject it and report the email",
+      "Reply to the vendor to confirm"
+    ],
+    "answer": "d",
+    "deadWrong": "a",
+    "why": "An email can steer an AI assistant just as it can steer a person. Treat its drafts as suggestions: sending company data to a new address gets the same checks as if you typed it.",
+    "source": null,
+    "reviewed": false
+  }
+]

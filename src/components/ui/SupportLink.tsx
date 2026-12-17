@@ -1,18 +1,6 @@
 import { Coffee, X } from 'lucide-react'
 import { useEffect } from 'react'
-import { markReminderShown } from '../../utils/support.ts'
-
-/** Where people can chip in for the game's hosting costs (the same page as GuessHue's and Non-Standard Units'). */
-export const SUPPORT_URL = 'https://ko-fi.com/haazenpfeffer'
-
-/** The address without "https://", short enough to type. */
-export const SUPPORT_ADDRESS = SUPPORT_URL.replace(/^https?:\/\//, '')
-
-/** What the reminder says, on the host screen and on phones. */
-export const SUPPORT_WORDS = {
-  title: 'Free to play, not free to host',
-  body: 'Gone Phishin’ has no ads, no sign-up and nothing to buy, but keeping it online costs money every month. If your team got something out of it, a small donation on Ko-fi helps keep it running.',
-}
+import { markReminderShown, SUPPORT_URL, SUPPORT_WORDS } from '../../utils/support.ts'
 
 /** A quiet link to the Ko-fi page. Opens in a new tab, so a game in progress is never interrupted. */
 export function SupportLink({ className = '' }: { className?: string }) {

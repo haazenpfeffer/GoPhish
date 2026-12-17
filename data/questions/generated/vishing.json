@@ -1,0 +1,440 @@
+[
+  {
+    "id": "VI-N01",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A caller says he’s from your bank’s fraud department. He says there’s a suspicious charge on the company card and asks you to read him the card number and the code on the back."
+    },
+    "options": [
+      "Read it to him to stop the charge",
+      "Give only the last four digits",
+      "Hang up and call the bank",
+      "Ask him to email you instead",
+      "Ask him to read your address first"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "A real fraud team already has your card number and won’t ask for the code on the back. Hang up and call the number printed on the card to reach the real bank.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-I01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "question": "Five texts on your phone. Which one is the impostor?",
+      "pictures": [
+        {
+          "look": "text",
+          "from": "Main St Pharmacy",
+          "text": "Your prescription is ready for pickup. Reply STOP to opt out."
+        },
+        {
+          "look": "text",
+          "from": "Dr. Patel’s Office",
+          "text": "Reminder: cleaning Tuesday at 10:30 AM. Call us if you need to reschedule."
+        },
+        {
+          "look": "text",
+          "from": "+1 (202) 555-0173",
+          "text": "USPS: your package is on hold for a $1.99 fee. Pay within 12 hours or it will be returned."
+        },
+        {
+          "look": "text",
+          "from": "Bluegrass Freight",
+          "text": "Office closed today due to snow. Watch your email for updates."
+        },
+        {
+          "look": "text",
+          "from": "Your Bank",
+          "text": "A $42.18 charge was made on your card ending 0420. Check it in the app if you don’t recognize it."
+        }
+      ]
+    },
+    "options": [
+      "Pharmacy: ready for pickup",
+      "Dentist: Tuesday cleaning",
+      "USPS: $1.99 fee",
+      "Office: closed for snow",
+      "Bank: $42.18 charge"
+    ],
+    "answer": "c",
+    "impostor": true,
+    "tells": [
+      {
+        "anchor": "option:c",
+        "text": "A tiny fee, a deadline, and a random number: the package-text script."
+      },
+      {
+        "anchor": "option:e",
+        "text": "Sends you to the app you already have, not a link."
+      }
+    ],
+    "why": "A small fee and a countdown are the usual package-text hooks. The others are routine, and none asks you to pay or sign in from a text.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A Teams message from “Help Desk” has an External label next to the name. What does that label tell you?"
+    },
+    "options": [
+      "It’s from someone outside our company",
+      "It’s from a trusted partner",
+      "It’s from our IT team’s other account",
+      "It’s from someone working from home",
+      "It’s verified by Microsoft"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "why": "External means the account belongs to another organization, and anyone can name their account Help Desk. Our real IT team shows up as internal.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-N02",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A caller says he’s from the county tax office. Bluegrass Freight owes back taxes, he says, and unless you pay today with gift cards, a deputy will come to the office."
+    },
+    "options": [
+      "Buy the gift cards to avoid trouble",
+      "Ask for the amount in writing",
+      "Hang up and tell finance",
+      "Offer to pay part of it now",
+      "Ask him which deputy is coming"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "No government office takes gift cards or sends a deputy over a phone bill. Finance can check what the company really owes.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-M02",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Your phone shows a call from “Bluegrass Freight IT” with our main office number. What does that prove?"
+    },
+    "options": [
+      "That it’s really IT calling",
+      "That they’re in the building",
+      "Nothing; it can be faked",
+      "That the number is on file",
+      "That it’s safe to share codes"
+    ],
+    "answer": "c",
+    "deadWrong": "e",
+    "why": "Callers can make any name and number show up on your screen. If the call asks for anything, hang up and call back on a number you look up.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "TotalSecure 360 Billing",
+        "fromAddress": "billing@totalsecure360-renewals.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 6:12 AM",
+        "subject": "Your subscription renewed: $499.99",
+        "external": true,
+        "body": [
+          "Thank you for renewing TotalSecure 360 Premium Protection. Your card has been charged $499.99 for one year.",
+          "Didn’t authorize this? Call our billing team within 24 hours for a full refund: (859) 555-0168.",
+          "Order #TS-88214"
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "subject",
+        "text": "A big charge you don’t remember, there to make you call."
+      },
+      {
+        "anchor": "body:2",
+        "text": "The way out is a phone number. The scam happens on the call."
+      },
+      {
+        "anchor": "banner",
+        "text": "From outside, for a product we don’t use."
+      }
+    ],
+    "why": "This lure has no link at all: the “refund” call is where they ask for remote access or bank details. Check charges in your own account, not with the number in the email.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-N03",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A caller from “IT support” says your laptop is sending errors. He asks you to open Quick Assist and read him the six-digit code so he can fix it."
+    },
+    "options": [
+      "Read him the code",
+      "Call the help desk yourself",
+      "Ask him for his employee ID",
+      "Read the code, then watch him",
+      "Ask which errors he’s seeing"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "That code hands your screen and mouse to whoever has it. Only share one in a session you started, with the help desk on a number you know.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-N04",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A caller from Harborline Foods says their system crashed. To fix their records, she asks you to read back the bank account Bluegrass Freight last paid them on."
+    },
+    "options": [
+      "Read it back to help them",
+      "Read back only the last four digits",
+      "Call back on the number on file",
+      "Ask her to email the request",
+      "Ask for her name and title first"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Account details help a scammer make a fake bank change look real. A callback on the number in your vendor file reaches the real Harborline.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-M03",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A caller knows your name, your job title and your manager’s name. What does that prove?"
+    },
+    "options": [
+      "That they work here",
+      "That they’re a partner",
+      "That HR gave them your details",
+      "Very little; it’s easy to find",
+      "That they’ve met you before"
+    ],
+    "answer": "d",
+    "deadWrong": "a",
+    "why": "Names, titles and org charts are on LinkedIn and company websites. Knowing them is the start of a good script, not proof of who’s calling.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-I02",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "question": "Five new chat requests in Teams. Which one is the impostor?",
+      "pictures": [
+        {
+          "look": "chat",
+          "name": "Jake Morrow",
+          "org": "Bluegrass Freight",
+          "text": "Can you cover the 2 PM dock call? Running late."
+        },
+        {
+          "look": "chat",
+          "name": "Priya Natarajan",
+          "org": "Bluegrass Freight",
+          "text": "Your open enrollment form is missing a signature."
+        },
+        {
+          "look": "chat",
+          "name": "IT Support",
+          "org": "Security Ops Team",
+          "external": true,
+          "text": "We’re fixing the spam flood. Join my call so I can clean your mailbox."
+        },
+        {
+          "look": "chat",
+          "name": "Rachel Kim",
+          "org": "Bluegrass Freight",
+          "text": "Do you have the Harborline quote? Client’s asking."
+        },
+        {
+          "look": "chat",
+          "name": "ServiceDesk",
+          "org": "Bluegrass Freight",
+          "text": "Your ticket for the new monitor is approved. It ships Monday."
+        }
+      ]
+    },
+    "options": [
+      "Jake: dock call",
+      "Priya: enrollment form",
+      "IT Support: spam flood",
+      "Rachel: Harborline quote",
+      "ServiceDesk: new monitor"
+    ],
+    "answer": "c",
+    "impostor": true,
+    "tells": [
+      {
+        "anchor": "option:c",
+        "text": "An External account calling itself IT Support and asking for a call."
+      },
+      {
+        "anchor": "option:e",
+        "text": "The real help desk, internal, asking for nothing."
+      }
+    ],
+    "why": "Our help desk is internal, so an External “IT Support” asking to join a call is the warning. The others are coworkers asking for ordinary things.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-ST1",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "You work the help desk. A caller says he’s Marcus Reed, the CFO, at an airport. He got a new phone and needs his MFA reset now to approve a payment before his flight boards."
+    },
+    "options": [
+      "Reset it; he’s the CFO",
+      "Ask his birthday to confirm",
+      "Call Marcus on his directory number",
+      "Reset it, then email him to tell him",
+      "Ask him to hold while you ask around"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "A reset hands the account to whoever’s on the line, and an urgent executive is the classic setup. Calling back on the number in the directory reaches the real Marcus.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "Five minutes later, the same caller rings back, angry. He says the payment will fail, he’ll miss his flight, and he’s calling your manager.",
+        "options": [
+          "Hold firm and tell your manager",
+          "Reset it before it gets worse",
+          "Reset it, but log the call",
+          "Ask a coworker to take the call",
+          "Put him on hold until he calms down"
+        ],
+        "answer": "a",
+        "deadWrong": "b",
+        "why": "Anger and threats are the second half of the same script. Your manager will back a verified process, and a real CFO can wait for a callback."
+      }
+    ]
+  },
+  {
+    "id": "VI-N05",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your phone shows your bank’s real number. The caller knows your last few transactions and says hackers are in your account. To protect your money, he wants you to move it to a “safe account” he’ll give you."
+    },
+    "options": [
+      "Move it to the safe account",
+      "Move only part of it, to be safe",
+      "Hang up and call the bank yourself",
+      "Ask him to prove he’s from the bank",
+      "Stay on the line and check your app"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Banks never ask you to move money to keep it safe, and the number on screen can be faked. Hang up and call the bank yourself, using the number on your card.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-N06",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "An external Teams account named “Bluegrass Freight IT” calls you about a new security agent. They say Jake on your team already installed it, and they send you the download link."
+    },
+    "options": [
+      "Install it; Jake already did",
+      "Ask Jake if he installed it",
+      "Call the help desk on 4357",
+      "Install it, but on your personal laptop",
+      "Ask them for the ticket number"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Real IT is internal and pushes software through managed tools, not links in a call. Naming a coworker is there to make it feel normal, so check with the help desk.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P02",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "ServiceDesk",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Monday 9:15 AM",
+        "subject": "Ticket #51344: we couldn’t reach you",
+        "body": [
+          "Hi, we tried to call about your ticket for the second monitor but couldn’t reach you.",
+          "When you have a minute, call the help desk at extension 4357, or use the number on the intranet IT page. Mention ticket #51344.",
+          "Thanks, ServiceDesk"
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Our real help desk address, with no outside banner."
+      },
+      {
+        "anchor": "body:2",
+        "text": "It sends you to numbers you already know: the extension and the intranet."
+      },
+      {
+        "anchor": "subject",
+        "text": "About a ticket you opened, with no deadline."
+      }
+    ],
+    "why": "It follows up on a ticket you opened and points you to numbers you can find yourself. A legit callback request never needs you to trust a number it supplies.",
+    "source": null,
+    "reviewed": false
+  }
+]

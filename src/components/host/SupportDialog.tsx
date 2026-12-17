@@ -1,10 +1,9 @@
 import { Coffee } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect } from 'react'
-import { markReminderShown } from '../../utils/support.ts'
+import { markReminderShown, SUPPORT_ADDRESS, SUPPORT_URL, SUPPORT_WORDS } from '../../utils/support.ts'
 import { Button } from '../ui/Button.tsx'
 import { Modal } from '../ui/Modal.tsx'
-import { SUPPORT_ADDRESS, SUPPORT_URL, SUPPORT_WORDS } from '../ui/SupportLink.tsx'
 
 /**
  * The donation reminder on the host screen, for repeat visitors (see

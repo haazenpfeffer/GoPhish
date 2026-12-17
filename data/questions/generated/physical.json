@@ -1,0 +1,318 @@
+[
+  {
+    "id": "PH-N01",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "You’re heading out to lunch. Your laptop is open on your desk, showing your email and a customer spreadsheet."
+    },
+    "options": [
+      "Lock it with Windows+L",
+      "Turn the screen brightness down",
+      "Close the spreadsheet only",
+      "Leave it; the office needs a badge",
+      "Ask a neighbor to keep an eye on it"
+    ],
+    "answer": "a",
+    "deadWrong": "d",
+    "why": "Windows+L takes a second and keeps your account from being used while you’re away. A badge door keeps strangers out, but not everyone inside needs your access.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "physical",
+    "timerSeconds": 20,
+    "content": {
+      "question": "You’re done with a printed payroll report. Where does it go?"
+    },
+    "options": [
+      "The recycling bin",
+      "Your desk drawer, for now",
+      "The locked shred bin",
+      "Home with you, to shred there",
+      "Torn in half, in the trash"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Paper with names and pay on it is as sensitive as the file it came from. The locked shred bin is the one place it can’t be read again.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-N02",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A man you don’t recognize, with no visitor badge, stops you in the hallway and asks where the server room is. He says he’s here to check the cooling."
+    },
+    "options": [
+      "Point him to the server room",
+      "Walk him to reception to sign in",
+      "Ignore him and keep walking",
+      "Ask his name, then show him the way",
+      "Let him wait at your desk"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Every visitor signs in at reception, where someone can check that the visit is expected. Walking him there is helpful and safe at the same time.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-M02",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "physical",
+    "timerSeconds": 20,
+    "content": {
+      "question": "You send a confidential HR document to the shared printer. What’s the best habit?"
+    },
+    "options": [
+      "Pick it up right away",
+      "Grab it at the end of the day",
+      "Ask whoever’s nearby to bring it",
+      "Print two copies, in case",
+      "Leave it; nobody reads printouts"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "why": "Printouts left on a shared printer get read, picked up by mistake or walked off with. Collect them right away, or use secure print if the printer has it.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-ST2",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A man in a uniform, carrying a clipboard, says he’s from the HVAC company and needs to get into the network closet to check a sensor. Nobody told you he was coming."
+    },
+    "options": [
+      "Let him in; it’s a safety check",
+      "Ask for ID, then let him in",
+      "Check with facilities first",
+      "Call the number on his work order",
+      "Ask him to come back tomorrow"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "A uniform and a clipboard are easy to get. Facilities knows whether a visit is booked, and the number on his own paperwork would only reach his friends.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "Facilities has no visit booked. When you tell him, he gets annoyed, says his boss will call yours, and heads for the exit.",
+        "options": [
+          "Tell security what happened",
+          "Follow him out to get his license plate",
+          "Apologize and let him in after all",
+          "Forget it, since he left",
+          "Post about it in the team chat"
+        ],
+        "answer": "a",
+        "deadWrong": "c",
+        "why": "Pushback when you check is part of the script, so holding firm was right. Security can watch for him and warn the front desk; the chasing is their job."
+      }
+    ]
+  },
+  {
+    "id": "PH-N03",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A new sticker on the break room coffee machine says: “Coffee rewards! Scan to sign in with your Microsoft 365 account and get a free drink every week.”"
+    },
+    "options": [
+      "Scan it and sign in for the free drink",
+      "Report the sticker to IT",
+      "Scan it, but skip the sign-in",
+      "Peel it off and throw it away",
+      "Warn your coworkers by text"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Anyone can stick a QR code anywhere, and this one wants your work password. Reporting it lets IT check where it goes and warn anyone who already scanned it.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-N04",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A coworker’s badge stopped working this morning. She asks to borrow yours for the day, since you sit right next to each other."
+    },
+    "options": [
+      "Lend it; she works here too",
+      "Badge her in each time instead",
+      "Send her to security for a loaner",
+      "Lend it, but get it back by lunch",
+      "Tell her to follow someone in"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Every swipe is logged to your name, and security can issue her a temporary badge in minutes. A badge is like a password: it’s yours alone.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-N05",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "In the lobby you see two networks: the usual “BGF-Guest,” which needs the password on the front desk sign, and a new open one called “BGF-Guest-Free.”"
+    },
+    "options": [
+      "Use the open one; it’s quicker",
+      "Use the real one and tell IT",
+      "Use the open one for email only",
+      "Use whichever has a stronger signal",
+      "Use the open one with a VPN"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Anyone can set up a network with a familiar name and watch what passes through it. Use the one you were told about, and a quick word to IT gets the copy looked at.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-M03",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "physical",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Why shouldn’t you post a photo with your work badge showing?"
+    },
+    "options": [
+      "It can be copied from the photo",
+      "It shows your job title",
+      "HR doesn’t allow selfies at work",
+      "It’s fine if your face is hidden",
+      "It shows which desk you sit at"
+    ],
+    "answer": "a",
+    "deadWrong": "d",
+    "why": "A clear photo is enough to make a convincing copy of a badge. Turn it around, or leave it out of the shot.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-ST1",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Someone with a real-looking Bluegrass Freight badge and a laptop bag asks you to badge them into the server room. Theirs “isn’t set up for that door yet,” they say, and they name your IT manager."
+    },
+    "options": [
+      "Badge them in; they named your manager",
+      "Ask to see their badge up close",
+      "Call your IT manager to check",
+      "Let them in and stay with them",
+      "Ask which team they’re on"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "A badge can be faked and a manager’s name is easy to learn. A quick call to the person they named settles it, and a real coworker won’t mind waiting.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "Your IT manager has never heard of them. When you hang up, the visitor is already walking off toward the stairs.",
+        "options": [
+          "Tell security where they went",
+          "Follow them and ask them to stop",
+          "Let it go, since they’re leaving",
+          "Post a warning in the team chat",
+          "Email facilities about it later"
+        ],
+        "answer": "a",
+        "deadWrong": "c",
+        "why": "Someone who tried for the server room may try another door on the way out. Security can find them; following them yourself isn’t safe or needed."
+      }
+    ]
+  },
+  {
+    "id": "PH-N06",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A letter on Summit Pallet letterhead arrives by mail, signed by Tom Garza, announcing new bank details. It lists Tom’s real phone number, plus a “new direct line” for questions."
+    },
+    "options": [
+      "Update it; paper letters are hard to fake",
+      "Call the new direct line to confirm",
+      "Call the number in your vendor file",
+      "Email Tom to ask if he sent it",
+      "Wait for the next invoice to see"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Letterhead costs nothing to copy, and a real number printed beside a fake one lends it trust. Bank changes get confirmed on the number in your own records, however they arrive.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-N07",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "physical",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A courier arrives with a new laptop “from IT” to swap for yours today. The paperwork has your name and the right ticket number, and he’s in a hurry to collect the old one."
+    },
+    "options": [
+      "Hand it over; the ticket matches",
+      "Check with the help desk first",
+      "Ask for the courier’s company ID",
+      "Swap it, but wipe your files first",
+      "Call the number on his paperwork"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Ticket numbers and names leak in emails and screenshots, and a work laptop is a key to the company. A quick call to the help desk confirms any swap before your laptop leaves.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "PH-M04",
+    "type": "multiple-choice",
+    "difficulty": "hard",
+    "category": "physical",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Someone looks like they belong: right clothes, coffee in hand, a badge on a lanyard. Which habit stops tailgating anyway?"
+    },
+    "options": [
+      "Everyone badges in, every time",
+      "Hold the door for people you know",
+      "Ask newcomers which team they’re on",
+      "Let in anyone with a visible badge",
+      "Check that the badge is the right color"
+    ],
+    "answer": "a",
+    "deadWrong": "d",
+    "why": "A lanyard and confidence are easy to fake, and even a real badge may have been switched off. When everyone swipes their own, nobody has to judge who looks like they belong.",
+    "source": null,
+    "reviewed": false
+  }
+]

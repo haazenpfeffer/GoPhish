@@ -1,0 +1,437 @@
+[
+  {
+    "id": "BEC-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Dana Whitlock",
+        "fromAddress": "dana.whitlock@bluegrassfreight-mail.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 7:48 AM",
+        "subject": "Are you available?",
+        "external": true,
+        "body": [
+          "I need a favor. I’m buying gift cards for a few clients as a thank-you and can’t step out of this meeting.",
+          "Can you pick up five $200 gift cards this morning? Scratch off the backs and email me photos of the codes. You’ll be paid back today.",
+          "Dana"
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "bluegrassfreight-mail.com isn’t our domain. Ours is bluegrassfreight.com."
+      },
+      {
+        "anchor": "banner",
+        "text": "Our CEO’s email wouldn’t come from outside the company."
+      },
+      {
+        "anchor": "body:2",
+        "text": "Photos of gift-card codes: that’s the payout."
+      }
+    ],
+    "why": "Gift cards are a scammer’s favorite because they’re cash that can’t be traced or clawed back. A money request from a boss gets checked on a number you already have.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-P02",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Marcus Reed",
+        "fromAddress": "marcus.reed@bluegrassfreight.com",
+        "to": "finance-team@bluegrassfreight.com",
+        "sent": "Wednesday 8:30 AM",
+        "subject": "Reminder: October expense reports due Friday",
+        "body": [
+          "Hi all, a reminder that October expense reports are due by the end of Friday so we can close the month on time.",
+          "Submit them in the expense system as usual. Receipts over $75 need a photo attached.",
+          "Thanks, Marcus"
+        ],
+        "links": [
+          {
+            "text": "expenses.bluegrassfreight.com",
+            "href": "hxxps://expenses[.]bluegrassfreight[.]com",
+            "style": "link"
+          }
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Marcus’s real address on our own domain, with no outside banner."
+      },
+      {
+        "anchor": "link:1",
+        "text": "The link goes where it says: our own expense system."
+      },
+      {
+        "anchor": "body:2",
+        "text": "A routine ask: no money moving, no password requested."
+      }
+    ],
+    "why": "A normal deadline, our own address, and a link that goes where it says to our own system. Plenty of email from the boss is just email from the boss.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-N01",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "bec",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "You work in payroll. An email from a warehouse supervisor’s address asks you to switch his direct deposit to a new bank before Friday’s payroll. He says he’s on the road and can’t call."
+    },
+    "options": [
+      "Update it now so he’s paid on time",
+      "Reply and ask for a voided check",
+      "Check with him on a number on file",
+      "Ask him to send it from his phone",
+      "Change it after Friday’s payroll"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Payroll diversion starts with a believable email from a real-looking address. A change to where pay goes is confirmed by phone or in person, using details you already have.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "bec",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Which of these emails most needs a call-back before you act on it?"
+    },
+    "options": [
+      "A request for last month’s sales report",
+      "A vendor’s new bank account details",
+      "A new hire’s first-day schedule",
+      "A meeting moved to Thursday",
+      "None, if the sender is internal"
+    ],
+    "answer": "b",
+    "deadWrong": "e",
+    "why": "A change to where money goes is what business email scams are after. It always gets a call to a number you already have, however real the email looks.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-S01",
+    "type": "spot-the-tell",
+    "difficulty": "easy",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Marcus Reed",
+        "fromAddress": "marcus.reed@bluegrassfreigth.com",
+        "to": "payroll@bluegrassfreight.com",
+        "sent": "Today 4:41 PM",
+        "subject": "W-2s needed tonight",
+        "external": true,
+        "body": [
+          "I need a copy of every employee’s 2026 W-2 for a meeting with our auditors first thing tomorrow.",
+          "Please send them as one PDF to this address tonight, and keep this between us for now.",
+          "Marcus"
+        ]
+      }
+    },
+    "options": [
+      "It was sent late in the day",
+      "The domain is spelled “freigth”",
+      "It comes from the CFO",
+      "It asks for tax forms",
+      "Nothing: the CFO can ask for W-2s"
+    ],
+    "answer": "b",
+    "deadWrong": "e",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "bluegrassfreigth.com: the i and the g are swapped. Ours is bluegrassfreight.com."
+      },
+      {
+        "anchor": "banner",
+        "text": "It came from outside the company."
+      },
+      {
+        "anchor": "body:2",
+        "text": "Everyone’s tax data in one file, tonight, kept quiet: the classic W-2 scam."
+      }
+    ],
+    "why": "The swapped letters prove it isn’t our CFO. W-2s hold everything needed for identity theft, so a request for them gets a phone call even when the address looks right.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-I01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "question": "Your inbox this morning. Which email is the impostor?",
+      "pictures": [
+        {
+          "look": "inbox",
+          "from": "ServiceDesk",
+          "subject": "Ticket #51022 closed: printer fixed",
+          "preview": "Your ticket has been resolved. Reply if it’s still giving you trouble.",
+          "time": "8:02 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Priya Natarajan",
+          "subject": "Benefits fair is Thursday",
+          "preview": "Stop by the break room between 11 and 2 to meet our providers.",
+          "time": "8:15 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Dana Whitlock",
+          "subject": "Are you at your desk?",
+          "preview": "Need a quick favor. I’m in meetings all day, so email only. Can you pick up some gift cards…",
+          "time": "8:21 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Tom Garza",
+          "subject": "Invoice #2317 attached",
+          "preview": "Here’s this month’s invoice. Same terms as always. Thanks!",
+          "time": "8:40 AM"
+        },
+        {
+          "look": "inbox",
+          "from": "Teams",
+          "subject": "You were mentioned in Dock Schedule",
+          "preview": "Jake Morrow mentioned you: can we move Friday’s pickup to 3?",
+          "time": "9:03 AM"
+        }
+      ]
+    },
+    "options": [
+      "ServiceDesk: ticket closed",
+      "Priya: benefits fair",
+      "Dana: at your desk?",
+      "Tom: invoice attached",
+      "Teams: you were mentioned"
+    ],
+    "answer": "c",
+    "impostor": true,
+    "tells": [
+      {
+        "anchor": "option:c",
+        "text": "“Email only,” a rush, and gift cards: the CEO-fraud script."
+      },
+      {
+        "anchor": "option:d",
+        "text": "Same vendor, same terms, nothing changed: routine."
+      }
+    ],
+    "why": "The gift-card ask and the “email only” line give it away: both keep you from checking. The others are routine and ask for nothing risky.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-P03",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Tom Garza",
+        "fromAddress": "tom.garza@summitpallet.com",
+        "to": "ap@bluegrassfreight.com",
+        "sent": "Monday 10:12 AM",
+        "subject": "Summit Pallet invoice #2317",
+        "external": true,
+        "body": [
+          "Hi team, attached is our invoice for October’s pallet delivery.",
+          "Payment terms are net 30 as usual, to the same account you have on file.",
+          "Thanks, Tom Garza, Summit Pallet"
+        ],
+        "attachments": [
+          {
+            "name": "Invoice_2317.pdf",
+            "size": "184 KB"
+          }
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "summitpallet.com, the same address Tom has always used."
+      },
+      {
+        "anchor": "body:2",
+        "text": "Nothing about the payment has changed."
+      },
+      {
+        "anchor": "banner",
+        "text": "Vendors are outside the company, so the banner is expected here."
+      }
+    ],
+    "why": "A known vendor, the usual address, and no change to where money goes: that’s routine. The outside banner is expected for a vendor; it isn’t a verdict.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-N02",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "bec",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A caller says he’s an attorney handling a confidential acquisition for Dana. He says she told him you’d help, and he needs the escrow deposit wired today. He offers his bar number."
+    },
+    "options": [
+      "Wire it, since Dana has approved it",
+      "Look up his bar number online",
+      "Call Dana on her known number",
+      "Ask him to send the details by email",
+      "Call the number on his firm’s website"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Secrecy and borrowed authority are how this scam works, and “Dana said so” can’t be checked on the same call. Check with the person whose name is being used, on a number you already know.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-R01",
+    "type": "rank-it",
+    "difficulty": "medium",
+    "category": "bec",
+    "timerSeconds": 45,
+    "prompt": "First to last",
+    "content": {
+      "question": "A vendor emails to change their bank details. Put these steps in order, first to last."
+    },
+    "options": [
+      "Update the bank details",
+      "Call the vendor to confirm the change",
+      "Find the vendor’s number in your own records",
+      "Have a second person approve the change"
+    ],
+    "answer": [
+      "c",
+      "b",
+      "d",
+      "a"
+    ],
+    "why": "The number comes from your own records, never the email, before you call. A second person then checks the work before any money can move.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-N03",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "bec",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "The HR system sends its usual notice: “Your direct deposit account was updated.” You didn’t change anything."
+    },
+    "options": [
+      "Use the notice’s link to change it back",
+      "Ignore it; it’s probably a glitch",
+      "Reply to the notice to ask about it",
+      "Call HR and IT on numbers you know",
+      "Change your email password and wait"
+    ],
+    "answer": "d",
+    "deadWrong": "b",
+    "why": "Someone may have your password and be redirecting your pay. HR can freeze the change and IT can lock the account, and both need to hear before payday.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-ST1",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "bec",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Tom Garza at Summit Pallet emails from his real address, in a thread you’ve had for months: they’ve changed banks, new details attached. The phone number in his signature is new too."
+    },
+    "options": [
+      "Call the new number in his signature",
+      "Call the number in your vendor file",
+      "Reply in the thread to confirm it",
+      "Update it, since the headers passed",
+      "Ask him to send a voided check"
+    ],
+    "answer": "b",
+    "deadWrong": "d",
+    "why": "A real address can belong to a taken-over mailbox, and a new number in the same email reaches the same people. Only a number from your own records reaches the real Tom.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "You call the number on file. Tom says Summit Pallet hasn’t changed banks, and he never sent that email.",
+        "options": [
+          "Tell IT and your finance lead",
+          "Reply in the thread to warn Tom",
+          "Open the bank form to look closer",
+          "Delete the email and move on",
+          "Forward it to Tom so he can see it"
+        ],
+        "answer": "a",
+        "deadWrong": "c",
+        "why": "Tom’s mailbox is in someone else’s hands, so anything sent to it goes to them. IT and finance need the email itself to stop the scam and warn others."
+      },
+      {
+        "scenario": "Then a coworker in accounts payable tells you she already paid Summit’s last invoice to the new account, two days ago.",
+        "options": [
+          "Call the bank now to try to stop it",
+          "Email Tom to ask for the money back",
+          "Wait for the month-end reconciliation",
+          "Pay Summit again to the right account",
+          "Tell only your manager for now"
+        ],
+        "answer": "a",
+        "deadWrong": "c",
+        "why": "Money sent to a fraudster can sometimes be frozen if the bank hears within hours. Speed matters more than anything else here."
+      }
+    ]
+  },
+  {
+    "id": "BEC-N04",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "bec",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "An email from Marcus’s real account asks you to pay a new vendor $38,500 today, before quarter-end. His out-of-office says he’s on vacation. The invoice and W-9 look perfect."
+    },
+    "options": [
+      "Pay it; it’s from his real account",
+      "Reply and ask if it can wait a day",
+      "Use the vendor process; call him",
+      "Pay half today and half next week",
+      "Ask his assistant to approve it"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "A real account proves the email came from that mailbox, not who typed it. A new vendor goes through the full setup process, and a call on a number you already have confirms the ask.",
+    "source": null,
+    "reviewed": false
+  }
+]

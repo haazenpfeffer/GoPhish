@@ -10,9 +10,13 @@ the phish before it hooks you.
   the build order: [docs/PLAN.md](docs/PLAN.md). Putting it online:
   [DEPLOY.md](DEPLOY.md).
 
-> **Status: all five build steps done.** A game deals from all 37 seed
-> questions across the eight question types, each with its reveal and
-> callouts, a leaderboard after each round, the **Final Catch** wager and an
+> **Status: all five build steps done, and the bank has grown to 120
+> questions** (15 per category). 37 are the reviewed seed questions; the other
+> 83 were generated and are waiting for a person to review them (see
+> [Reviewing generated questions](#reviewing-generated-questions)). A game
+> deals across the eight question types, each with its reveal and callouts,
+> with multi-part stories, picture answers and “pick the impostor” questions
+> among them, a leaderboard after each round, the **Final Catch** wager and an
 > **awards ceremony**. It has its own sounds (made in the browser, no sound
 > files), screen transitions and life in the water, works offline once
 > visited, and scores 100 for accessibility in Lighthouse (the host screen
@@ -62,6 +66,44 @@ every field, with an example of each question type.
    It names the file, the question and what to fix. The build runs the same
    check, so a broken question never reaches the live site.
 
+### Kinds of question
+
+Besides the eight types (phish or legit, spot the tell, header hunt, which
+URL, pop-up, scenario, rank-it and multiple choice), a question can be:
+
+- **A story** (scenarios only): a situation in two or three parts, played as
+  back-to-back questions, each with its own answer and lesson. Part 2 says
+  what happened after the right move in part 1 (“Facilities has no visit
+  booked. He gets annoyed and heads for the exit.”). A story is dealt whole,
+  never split across rounds, and at most one per round.
+- **Picture answers** (multiple choice): five small mock-ups to choose from
+  (text messages, inbox rows, sign-in pages or Teams chat requests) instead
+  of five lines of text. The phones show the short names as buttons.
+- **Pick the impostor** (multiple choice or which URL, often with
+  pictures): four ordinary things and one fake. These have no dead wrong
+  answer, since no wrong pick does more harm than another.
+- **Order of operations** (rank-it): put four steps in the right order,
+  “First to last”, or four choices “Best to worst”, by changing the prompt.
+
+[data/SCHEMA.md](data/SCHEMA.md) shows how to write each one.
+
+### Reviewing generated questions
+
+New questions written in bulk go in `data/questions/generated/`, one file
+per category, each marked `"reviewed": false`. **Games leave them out** until
+a person has checked them. To review one:
+
+1. Read it as a player would: is the right answer clearly the best, is
+   every wrong answer wrong for a reason you could name, is the dead wrong
+   one really the harmful choice, and is the lesson true and kind?
+2. Fix anything you’d word differently, then change `"reviewed": false` to
+   `"reviewed": true` (or delete the line).
+3. Run `npm run validate`.
+
+To try the unreviewed ones in a game first (a practice run with colleagues,
+say), switch on **Include … unreviewed questions** at the top of the game
+settings. The switch only appears while some are waiting.
+
 ## Running a game
 
 1. Open the site on the computer connected to the projector, in Chrome or Edge.
@@ -70,7 +112,9 @@ every field, with an example of each question type.
 2. People scan the QR code with their phone camera (or open the address shown
    and type the four-letter room code). They pick a name and a fish.
 3. Choose the settings on the right: rounds, questions per round, answer time,
-   which categories, and Roast mode (the teasing awards at the end).
+   which categories, and Roast mode (the teasing awards at the end). While
+   there are generated questions nobody has reviewed yet, a switch at the top
+   can include them (they’re left out otherwise).
 4. Press **Start the game** (or **Space**). Latecomers can still join (the
    join address and code stay along the bottom of the screen) and **play
    along**: they answer every question and see the answers on their phone,
@@ -83,10 +127,13 @@ every field, with an example of each question type.
    text on request, for anyone who can’t read the projector. When time is up
    (or everyone connected has answered, plus two seconds) the reveal shows
    how the room answered, numbered callouts on the question, and the lesson.
-   Talk it through, then **Space** for the next question. After each round
+   Talk it through, then **Space** for the next question. A story’s parts
+   come one after another, labeled “Part 1 of 3” and so on. After each round
    comes the leaderboard; everyone sees their own place on their phone.
 6. **The Final Catch** is the last question of the game, always a hard one.
-   Before it appears, everyone wagers up to half their points on their phone
+   When the bank has a hard story nobody has played yet, the Final Catch is
+   that story’s last part: the earlier parts come first as ordinary
+   questions, then the wager, then the ending. Before it appears, everyone wagers up to half their points on their phone
    (a slider, or quick picks). Everyone can wager at least 500, so a player
    with a low score, or none, still has something riding on it. The big
    screen shows who has wagered, never how much. Right answer: they win the
@@ -121,7 +168,7 @@ Every question with five answers has one dead wrong answer: the choice that
 would do real damage, like calling the number on a fake virus warning. On
 purpose, nothing in the game warns about it or names it: the only sign is the
 points a player loses (shown on their phone, and in the round’s total on the
-leaderboard). Phish-or-legit and rank-it have none.
+leaderboard). Phish-or-legit, rank-it and impostor questions have none.
 
 ### Keys on the host screen
 
@@ -174,6 +221,20 @@ so the host screen says “Click or press a key for sound” until then.
 To put your organization’s name on the host screen (“Presented by …”), set
 `orgName` in `data/branding.json`. Leave it empty to stay generic.
 
+### Supporting the game
+
+Gone Phishin’ is free, with no ads and no sign-up, but hosting it costs
+money. A quiet “Support Gone Phishin’ on Ko-fi” link
+(<https://ko-fi.com/haazenpfeffer>) sits in the footer of the lobby and the
+awards, under the phone’s join form and on a phone’s last screen. Repeat
+visitors also get a short reminder that the game is free to play but not
+free to host: on a browser’s second visit, then every fifth visit (the 7th,
+12th, …). On the host screen it comes up once the awards are done, with a
+QR code for someone’s phone, never during a game and never over the join
+code; on a phone it’s a small card at the top of the join screen. Visits are
+counted in that browser only; nothing is sent anywhere. The address and
+wording are in `src/utils/support.ts`.
+
 ## Changing the awards
 
 The award names and descriptions are in `data/awards.json`, in the order
@@ -213,11 +274,15 @@ npm run test:browser
   browser against the built site (run `npm run build` first, or add
   `-- --dev`): fills the room, turns the 25th away, switches sound off and on,
   reloads phones and the host mid-game, checks each device stores only its
-  own screen’s files and that a phone opens with no connection, then plays
+  own screen’s files and that a phone opens with no connection, switches the
+  unreviewed questions on and off, shows the Ko-fi reminder to a repeat
+  visitor’s phone (once), then plays
   every round and every question type (answers, a reload while locked in,
-  pause, skip, Look closer, rank-it with Undo, dead wrong answers, reveals,
-  leaderboards), the Final Catch wagers (won, lost and the 500 minimum), the
-  whole awards ceremony with each phone’s award, Play again, and New game. It
+  pause, skip, Look closer, rank-it with Undo, dead wrong answers, a picture
+  question, reveals, leaderboards), a two-part story whose last part is the
+  Final Catch, the wagers (won, lost and the 500 minimum), the
+  whole awards ceremony with each phone’s award, the host’s Ko-fi reminder,
+  Play again, and New game. It
   checks no phone ever shows an answer early and nothing runs off the screen.
   Screenshots go in `test-results/browser-check/`.
 
@@ -240,13 +305,13 @@ or through Cloudflare’s relay when the network keeps devices apart. Details in
 | :--- | :--- |
 | `src/components/host/` | The host screen (lobby, round title card, question and reveal, leaderboard, Final Catch wagers, awards) |
 | `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result, wager, your award) |
-| `src/components/mockups/` | What a question shows (email, raw headers, pop-up, story card, option tiles) and the reveal’s numbered callouts |
+| `src/components/mockups/` | What a question shows (email, raw headers, pop-up, story card, option tiles, picture answers) and the reveal’s numbered callouts |
 | `src/components/ui/` | Shared pieces: buttons, the fish, the logo, the life in the water and screen transitions (`OceanLife.tsx`) |
 | `src/state/` | The game rules (`gameReducer.ts`, `rules.ts`), dealing questions (`deck.ts`), every scoring number (`scoring.ts`), each player’s stats (`stats.ts`), who wins which award (`awards.ts`) and saving |
-| `src/utils/` | Sounds and buzzes (`sound.ts`), offline support (`offline.ts`), names, saved settings |
+| `src/utils/` | Sounds and buzzes (`sound.ts`), offline support (`offline.ts`), the Ko-fi reminder (`support.ts`), names, saved settings |
 | `src/questions/` | The question format, the checker, and the loader |
 | `src/net/` | Joining and messaging (shared with the sibling games) |
-| `data/questions/` | The questions, one file per category ([how they’re written](data/SCHEMA.md)) |
+| `data/questions/` | The questions, one file per category ([how they’re written](data/SCHEMA.md)); `generated/` holds the ones waiting for review |
 | `data/` | Also: awards, fish, word list, branding |
 | `public/sw.js` | The offline store (the service worker) |
 | `netlify/functions/room.mts` | The join mailbox |

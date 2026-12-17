@@ -248,9 +248,10 @@ describe('the real bank', () => {
       const card = toCard(q, Math.random)
       const answer = cardAnswer(card)
       expect(cardOptions(card).length, q.id).toBe(q.type === 'phish-or-legit' ? 2 : q.type === 'rank-it' ? 4 : 5)
-      // A dead wrong option on every five-option card, never the right answer; none on the others.
+      // A dead wrong option on every five-option card, never the right answer; none on the others,
+      // and none on an impostor question (no wrong pick there does more harm than another).
       const dead = cardDeadWrong(card)
-      if (q.type === 'phish-or-legit' || q.type === 'rank-it') expect(dead, q.id).toBeNull()
+      if (q.type === 'phish-or-legit' || q.type === 'rank-it' || q.impostor) expect(dead, q.id).toBeNull()
       else {
         expect(dead, q.id).not.toBeNull()
         expect(dead, q.id).not.toBe(answer)

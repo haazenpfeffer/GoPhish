@@ -1,0 +1,322 @@
+[
+  {
+    "id": "HU-U01",
+    "type": "which-url",
+    "difficulty": "easy",
+    "category": "headers-urls",
+    "timerSeconds": 25,
+    "prompt": "Which is our real benefits site?",
+    "content": {
+      "setup": "HR says open enrollment is on the benefits site. Which address is really ours?"
+    },
+    "options": [
+      "benefits[.]bluegrassfreight[.]com",
+      "bluegrassfreight-benefits[.]com",
+      "benefits[.]bluegrassfreight[.]co",
+      "benefits[.]bluegrasfreight[.]com",
+      "benefits[.]bluegrassfreight[.]com[.]enroll-now[.]net"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "tells": [
+      {
+        "anchor": "option:a",
+        "text": "Ours: bluegrassfreight.com, with “benefits” in front."
+      },
+      {
+        "anchor": "option:b",
+        "text": "The hyphen makes bluegrassfreight-benefits.com a different site."
+      },
+      {
+        "anchor": "option:c",
+        "text": "It ends in .co, not .com: someone else’s."
+      },
+      {
+        "anchor": "option:d",
+        "text": "One s is missing: bluegrasfreight."
+      },
+      {
+        "anchor": "option:e",
+        "text": "enroll-now.net owns this one; our name is just decoration in front."
+      }
+    ],
+    "why": "Find the name just before the .com: that’s who owns the site. Our name can be dressed up in front of anyone’s address.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "headers-urls",
+    "timerSeconds": 20,
+    "content": {
+      "question": "How can you see where a link really goes, before you click it?"
+    },
+    "options": [
+      "Hover or long-press to see it",
+      "Read the link’s text carefully",
+      "Check the page for a padlock",
+      "Look at who the email is from",
+      "Click it, then check the page"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "why": "The words of a link are a costume; hovering, or a long-press on a phone, shows the real address. Clicking first means you’ve already arrived.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-H01",
+    "type": "header-hunt",
+    "difficulty": "easy",
+    "category": "headers-urls",
+    "timerSeconds": 45,
+    "content": {
+      "setup": "An email from “Bluegrass Freight Payroll” says your direct deposit failed. These are its headers:",
+      "headers": [
+        "From: \"Bluegrass Freight Payroll\" <payroll-notice@paycheck-update.net>",
+        "To: <you@bluegrassfreight.com>",
+        "Date: Fri, 13 Nov 2026 07:14:52 -0500",
+        "Subject: Action needed: direct deposit failed"
+      ]
+    },
+    "options": [
+      "The From line",
+      "The To line",
+      "The Date line",
+      "The Subject line",
+      "None: it says Bluegrass Freight"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "tells": [
+      {
+        "anchor": "header:1",
+        "text": "The name says Bluegrass Freight; the address is paycheck-update.net. Anyone can type any name."
+      },
+      {
+        "anchor": "header:4",
+        "text": "An urgent subject is pressure, but the address is the proof."
+      }
+    ],
+    "why": "The display name is just text anyone can type. The address after it shows who really sent it, and this one isn’t ours.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-H02",
+    "type": "header-hunt",
+    "difficulty": "medium",
+    "category": "headers-urls",
+    "timerSeconds": 45,
+    "content": {
+      "setup": "Tom Garza at Summit Pallet emails accounts payable about “updated remittance details.” These are its headers:",
+      "headers": [
+        "From: \"Tom Garza\" <tom.garza@summitpallet.com>",
+        "Reply-To: <tom.garza@summitpa11et.com>",
+        "Return-Path: <bounces@summitpallet.com>",
+        "Authentication-Results: spf=pass; dkim=pass header.d=summitpallet.com; dmarc=pass",
+        "Subject: Updated remittance details"
+      ]
+    },
+    "options": [
+      "The From line",
+      "The Reply-To line",
+      "The Return-Path line",
+      "The Authentication-Results line",
+      "None: every check passed"
+    ],
+    "answer": "b",
+    "deadWrong": "e",
+    "tells": [
+      {
+        "anchor": "header:2",
+        "text": "summitpa11et.com: two ones where the l’s should be. Your reply would go to someone else."
+      },
+      {
+        "anchor": "header:4",
+        "text": "Every check passed: it really left Tom’s mailbox, which someone else may be using."
+      }
+    ],
+    "why": "Replies would go to summitpa11et.com, with ones for the l’s. Passing checks only prove the mail left Tom’s real mailbox, which is why bank changes get a call to the number on file.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-U02",
+    "type": "which-url",
+    "difficulty": "medium",
+    "category": "headers-urls",
+    "timerSeconds": 25,
+    "prompt": "Which one really opens Outlook?",
+    "content": {
+      "setup": "You want Outlook on the web. Which of these addresses really goes there?"
+    },
+    "options": [
+      "hxxps://outlook[.]office[.]com@mail-verify[.]net/",
+      "hxxps://outlook[.]office[.]com/mail/",
+      "hxxps://outlook[.]office[.]com[.]mail-verify[.]net/",
+      "hxxps://mail-verify[.]net/outlook[.]office[.]com",
+      "hxxps://outlook[.]0ffice[.]com/mail/"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "tells": [
+      {
+        "anchor": "option:a",
+        "text": "Everything before the @ is thrown away: this goes to mail-verify.net."
+      },
+      {
+        "anchor": "option:b",
+        "text": "The real one: office.com, then the path /mail/."
+      },
+      {
+        "anchor": "option:c",
+        "text": "mail-verify.net owns this one; office.com is only a prefix."
+      },
+      {
+        "anchor": "option:d",
+        "text": "mail-verify.net again; the rest is just the path."
+      },
+      {
+        "anchor": "option:e",
+        "text": "A zero where the O of office should be."
+      }
+    ],
+    "why": "In an address, anything before an @ is thrown away and the real site comes after it. Read the owner just before the first single slash.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-I01",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "headers-urls",
+    "timerSeconds": 30,
+    "content": {
+      "question": "Five sign-in pages. Which one is the impostor?",
+      "pictures": [
+        {
+          "look": "signin",
+          "address": "hxxps://login[.]microsoftonline[.]com/",
+          "title": "Sign in",
+          "note": "Use your work account"
+        },
+        {
+          "look": "signin",
+          "address": "hxxps://myaccount[.]microsoft[.]com/",
+          "title": "My Account",
+          "note": "Sign in to manage your security info"
+        },
+        {
+          "look": "signin",
+          "address": "hxxps://outlook[.]office[.]com/mail/",
+          "title": "Sign in to Outlook",
+          "note": "Use your work account"
+        },
+        {
+          "look": "signin",
+          "address": "hxxps://login[.]microsoftonline[.]com[.]session-check[.]net/",
+          "title": "Sign in to continue",
+          "note": "Use your work account"
+        },
+        {
+          "look": "signin",
+          "address": "hxxps://bluegrassfreight[.]sharepoint[.]com/sites/HR",
+          "title": "Sign in to SharePoint",
+          "note": "Bluegrass Freight HR site"
+        }
+      ]
+    },
+    "options": [
+      "Microsoft sign-in",
+      "My Account",
+      "Outlook sign-in",
+      "Continue sign-in",
+      "SharePoint HR site"
+    ],
+    "answer": "d",
+    "impostor": true,
+    "tells": [
+      {
+        "anchor": "option:d",
+        "text": "session-check.net owns this address; the Microsoft name in front is decoration."
+      },
+      {
+        "anchor": "option:e",
+        "text": "Our own company’s SharePoint: bluegrassfreight.sharepoint.com."
+      }
+    ],
+    "why": "Read each address from the right: four end in Microsoft’s own names, and one ends in session-check.net. A page can copy the look perfectly, but not the address.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-U03",
+    "type": "which-url",
+    "difficulty": "hard",
+    "category": "headers-urls",
+    "timerSeconds": 25,
+    "prompt": "Which one is really our SharePoint?",
+    "content": {
+      "setup": "A link says it opens the HR policies on our company SharePoint. Which address is really ours?"
+    },
+    "options": [
+      "hxxps://bluegrassfreight[.]sharepoint[.]com/sites/HR",
+      "hxxps://bluegrassfreight-hr[.]sharepoint[.]com/sites/HR",
+      "hxxps://bluegrassfreight[.]sharepoint-online[.]com/sites/HR",
+      "hxxps://sharepoint[.]com[.]bluegrassfreight[.]net/sites/HR",
+      "hxxps://bluegrasfreight[.]sharepoint[.]com/sites/HR"
+    ],
+    "answer": "a",
+    "deadWrong": "b",
+    "tells": [
+      {
+        "anchor": "option:a",
+        "text": "Ours: the bluegrassfreight space on Microsoft’s SharePoint."
+      },
+      {
+        "anchor": "option:b",
+        "text": "A real SharePoint address, but bluegrassfreight-hr is someone else’s space. Anyone can make one."
+      },
+      {
+        "anchor": "option:c",
+        "text": "sharepoint-online.com isn’t Microsoft’s."
+      },
+      {
+        "anchor": "option:d",
+        "text": "bluegrassfreight.net owns this one, not Microsoft."
+      },
+      {
+        "anchor": "option:e",
+        "text": "One s short: another company’s space, named to look like ours."
+      }
+    ],
+    "why": "On a shared service like SharePoint, the part in front of .sharepoint.com is a company’s own space, and anyone can create one. Check that it’s exactly ours, letter for letter.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-M02",
+    "type": "multiple-choice",
+    "difficulty": "hard",
+    "category": "headers-urls",
+    "timerSeconds": 20,
+    "content": {
+      "question": "You sign in on the real Microsoft page. Then an app called “Mail Archiver Pro” asks to read your mail and keep access. What now?"
+    },
+    "options": [
+      "Accept, since it’s Microsoft’s page",
+      "Accept now and remove it later",
+      "Cancel and report it to IT",
+      "Change your password, then accept",
+      "Accept only if the app looks verified"
+    ],
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Approving an app hands it your mail directly, no password needed, and changing your password doesn’t take that back. The real Microsoft page is just where the trick happens.",
+    "source": null,
+    "reviewed": false
+  }
+]

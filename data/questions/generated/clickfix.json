@@ -1,0 +1,371 @@
+[
+  {
+    "id": "CF-C01",
+    "type": "pop-up",
+    "difficulty": "easy",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "A recipe site you open at lunch shows this before the page loads:",
+      "popup": {
+        "style": "dialog",
+        "title": "Click “Allow” to confirm you are not a robot",
+        "lines": [
+          "This site wants to show notifications.",
+          "Press Allow to continue to the page."
+        ],
+        "buttons": [
+          "Block",
+          "Allow"
+        ],
+        "address": "hxxps://news-update-check[.]online/verify"
+      }
+    },
+    "options": [
+      "Click Allow to get to the page",
+      "Click Block, then close the tab",
+      "Click Allow, then turn it off later",
+      "Reload the page until it goes away",
+      "Click the X on the pop-up only"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "tells": [
+      {
+        "anchor": "popup",
+        "text": "Allowing notifications lets the site push fake virus alerts to your desktop for weeks."
+      },
+      {
+        "anchor": "line:2",
+        "text": "No real robot check uses the notification button."
+      }
+    ],
+    "why": "Notification permission lets a site pop fake alerts onto your screen long after you leave it. Real robot checks never need it.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-C02",
+    "type": "pop-up",
+    "difficulty": "easy",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You’re reading an industry news site when this appears over the article:",
+      "popup": {
+        "style": "dialog",
+        "title": "Your Microsoft 365 session has expired",
+        "lines": [
+          "Sign in again to keep reading.",
+          "Email address",
+          "Password"
+        ],
+        "buttons": [
+          "Sign in"
+        ],
+        "address": "hxxps://freightnews-daily[.]com/article/4471"
+      }
+    },
+    "options": [
+      "Sign in so you can keep reading",
+      "Close it and open Office the usual way",
+      "Use a different password, just in case",
+      "Sign in, then change your password",
+      "Check that the box has a padlock"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "tells": [
+      {
+        "anchor": "address",
+        "text": "A news site has no reason to ask for your Microsoft password."
+      },
+      {
+        "anchor": "popup",
+        "text": "A sign-in box drawn inside someone else’s page is a costume."
+      }
+    ],
+    "why": "A Microsoft sign-in box on a news site is a costume. If you really need to sign in, open Outlook or Office the way you always do.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "clickfix",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A page says: “Press Win+R, then Ctrl+V, then Enter to verify.” What would that really do?"
+    },
+    "options": [
+      "Check your internet speed",
+      "Run the page’s own command",
+      "Prove that you’re a human",
+      "Clear your browser’s cache",
+      "Open your Windows settings"
+    ],
+    "answer": "b",
+    "deadWrong": "c",
+    "why": "Win+R opens the Run box and Ctrl+V pastes a command the page already copied, so Enter runs the attacker’s program. No real check ever works this way.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-N01",
+    "type": "scenario",
+    "difficulty": "easy",
+    "category": "clickfix",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A coworker quietly tells you that an hour ago she followed a “verify you are human” page: she pressed Win+R and pasted something in. She’s embarrassed and hopes it was nothing."
+    },
+    "options": [
+      "Help her report it to IT right away",
+      "Tell her to restart and forget it",
+      "Run a virus scan and wait",
+      "Keep it quiet so she’s not in trouble",
+      "Have her change her password at home"
+    ],
+    "answer": "a",
+    "deadWrong": "d",
+    "why": "Those steps can install a password stealer in seconds, and IT can only contain it if they hear quickly. Reporting fast is the helpful move, and IT would much rather hear early.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-C03",
+    "type": "pop-up",
+    "difficulty": "medium",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "A link to a “shared invoice” opens this page in your browser:",
+      "popup": {
+        "style": "dialog",
+        "title": "Word Online: this document can’t be displayed",
+        "lines": [
+          "The Word extension isn’t installed in your browser.",
+          "To fix it, click Copy fix, then right-click Start and choose Terminal.",
+          "Paste with Ctrl+V, press Enter, then refresh this page."
+        ],
+        "buttons": [
+          "Copy fix",
+          "How to fix"
+        ],
+        "address": "hxxps://docs-viewer-online[.]net/invoice/88213"
+      }
+    },
+    "options": [
+      "Follow the fix, then refresh",
+      "Close the page and report the link",
+      "Download the invoice instead",
+      "Try opening it in another browser",
+      "Ask an AI chatbot if the fix is safe"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "tells": [
+      {
+        "anchor": "line:2",
+        "text": "Terminal runs commands. No document viewer ever needs you to open it."
+      },
+      {
+        "anchor": "address",
+        "text": "docs-viewer-online.net isn’t Microsoft’s."
+      }
+    ],
+    "why": "This is ClickFix in a Word costume: the “fix” is a command that installs malware. Real Office documents never ask you to open Terminal, PowerShell or Run.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-C04",
+    "type": "pop-up",
+    "difficulty": "medium",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You click Join on an outside meeting invite for a vendor demo. Instead of the meeting, you see:",
+      "popup": {
+        "style": "update",
+        "title": "Audio driver out of date",
+        "lines": [
+          "Your audio driver isn’t compatible with this meeting.",
+          "Download the fix to join (about 1 minute)."
+        ],
+        "buttons": [
+          "Download fix",
+          "Join without audio"
+        ],
+        "address": "hxxps://teams-meet-join[.]live/m/442-981"
+      }
+    },
+    "options": [
+      "Download the fix and join",
+      "Join from the Teams app instead",
+      "Click Join without audio",
+      "Reply to the invite for a new link",
+      "Dial in to the number on the page"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "tells": [
+      {
+        "anchor": "address",
+        "text": "teams-meet-join.live isn’t Microsoft’s. Real meetings open in the Teams app or on teams.microsoft.com."
+      },
+      {
+        "anchor": "line:2",
+        "text": "Joining a meeting never needs a downloaded “fix.”"
+      }
+    ],
+    "why": "Fake meeting pages push “driver fixes” that are really malware. Join from the Teams app you already have, and if it won’t open there, ask the organizer.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-R01",
+    "type": "rank-it",
+    "difficulty": "medium",
+    "category": "clickfix",
+    "timerSeconds": 45,
+    "prompt": "First to last",
+    "content": {
+      "question": "You just followed a fake “verify you are human” page’s steps. Put what you do next in order."
+    },
+    "options": [
+      "Change your passwords from another device",
+      "Call IT",
+      "Disconnect from the network",
+      "Watch for odd sign-in alerts"
+    ],
+    "answer": [
+      "c",
+      "b",
+      "a",
+      "d"
+    ],
+    "why": "Cutting the network stops whatever was installed from sending your data out, and IT needs to know right away. Passwords get changed from a clean device, since the infected one may still be watching.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-ST1",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "clickfix",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your trucking association’s real website, which you visit every month, shows a “verify you are human” box with three steps: Win+R, Ctrl+V, Enter."
+    },
+    "options": [
+      "Follow the steps; it’s a site you trust",
+      "Close it and report it to IT",
+      "Do it, then run a virus scan",
+      "Try again later from your phone",
+      "Email the association about it"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Attackers break into real, trusted sites and plant these boxes there. The steps are the tell, whatever site they’re on.",
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "IT thanks you. Then a coworker mentions he did those same steps on that site yesterday, and nothing seemed to happen.",
+        "options": [
+          "Let it go, since nothing went wrong",
+          "Tell him to report it to IT today",
+          "Tell him to restart his laptop",
+          "Suggest he clear his browser history",
+          "Have him watch for anything odd"
+        ],
+        "answer": "b",
+        "deadWrong": "a",
+        "why": "Password stealers work silently: nothing seeming to happen is how they’re built. IT can check his laptop and lock things down before the stolen data is used."
+      },
+      {
+        "scenario": "IT finds a password stealer on his laptop. It copied everything saved in his browser. Which accounts need new passwords?",
+        "options": [
+          "Every password saved in that browser",
+          "Only his Windows password",
+          "Only the accounts showing odd activity",
+          "None, now that the laptop is clean",
+          "Only his work email"
+        ],
+        "answer": "a",
+        "deadWrong": "d",
+        "why": "A stealer takes every saved password and sign-in cookie at once, so all of them are exposed. IT also ends his open sessions, since a stolen cookie can work without a password."
+      }
+    ]
+  },
+  {
+    "id": "CF-C05",
+    "type": "pop-up",
+    "difficulty": "hard",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "A shared-document link from a partner company opens this page:",
+      "popup": {
+        "style": "dialog",
+        "title": "Open shared file",
+        "lines": [
+          "This file is stored on our secure server. To open it:",
+          "1. Click Copy path: \\\\fileshare\\Shared\\Q4_Rates.docx",
+          "2. Press Win+E to open File Explorer",
+          "3. Paste into the address bar and press Enter"
+        ],
+        "buttons": [
+          "Copy path"
+        ],
+        "address": "hxxps://partner-fileshare[.]net/open/q4-rates"
+      }
+    },
+    "options": [
+      "Follow the steps to open the file",
+      "Type the path in yourself instead",
+      "Ask the partner to send it another way",
+      "Close it and report the link to IT",
+      "Paste it into Notepad first to check"
+    ],
+    "answer": "d",
+    "deadWrong": "a",
+    "tells": [
+      {
+        "anchor": "line:2",
+        "text": "The Copy button can put a hidden command on your clipboard, not the path you see."
+      },
+      {
+        "anchor": "line:4",
+        "text": "File Explorer’s address bar can run commands, just like the Run box."
+      }
+    ],
+    "why": "This is ClickFix in a new costume: the copied “path” hides a command, and Explorer’s address bar will run it. No real file share asks you to paste anything into Windows.",
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "CF-N03",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "clickfix",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "You’re at a hotel and need the company VPN on a new laptop. You search “Bluegrass Freight VPN download.” The top result, marked Sponsored, is a polished page offering the client."
+    },
+    "options": [
+      "Download it from the top result",
+      "Pick the first result that isn’t an ad",
+      "Download it, then scan it first",
+      "Get it from Company Portal or IT",
+      "Only if the site has a padlock"
+    ],
+    "answer": "d",
+    "deadWrong": "a",
+    "why": "Attackers buy search ads and copy real download pages, and the file installs malware alongside the real client. Work software comes from Company Portal or IT, never from a search.",
+    "source": null,
+    "reviewed": false
+  }
+]

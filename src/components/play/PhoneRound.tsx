@@ -103,12 +103,12 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
         {question.finalCatch ? (
           <p className="eyebrow text-strong">
             The Final Catch{state.wager?.mine ? ` · wager ${formatPoints(state.wager.mine)}` : ''}
-            {question.part && ` · Part ${question.part.number} of ${question.part.of}`}
+            {question.part && <PartLabel part={question.part} />}
           </p>
         ) : (
           <p className="eyebrow">
             Question {question.number} of {question.count}
-            {question.part && ` · Part ${question.part.number} of ${question.part.of}`}
+            {question.part && <PartLabel part={question.part} />}
           </p>
         )}
         <Countdown msLeft={msLeft} total={total} paused={state.paused} />
@@ -510,5 +510,17 @@ export function PhoneStanding({ state, headingRef }: { state: PhoneState; headin
         )}
       </p>
     </section>
+  )
+}
+
+/** " · Part 2 of 3" for a story's cards, kept on one line so it never breaks as "Part 2" and "of 3". */
+function PartLabel({ part }: { part: { number: number; of: number } }) {
+  return (
+    <>
+      {' · '}
+      <span className="whitespace-nowrap">
+        Part {part.number} of {part.of}
+      </span>
+    </>
   )
 }

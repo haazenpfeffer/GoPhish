@@ -34,7 +34,8 @@ export function PictureTiles(props: {
             key={option.id}
             anchor={`option:${props.written?.(option.id) ?? option.id}`}
             as="li"
-            className={`flex flex-col gap-[0.35em] rounded-[0.6em] border p-[0.45em] transition-opacity ${isRight ? 'border-strong bg-raised' : 'border-line bg-panel/90'} ${faded ? 'opacity-60' : ''}`}
+            // The fifth picture sits centered under the other four rather than leaving a gap beside it.
+            className={`flex flex-col gap-[0.35em] rounded-[0.6em] border p-[0.45em] transition-opacity ${isRight ? 'border-strong bg-raised' : 'border-line bg-panel/90'} ${faded ? 'opacity-60' : ''} ${i === 4 ? 'col-span-2 w-[calc(50%-0.25em)] justify-self-center' : ''}`}
           >
             <div className="flex items-center gap-[0.45em]">
               <LetterBadge id={option.id} />

@@ -44,6 +44,8 @@ build runs it too, so a broken question can never reach the live site.
 | `why` | yes | One or two sentences a non-technical person can repeat to a coworker. No jargon without a plain-English gloss. |
 | `source` | no | An `https://` address for any statistic in `why`, so it can be checked and updated. `null` if there is none. |
 | `reviewed` | generated questions | `false` until a person has checked the question. The game leaves unreviewed questions out unless the lobby says otherwise. Set it to `true` (or delete the field) once checked. |
+| `stages` | no (scenarios only) | Makes the scenario a **story**: one or two more parts after it. See [Stories](#stories-scenarios-in-parts). |
+| `impostor` | no (which-url and multiple-choice) | `true` for a “which one is the fake?” question. It has no `deadWrong`. See [Pick the impostor](#pick-the-impostor). |
 
 ## Five options, and the dead wrong one
 
@@ -74,8 +76,8 @@ Writing the options:
 - Vary the dead wrong one's wording, so players can't learn a pattern (not
   always "Nothing: …").
 
-Phish-or-legit (a yes-or-no call) and rank-it (an order, not a pick) have no
-dead wrong answer.
+Phish-or-legit (a yes-or-no call), rank-it (an order, not a pick) and impostor
+questions (no fake is worse to pick than another) have no dead wrong answer.
 
 ## No live links, anywhere
 
@@ -359,7 +361,10 @@ A short story card (two to four sentences); the options are possible next steps.
 ### rank-it (usually 45 s)
 
 Four items to put in order, most to least secure (or whatever the prompt says).
-The answer lists all four letters from first to last. Partial credit: a quarter of
+The answer lists all four letters from first to last. Change the `prompt` for
+other orders: `"First to last"` turns it into an **order of operations**
+question (the four steps after you spot a fake invoice), `"Best to worst"`
+ranks four responses. Partial credit: a quarter of
 the points for each item in the right place. No dead wrong answer.
 
 ```json
@@ -404,6 +409,98 @@ A written-out question and five answers. When `prompt` is left out, the question
   "answer": "b",
   "deadWrong": "e",
   "why": "Reporting lets IT pull it from everyone’s inbox. Forwarding spreads it, replying tells the sender your address works, and clicking is what they want.",
+  "source": null
+}
+```
+
+## Stories, pictures and impostors
+
+### Stories (scenarios in parts)
+
+A scenario can carry `stages`: one or two more parts (so a story has two or
+three parts in all). They're played back to back, each as its own question
+with its own five options, answer, dead wrong option and `why`. Each part's
+`scenario` picks up as if the player made the right move in the part before.
+A stage may have its own `prompt`; leave it out for the usual one.
+
+A story is dealt whole, inside one round, and a round holds one story at
+most. The **Final Catch** prefers a hard story nobody has played yet: its
+earlier parts come first, then the wagers, then its last part. Keep the
+story's `id` to 21 characters at most (the later parts are given the id plus
+`-p2`, `-p3`); don't end any other id with `-p` and a number.
+
+```json
+{
+  "id": "PH-ST1",
+  "type": "scenario",
+  "difficulty": "hard",
+  "category": "physical",
+  "timerSeconds": 40,
+  "content": { "scenario": "Someone with a real-looking Bluegrass Freight badge and a laptop bag asks you to badge them into the server room. Theirs “isn’t set up for that door yet,” they say, and they name your IT manager." },
+  "options": ["Badge them in; they named your manager", "Ask to see their badge up close", "Call your IT manager to check", "Let them in and stay with them", "Ask which team they’re on"],
+  "answer": "c",
+  "deadWrong": "a",
+  "why": "A badge can be faked and a manager’s name is easy to learn. A quick call to the person they named settles it, and a real coworker won’t mind waiting.",
+  "source": null,
+  "stages": [
+    {
+      "scenario": "Your IT manager has never heard of them. When you hang up, the visitor is already walking off toward the stairs.",
+      "options": ["Tell security where they went", "Follow them and ask them to stop", "Let it go, since they’re leaving", "Post a warning in the team chat", "Email facilities about it later"],
+      "answer": "a",
+      "deadWrong": "c",
+      "why": "Someone who tried for the server room may try another door on the way out. Security can find them; following them yourself isn’t safe or needed."
+    }
+  ]
+}
+```
+
+### Picture answers
+
+A multiple-choice question can show five small pictures instead of five lines
+of text: `content.pictures`, one per option and in the same order. The
+`options` become the pictures' short names (the phones' buttons and the
+reveal's list), so keep them to a few words, like `"Dana: at your desk?"`. A
+picture has a `look` and that look's fields:
+
+| `look` | Fields | Drawn as |
+| --- | --- | --- |
+| `text` | `from`, `text` | A text message on a phone |
+| `inbox` | `from`, `subject`, `preview` (optional), `time` (optional) | One row of an inbox |
+| `signin` | `address` (defanged, like `hxxps://login[.]microsoftonline[.]com/`), `title`, `note` (optional) | A sign-in page in a browser window |
+| `chat` | `name`, `org` (optional), `external` (optional, `true` or `false`), `text` | A Teams chat request; `external: true` adds the External label |
+
+A callout points at a picture with `option:` and its letter (`"option:c"`).
+Picture questions usually get 30 seconds rather than 20, for the reading.
+
+### Pick the impostor
+
+`"impostor": true` on a which-url or multiple-choice question makes it “which
+one is the fake?”: four ordinary things and one impostor. It has **no**
+`deadWrong` (every wrong pick is the same mistake: trusting the fake). Its
+usual phone line is “Which one is the impostor?”. It pairs well with pictures:
+
+```json
+{
+  "id": "BEC-I01",
+  "type": "multiple-choice",
+  "difficulty": "easy",
+  "category": "bec",
+  "timerSeconds": 30,
+  "content": {
+    "question": "Your inbox this morning. Which email is the impostor?",
+    "pictures": [
+      { "look": "inbox", "from": "ServiceDesk", "subject": "Ticket #51022 closed: printer fixed", "time": "8:02 AM" },
+      { "look": "inbox", "from": "Priya Natarajan", "subject": "Benefits fair is Thursday", "time": "8:15 AM" },
+      { "look": "inbox", "from": "Dana Whitlock", "subject": "Are you at your desk?", "preview": "Need a quick favor. I’m in meetings all day, so email only…", "time": "8:21 AM" },
+      { "look": "inbox", "from": "Tom Garza", "subject": "Invoice #2317 attached", "time": "8:40 AM" },
+      { "look": "inbox", "from": "Teams", "subject": "You were mentioned in Dock Schedule", "time": "9:03 AM" }
+    ]
+  },
+  "options": ["ServiceDesk: ticket closed", "Priya: benefits fair", "Dana: at your desk?", "Tom: invoice attached", "Teams: you were mentioned"],
+  "answer": "c",
+  "impostor": true,
+  "tells": [{ "anchor": "option:c", "text": "“Email only,” a rush, and gift cards: the CEO-fraud script." }],
+  "why": "The gift-card ask and the “email only” line give it away: both keep you from checking. The others are routine and ask for nothing risky.",
   "source": null
 }
 ```

@@ -27,10 +27,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
 import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
-import { type Card, cardAnswer, cardDeadWrong, cardOptions, cardPrompt } from '../src/state/deck.ts'
+import { type Card, cardAnswer, cardDeadWrong, cardOptions, cardPrompt, toCards } from '../src/state/deck.ts'
 import { deadWrongPenalty, maxWager, SCORING } from '../src/state/scoring.ts'
 import { formatChange, formatPoints } from '../src/components/ui/points.ts'
 import { MAX_PLAYERS } from '../src/state/rules.ts'
+import { SUPPORT_URL, SUPPORT_WORDS } from '../src/utils/support.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const SHOTS = join(ROOT, 'test-results', 'browser-check')
@@ -127,8 +128,10 @@ async function mockupFits(page: Page, what: string): Promise<number> {
     const box = document.querySelector('[data-fit-box]:not([data-fit-box$=":answer"])')
     const inner = box?.querySelector('[data-fit-inner]')
     if (!box || !inner) return null
+    // Measured inside the box's padding: content in the padding at the bottom is cut off too.
+    const style = getComputedStyle(box)
     return {
-      spill: inner.scrollHeight - box.clientHeight,
+      spill: inner.scrollHeight - (box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)),
       scale: parseFloat(getComputedStyle(inner).fontSize) / parseFloat(getComputedStyle(box).fontSize),
     }
   })
@@ -141,7 +144,9 @@ async function mockupFits(page: Page, what: string): Promise<number> {
   const panelSpill = await page.evaluate(() => {
     const box = document.querySelector('[data-fit-box$=":answer"]')
     const inner = box?.querySelector('[data-fit-inner]')
-    return box && inner ? inner.scrollHeight - box.clientHeight : 0
+    if (!box || !inner) return 0
+    const style = getComputedStyle(box)
+    return inner.scrollHeight - (box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom))
   })
   if (panelSpill > 1) problems.push(`${what}: the answer panel runs ${panelSpill}px past the bottom of its space`)
   return fit.scale
@@ -220,14 +225,16 @@ async function checkReveal(host: Page, card: Card) {
 
 /**
  * The questions this check plays, all eight types, by round (easy, medium,
- * hard), read from the bank's files. Options are shown in a few fixed
- * shuffles, so the letters on screen differ from the bank's.
+ * hard), read from the bank's files (generated ones included). Options are
+ * shown in a few fixed shuffles, so the letters on screen differ from the
+ * bank's. A story becomes one card per part, one after another.
  */
 function fixedDeal(rounds: string[][]): Card[][] {
-  const dir = join(ROOT, 'data', 'questions')
   const bank = new Map<string, Question>()
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-    for (const q of JSON.parse(readFileSync(join(dir, file), 'utf8')) as Question[]) bank.set(q.id, q)
+  for (const dir of [join(ROOT, 'data', 'questions'), join(ROOT, 'data', 'questions', 'generated')]) {
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      for (const q of JSON.parse(readFileSync(join(dir, file), 'utf8')) as Question[]) bank.set(q.id, q)
+    }
   }
   // Five-letter shuffles; rank-it (four items) uses the same ones without the e.
   const shuffles: OptionLetter[][] = [
@@ -237,13 +244,18 @@ function fixedDeal(rounds: string[][]): Card[][] {
     ['a', 'b', 'c', 'd', 'e'],
     ['d', 'e', 'b', 'a', 'c'],
   ]
+  // For stories: a "random" that always says the same thing, so every run deals them the same way.
+  const steady = () => 0.4
   return rounds.map((ids) =>
-    ids.map((id, i) => {
-      const question = bank.get(id)
-      if (!question) throw new Error(`The check plays ${id}, which isn't in the bank`)
+    ids.flatMap((id, i) => {
+      const found = bank.get(id)
+      if (!found) throw new Error(`The check plays ${id}, which isn't in the bank`)
+      if (found.stages) return toCards(found, steady)
+      // A dealt card never carries "reviewed" (see toCard).
+      const { reviewed: _, ...question } = found
       const kind = TYPE_INFO[question.type].options
       const shuffle = shuffles[i % shuffles.length] as OptionLetter[]
-      return { question, order: kind === 'phish-or-legit' ? null : kind === 'order' ? shuffle.filter((l) => l !== 'e') : shuffle }
+      return [{ question, order: kind === 'phish-or-legit' ? null : kind === 'order' ? shuffle.filter((l) => l !== 'e') : shuffle }]
     }),
   )
 }
@@ -370,6 +382,31 @@ try {
   await settings.getByRole('button', { name: 'AI-era scams' }).click()
   await expect(settings.getByRole('group', { name: 'Roast mode' }).getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true')
 
+  step('Generated questions stay out until “Include unreviewed questions” is switched on')
+  {
+    const unreviewed = settings.getByRole('button', { name: /^Include \d+ unreviewed questions$/ })
+    await expect(unreviewed).toHaveAttribute('aria-pressed', 'false')
+    // Down to one category, where the reviewed questions alone run short.
+    const categories = settings.getByRole('group', { name: 'Categories' }).getByRole('button')
+    const all = await categories.count()
+    for (let i = 0; i < all - 1; i++) await categories.nth(i).click()
+    await expect(categories.last()).toBeDisabled()
+    const count = host.getByText(/^This game: /)
+    const before = await count.innerText()
+    await unreviewed.click()
+    await expect(unreviewed).toHaveAttribute('aria-pressed', 'true')
+    console.log(`    ${before}`)
+    await expect(count).not.toHaveText(before)
+    console.log(`    ${await count.innerText()} (with unreviewed questions)`)
+    await fitsWindow(host, 'Lobby with unreviewed questions')
+    await cardsFit(host, 'Lobby with unreviewed questions')
+    await shot(host, 'host-1b-lobby-unreviewed')
+    await unreviewed.click()
+    await expect(count).toHaveText(before)
+    for (let i = 0; i < all - 1; i++) await categories.nth(i).click()
+    for (let i = 0; i < all; i++) await expect(categories.nth(i)).toHaveAttribute('aria-pressed', 'true')
+  }
+
   step('Sound: the speaker button and the M key switch the host screen’s sound off and on')
   const hostSound = host.getByRole('button', { name: 'Sound (M)' })
   await expect(hostSound).toHaveAttribute('aria-pressed', 'true')
@@ -390,9 +427,40 @@ try {
     await context.close()
   }
   const ana = await openPhone(browser, 'Ana', code, 'Puffer', true)
+  // A first visit gets no donation reminder, only the quiet link under the form.
+  await expect(ana.page.getByText(SUPPORT_WORDS.title)).toHaveCount(0)
   await shot(ana.page, 'phone-2-lobby')
   await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()
   await expect(host.getByRole('region', { name: 'Players' }).getByText('Ana', { exact: true })).toBeVisible()
+
+  step('A repeat visitor’s phone shows the Ko-fi reminder on the join screen, once; the link is always there')
+  {
+    const context = await phoneContext(browser, true)
+    // This browser has been here once before (set only on the first load, so a reload counts as one more visit).
+    await context.addInitScript(() => {
+      if (localStorage.getItem('gone-phishin:visits:v1') === null) localStorage.setItem('gone-phishin:visits:v1', JSON.stringify({ loads: 1, due: false }))
+    })
+    const page = await context.newPage()
+    watch(page, 'Repeat visitor')
+    await page.goto(`${BASE}/play/${code}`)
+    const reminder = page.getByRole('status').filter({ hasText: SUPPORT_WORDS.title })
+    await expect(reminder).toBeVisible()
+    await expect(reminder.getByRole('link', { name: 'a small donation' })).toHaveAttribute('href', SUPPORT_URL)
+    await expect(page.getByRole('link', { name: 'Support Gone Phishin’ on Ko-fi' })).toHaveAttribute('href', SUPPORT_URL)
+    await expect(page.getByRole('button', { name: 'Join the game' })).toBeVisible()
+    await fitsWindow(page, 'Join screen with the reminder')
+    await textFits(page, 'Join screen with the reminder')
+    await shot(page, 'phone-1b-support-reminder')
+    await reminder.getByRole('button', { name: 'Close' }).click()
+    await expect(reminder).toHaveCount(0)
+    // Shown once: the next visit is a plain join screen again.
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Join the game' })).toBeVisible()
+    await page.waitForTimeout(500)
+    await expect(page.getByText(SUPPORT_WORDS.title)).toHaveCount(0)
+    await context.close()
+  }
+  await expect(host.getByRole('contentinfo').getByRole('link', { name: 'Support Gone Phishin’ on Ko-fi' })).toHaveAttribute('href', SUPPORT_URL)
 
   step('A rude name is refused on the phone before it is even sent')
   {
@@ -541,16 +609,17 @@ try {
   await expect(twin.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
   // Just before the host screen reloads, the check swaps the dealt questions for a fixed set
   // covering every type (the reload then reads them back from the saved game, checks and all).
+  // Round 2 has a picture question (pick the impostor); the Final Catch is the last part of a two-part story.
   const deal = fixedDeal([
     ['P01', 'S01', 'C01', 'R02', 'M01'],
-    ['H02', 'C02', 'R01', 'N04', 'U02', 'C03'],
-    ['U03', 'C04', 'H03', 'N06', 'P08', 'S03', 'M04', 'N07'],
+    ['H02', 'C02', 'VI-I02', 'R01', 'N04', 'U02', 'C03'],
+    ['U03', 'C04', 'H03', 'N06', 'P08', 'S03', 'M04', 'PH-ST1'],
   ])
   await host.evaluate(
     ({ key, rounds }) => {
       const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { game: { rounds: unknown; finalCatch: boolean } }
       saved.game.rounds = rounds
-      // The last of them (N07, hard) is the Final Catch.
+      // The last card (part 2 of the PH-ST1 story, hard) is the Final Catch.
       saved.game.finalCatch = true
       localStorage.setItem(key, JSON.stringify(saved))
       // Straight away, before the page could save its own copy over it.
@@ -592,7 +661,8 @@ try {
   async function playQuestion(card: Card, bartRight = true) {
     const { id, type } = card.question
     const pick = TYPE_INFO[type].options === 'pick'
-    const dead = pick && picks++ % 2 === 0
+    // Impostor questions have no dead wrong answer.
+    const dead = pick && cardDeadWrong(card) !== null && picks++ % 2 === 0
     await neverNamed([host, ana.page], `Question ${id}`)
     const scale = await mockupFits(host, `Question ${id}`)
     await fitsWindow(host, `Question ${id}`)
@@ -602,6 +672,19 @@ try {
     await textFits(ana.page, `Ana's phone on ${id}`)
     await shot(host, `host-q-${id}`)
     if (!phoneShots.has(type)) await shot(ana.page, `phone-q-${type}`)
+    if (card.part) {
+      const label = `Part ${card.part.number} of ${card.part.of}`
+      await expect(host.getByText(`${card.part.number === 1 ? 'The situation' : 'What happens next'} · ${label}`)).toBeVisible()
+      for (const phone of inGame) await expect(phone.page.getByText(new RegExp(` · ${label}$`))).toBeVisible()
+      if (!phoneShots.has(`part-${card.part.number}`)) await shot(ana.page, `phone-q-story-part-${card.part.number}`)
+      phoneShots.add(`part-${card.part.number}`)
+    }
+    if (card.question.content.pictures) {
+      // Five small pictures on the host screen; the phones get the short names as buttons.
+      await expect(host.getByRole('list', { name: 'The pictures' }).getByRole('listitem')).toHaveCount(5)
+      for (const option of cardOptions(card)) await expect(letterButton(ana.page, option.id)).toBeVisible()
+      phoneShots.add('pictures')
+    }
     await answer(ana, card, true, type === 'rank-it')
     await answer(twin, card, false, false, dead)
     await answer(bart, card, bartRight)
@@ -757,6 +840,7 @@ try {
       const text = await phone.page.locator('body').innerText()
       if (text.includes(cardPrompt(card)) || text.includes(card.question.why)) problems.push(`${phone.name}'s phone showed the Final Catch before the wagers closed`)
     }
+    if (card.part) await expect(host.getByText(`The story’s last part (part ${card.part.number} of ${card.part.of}).`, { exact: false })).toBeVisible()
     await fitsWindow(host, 'Wager')
     await textFits(host, 'Wager')
     await shot(host, 'host-10-wager')
@@ -829,6 +913,7 @@ try {
     }
   }
   for (const type of Object.keys(TYPE_INFO)) if (!phoneShots.has(type)) problems.push(`The check never played a ${type} question`)
+  for (const kind of ['pictures', 'part-1', 'part-2']) if (!phoneShots.has(kind)) problems.push(`The check never played a question with ${kind}`)
   if (!wagers) problems.push('The check never reached the Final Catch')
 
   step('The last leaderboard is the final standings, then on to the awards')
@@ -894,6 +979,21 @@ try {
   await fitsWindow(host, 'Awards summary')
   await textFits(host, 'Awards summary')
   await shot(host, 'host-14-awards-summary')
+
+  step('The host screen was opened before (it reloaded), so once the awards are done the Ko-fi reminder comes up, once')
+  {
+    const dialog = host.getByRole('dialog', { name: SUPPORT_WORDS.title })
+    await expect(dialog).toBeVisible({ timeout: 6000 })
+    await expect(dialog.getByRole('link', { name: 'Donate on Ko-fi' })).toHaveAttribute('href', SUPPORT_URL)
+    await expect(dialog.getByRole('img', { name: /Ko-fi page/ })).toBeVisible()
+    await settled(host)
+    await fitsWindow(host, 'Ko-fi reminder')
+    await textFits(host, 'Ko-fi reminder')
+    await shot(host, 'host-15-support-reminder')
+    await dialog.getByRole('button', { name: 'Maybe later' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(host.getByRole('contentinfo').getByRole('link', { name: 'Support Gone Phishin’ on Ko-fi' })).toBeVisible()
+  }
 
   step('Play again: the same players, straight into a new game with new questions')
   await host.getByRole('button', { name: 'Play again' }).click()
