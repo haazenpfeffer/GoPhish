@@ -103,8 +103,9 @@ a person has checked them. To review one:
 3. Run `npm run validate`.
 
 To try the unreviewed ones in a game first (a practice run with colleagues,
-say), switch on **Include … unreviewed questions** at the top of the game
-settings. The switch only appears while some are waiting.
+say), switch on **Include beta questions** at the top of the game settings.
+The switch only appears while some are waiting, and hovering over it shows
+how many.
 
 ## Running a game
 
@@ -117,7 +118,7 @@ settings. The switch only appears while some are waiting.
    which categories, and Roast mode (the teasing awards at the end). At the
    top, **Discussion points** (on to start with) adds a moment to talk after
    each answer, and while there are generated questions nobody has reviewed
-   yet, another switch can include them (they’re left out otherwise). To run
+   yet, **Include beta questions** adds them (they’re left out otherwise). To run
    the game from your own phone instead of the laptop, see
    [The host remote](#the-host-remote).
 4. Press **Start the game** (or **Space**). Latecomers can still join (the
@@ -312,7 +313,7 @@ npm run test:browser
   `-- --dev`): fills the room, turns the 25th away, switches sound off and on,
   reloads phones and the host mid-game, checks each device stores only its
   own screen’s files and that a phone opens with no connection, switches the
-  unreviewed questions on and off, shows the Ko-fi reminder to a repeat
+  beta questions on and off, shows the Ko-fi reminder to a repeat
   visitor’s phone (once), then plays
   every round and every question type (answers, a reload while locked in,
   pause, skip, Look closer, rank-it with Undo, dead wrong answers, a picture

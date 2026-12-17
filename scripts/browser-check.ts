@@ -397,9 +397,9 @@ try {
     await expect(discussion).toHaveAttribute('aria-pressed', 'true')
   }
 
-  step('Generated questions stay out until “Include unreviewed questions” is switched on')
+  step('Generated questions stay out until “Include beta questions” is switched on')
   {
-    const unreviewed = settings.getByRole('button', { name: /^Include \d+ unreviewed questions$/ })
+    const unreviewed = settings.getByRole('button', { name: 'Include beta questions' })
     await expect(unreviewed).toHaveAttribute('aria-pressed', 'false')
     // Down to one category, where the reviewed questions alone run short.
     const categories = settings.getByRole('group', { name: 'Categories' }).getByRole('button')
@@ -412,10 +412,10 @@ try {
     await expect(unreviewed).toHaveAttribute('aria-pressed', 'true')
     console.log(`    ${before}`)
     await expect(count).not.toHaveText(before)
-    console.log(`    ${await count.innerText()} (with unreviewed questions)`)
-    await fitsWindow(host, 'Lobby with unreviewed questions')
-    await cardsFit(host, 'Lobby with unreviewed questions')
-    await shot(host, 'host-1b-lobby-unreviewed')
+    console.log(`    ${await count.innerText()} (with beta questions)`)
+    await fitsWindow(host, 'Lobby with beta questions')
+    await cardsFit(host, 'Lobby with beta questions')
+    await shot(host, 'host-1b-lobby-beta')
     await unreviewed.click()
     await expect(count).toHaveText(before)
     for (let i = 0; i < all - 1; i++) await categories.nth(i).click()

@@ -208,7 +208,7 @@ const ICON = 'h-[1.05em] w-[1.05em] shrink-0'
 
 /**
  * The instructor's settings: rounds, questions per round, answer time, Roast
- * mode, discussion points, categories, and whether to use unreviewed questions.
+ * mode, discussion points, categories, and whether to use beta (unreviewed) questions.
  */
 function SettingsPanel({
   settings,
@@ -239,11 +239,12 @@ function SettingsPanel({
             onChange={(on) => onSettings({ discuss: on })}
             className="text-[0.6rem]"
           />
-          {/* Only shown when there are new questions nobody has checked yet. They stay out of games unless this is on. */}
+          {/* Beta questions: new ones nobody has reviewed yet. Only shown while some are waiting; they stay out of games unless this is on. */}
           {unreviewed > 0 && (
             <Toggle
               on={settings.unreviewed}
-              label={`Include ${unreviewed} unreviewed questions`}
+              label="Include beta questions"
+              title={`${unreviewed} generated questions not reviewed yet`}
               onChange={(on) => onSettings({ unreviewed: on })}
               className="text-[0.6rem]"
             />
