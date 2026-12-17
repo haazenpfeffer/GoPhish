@@ -45,6 +45,7 @@ export default function PlayApp() {
       send(rank ? { v: PROTOCOL_VERSION, t: 'rankOrder', n, order: [...choice] } : { v: PROTOCOL_VERSION, t: 'answer', n, choice, report }),
     [send],
   )
+  const sendWager = useCallback((amount: number) => send({ v: PROTOCOL_VERSION, t: 'wager', amount }), [send])
   useStayAwake()
   const { said, say } = useAnnouncer()
   const page = useRef<HTMLDivElement>(null)
@@ -75,10 +76,12 @@ export default function PlayApp() {
 
   // A name the host screen turned down goes back to the form, with the reason (and a free name to use instead).
   const nameRefused = guest.status === 'refused' && (guest.refusal?.reason === 'name-taken' || guest.refusal?.reason === 'name-blocked')
+  // The instructor cleared the room for a new game: back to the form, filled in, to join again with one tap.
+  const cleared = guest.status === 'refused' && guest.refusal?.reason === 'cleared'
 
   const screen = inGame
     ? 'game'
-    : nameRefused
+    : nameRefused || cleared
       ? 'join'
       : guest.status === 'connecting' || guest.status === 'reconnecting'
         ? 'joining'
@@ -110,6 +113,7 @@ export default function PlayApp() {
         problem={guest.problem}
         onRename={guest.rename}
         onAnswer={sendAnswer}
+        onWager={sendWager}
         onReconnect={retry}
         onLeave={leave}
       />
@@ -154,6 +158,7 @@ export default function PlayApp() {
           code={code}
           saved={loadPhoneIdentity()}
           problem={nameRefused ? guest.problem : null}
+          notice={cleared ? guest.problem : null}
           suggest={nameRefused ? guest.refusal?.suggest : null}
           onJoin={(room, name, fish) => {
             setCode(room)

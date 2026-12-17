@@ -98,9 +98,15 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
   return (
     <section className="flex flex-1 flex-col gap-4 py-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="eyebrow">
-          Question {question.number} of {question.count}
-        </p>
+        {question.finalCatch ? (
+          <p className="eyebrow text-strong">
+            The Final Catch{state.wager?.mine ? ` · wager ${formatPoints(state.wager.mine)}` : ''}
+          </p>
+        ) : (
+          <p className="eyebrow">
+            Question {question.number} of {question.count}
+          </p>
+        )}
         <Countdown msLeft={msLeft} total={total} paused={state.paused} />
       </div>
       <h1
@@ -409,6 +415,12 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
         <p className="text-3xl font-black text-phish tabular-nums">{formatChange(reveal.points)}</p>
       ) : (
         <p className="text-lg text-dim">{reveal.correct === false ? 'No points this time.' : 'Your answer didn’t arrive in time.'}</p>
+      )}
+      {reveal.wager !== null && reveal.wager !== 0 && (
+        // The Final Catch: what the wager did, on top of the question's points.
+        <p className={`anim-award-pop rounded-full px-5 py-1.5 text-xl font-black tabular-nums ${reveal.wager > 0 ? 'bg-legit text-on-legit' : 'bg-phish text-on-phish'}`}>
+          {reveal.wager > 0 ? 'Wager won' : 'Wager lost'} {formatChange(reveal.wager)}
+        </p>
       )}
       {rank && reveal.placed !== null && reveal.correct === false && (
         <p className="text-lg font-semibold">

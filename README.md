@@ -10,13 +10,13 @@ the phish before it hooks you.
   the build order: [docs/PLAN.md](docs/PLAN.md). Putting it online:
   [DEPLOY.md](DEPLOY.md).
 
-> **Status: build step 3 of 5 (all eight question types).** A game deals
-> from all 37 seed questions: phish-or-legit emails, spot-the-tell, raw
-> email headers, which-URL-is-real, fake pop-ups, scenarios, rank-it and
-> multiple choice, each with its reveal and callouts, and a leaderboard
-> after each round. Every pick-one question has five answers, one of them
-> **dead wrong** (it costs points). The Final Catch wager and the awards
-> arrive in step 4; sounds and polish in step 5.
+> **Status: build step 4 of 5 (scoring, the Final Catch and the awards).**
+> A game deals from all 37 seed questions across the eight question types,
+> each with its reveal and callouts, and a leaderboard after each round.
+> Every pick-one question has five answers, one of them **dead wrong** (it
+> costs points). The game ends on the **Final Catch** (a wager on one hard
+> question), then an **awards ceremony** where everyone gets an award, and
+> **Play again** or **New game**. Sounds and polish arrive in step 5.
 
 ## Running a session
 
@@ -37,6 +37,23 @@ the phish before it hooks you.
    how the room answered, numbered callouts on the question, and the lesson.
    Talk it through, then **Space** for the next question. After each round
    comes the leaderboard; everyone sees their own place on their phone.
+6. **The Final Catch** is the last question of the game, always a hard one.
+   Before it appears, everyone wagers up to half their points on their phone
+   (a slider, or Nothing / A quarter / Half). The big screen shows who has
+   wagered, never how much. Right answer: they win the wager on top of the
+   question’s points. Wrong, or no answer: they lose it. Press **Space** when
+   you’re ready; anyone who hasn’t wagered by then plays for the question’s
+   points alone.
+7. After the final standings, **On to the awards**. Every player gets exactly
+   one award. **Space** steps through them: first any “rest of the crew”
+   titles together, then each award with a drumroll, The Big Catch (top
+   score) last. Each phone shows its own award, and a few numbers from the
+   player’s game.
+8. Then choose:
+   - **Play again:** the same people, straight into a new game, with
+     questions they haven’t seen yet where the bank has enough.
+   - **New game:** empties the room for the next group. Phones go back to
+     the join screen (name and fish filled in, one tap to join again).
 
 ### Scoring
 
@@ -46,6 +63,10 @@ the phish before it hooks you.
 | Wrong, or no answer | 0, and the streak ends |
 | **Dead wrong** | Half the question’s value lost: −500 easy, −750 medium, −1,000 hard. Scores can go below zero |
 | Rank-it, partly right | A quarter of the value for each item in its right place (no speed or streak bonus) |
+| Final Catch wager | The question scores as above, plus the wager if right, or minus the wager if wrong or unanswered. The wager is 0 to half the player’s points; with no points there’s nothing to wager |
+
+Every number above is in one place, `src/state/scoring.ts`, so it can be
+tuned without touching anything else.
 
 Every question with five answers has one dead wrong answer: the choice that
 would do real damage, like calling the number on a fake virus warning. On
@@ -55,7 +76,7 @@ leaderboard). Phish-or-legit and rank-it have none.
 
 | Key | Does |
 | :--- | :--- |
-| Space or Enter | Next: start, show the question, reveal now, next question, next round |
+| Space or Enter | Next: start, show the question, reveal now, next question, next round, next award |
 | Esc | Pause the timer (and again to carry on) |
 | S | Skip the question: it counts for nobody, and nobody’s streak breaks |
 | F | Fullscreen on and off |
@@ -71,6 +92,9 @@ Things that are handled for you:
   back (for up to 2 hours), and phones reconnect by themselves.
 - **Removing someone:** the × on their name in the lobby, or by **End game**
   and starting again.
+- **End game** (top corner) stops the game at any point and goes back to the
+  lobby with everyone still in the room. **New game** at the end of the
+  awards is the one that empties the room.
 
 To put your organization’s name on the host screen (“Presented by …”), set
 `orgName` in `data/branding.json`. Leave it empty to stay generic.
@@ -98,6 +122,20 @@ every field, with an example of each question type.
 
    It names the file, the question and what to fix. The build runs the same
    check, so a broken question never reaches the live site.
+
+## Changing the awards
+
+The award names and descriptions are in `data/awards.json`, in the order
+they’re handed out (the order matters: an earlier award is decided first,
+and a player who already holds one is skipped for the rest). Rename any of
+them, or rewrite a description, for a particular room; `"roast": true` marks
+the teasing ones that only appear with Roast mode on. Every award must stay
+in the file (rename one rather than removing it), because the game works
+out who wins each one by its `id`. `fallbacks` are the titles for anyone
+left over. `npm run validate` checks the file too.
+
+Keep descriptions kind: a roast award’s name can tease, but its description
+should be something the player is happy to have read out.
 
 ## Run it locally
 
@@ -133,9 +171,11 @@ npm run build
 npm run test:browser
 ```
 
-- `npm test` runs the unit tests (game rules, scoring, dealing, messages, the
-  question checker, the email mock-up, names, the join mailbox).
-- `npm run build` type-checks, checks the question bank (`npm run validate`),
+- `npm test` runs the unit tests (game rules, scoring, the Final Catch
+  wager, stats and every award rule, dealing, messages, the question
+  checker, the email mock-up, names, the join mailbox).
+- `npm run build` type-checks, checks the question bank and the awards
+  (`npm run validate`),
   builds the site into `dist/`, and checks that nothing from the question bank
   ended up in the phone page’s files.
 - `npm run test:browser` opens a host screen and up to 25 phones in a headless
@@ -143,8 +183,10 @@ npm run test:browser
   `-- --dev`): fills the room, turns the 25th away, reloads phones and the host
   mid-game, then plays every round and every question type (answers, a
   reload while locked in, pause, skip, Look closer, rank-it with Undo, dead
-  wrong answers, reveals, leaderboards). It checks no phone ever shows an
-  answer early and nothing runs off the screen. Screenshots go in
+  wrong answers, reveals, leaderboards), the Final Catch wagers (won and
+  lost), the whole awards ceremony with each phone’s award, Play again, and
+  New game. It checks no phone ever shows an answer early and nothing runs
+  off the screen. Screenshots go in
   `test-results/browser-check/`.
 
 GitHub runs the same checks on every push to `main` and every pull request
@@ -161,13 +203,13 @@ or through Cloudflare’s relay when the network keeps devices apart. Details in
 
 | Folder | What’s in it |
 | :--- | :--- |
-| `src/components/host/` | The host screen (lobby, round title card, question and reveal, leaderboard) |
-| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result) |
+| `src/components/host/` | The host screen (lobby, round title card, question and reveal, leaderboard, Final Catch wagers, awards) |
+| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result, wager, your award) |
 | `src/components/mockups/` | What a question shows (email, raw headers, pop-up, story card, option tiles) and the reveal’s numbered callouts |
-| `src/state/` | The game rules (`gameReducer.ts`, `rules.ts`), dealing questions (`deck.ts`), every scoring number (`scoring.ts`) and saving |
+| `src/state/` | The game rules (`gameReducer.ts`, `rules.ts`), dealing questions (`deck.ts`), every scoring number (`scoring.ts`), each player’s stats (`stats.ts`), who wins which award (`awards.ts`) and saving |
 | `src/questions/` | The question format, the checker, and the loader |
 | `src/net/` | Joining and messaging (shared with the sibling games) |
 | `data/questions/` | The questions, one file per category ([how they’re written](data/SCHEMA.md)) |
-| `data/` | Also: fish, word list, branding |
+| `data/` | Also: awards, fish, word list, branding |
 | `netlify/functions/room.mts` | The join mailbox |
 | `scripts/` | The phone-page check and the browser check |

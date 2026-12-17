@@ -94,22 +94,70 @@ export function toCard(question: Question, random: () => number): Card {
 }
 
 /**
+ * Pick up to `count` questions as `pickSpread` does, preferring ones not in
+ * `avoid` (the last game's, for Play again): those already played are only
+ * used when there aren't enough new ones.
+ */
+function pickFresh(pool: readonly Dealable[], count: number, random: () => number, avoid: ReadonlySet<string>): Dealable[] {
+  const picked = pickSpread(pool.filter((q) => !avoid.has(q.id)), count, random)
+  if (picked.length < count) picked.push(...pickSpread(pool.filter((q) => avoid.has(q.id)), count - picked.length, random))
+  return picked
+}
+
+/**
+ * Whether a question can be the Final Catch: hard (as the spec asks), and with
+ * one clear right answer, so the wager is simply won or lost (rank-it, with
+ * its partial credit, is left out).
+ */
+export function canBeFinalCatch(q: Question): boolean {
+  return q.difficulty === 'hard' && TYPE_INFO[q.type].options !== 'order'
+}
+
+/** A whole game, dealt: the rounds' difficulties and their cards. */
+export interface Deal {
+  plan: Tier[]
+  rounds: Card[][]
+  /** The last card of the last round is the Final Catch (a hard question players wager on first). */
+  finalCatch: boolean
+}
+
+/**
  * Deal a whole game: the rounds' difficulties from the lobby's "rounds"
  * setting, and up to "questions per round" cards for each. A round with too
  * few questions in the bank is shorter; one with none is left out. An empty
  * plan means nothing can be dealt with these settings.
+ *
+ * The last question of the last round is the Final Catch: always a hard
+ * question, whatever the round (so a one-round game in Open Ocean still ends
+ * on a hard one). It is picked first, so no round deals it twice. With no
+ * hard question to be had, the game has no Final Catch.
+ *
+ * `avoid`: questions to deal only if there aren't enough others (Play again
+ * passes the last game's, so the next one is new where the bank allows).
  */
-export function dealGame(bank: readonly Dealable[], settings: GameSettings, random: () => number = Math.random): { plan: Tier[]; rounds: Card[][] } {
+export function dealGame(bank: readonly Dealable[], settings: GameSettings, random: () => number = Math.random, avoid: ReadonlySet<string> = new Set()): Deal {
+  const tiers = ROUND_PLANS[settings.rounds]
+  const [finalCatch] = pickFresh(bank.filter((q) => usable(q, settings) && canBeFinalCatch(q)), 1, random, avoid)
   const plan: Tier[] = []
   const rounds: Card[][] = []
-  for (const tier of ROUND_PLANS[settings.rounds]) {
-    const pool = bank.filter((q) => q.difficulty === tier && usable(q, settings))
-    const cards = pickSpread(pool, settings.perRound, random).map((q) => toCard(q, random))
-    if (cards.length === 0) continue
+  tiers.forEach((tier, i) => {
+    const pool = bank.filter((q) => q.difficulty === tier && usable(q, settings) && q.id !== finalCatch?.id)
+    // The last round keeps its last place for the Final Catch.
+    const count = i === tiers.length - 1 && finalCatch ? settings.perRound - 1 : settings.perRound
+    const cards = pickFresh(pool, count, random, avoid).map((q) => toCard(q, random))
+    if (cards.length === 0) return
     plan.push(tier)
     rounds.push(cards)
+  })
+  if (finalCatch) {
+    const last = rounds.at(-1)
+    if (last) last.push(toCard(finalCatch, random))
+    else {
+      plan.push(tiers.at(-1) ?? 'hard')
+      rounds.push([toCard(finalCatch, random)])
+    }
   }
-  return { plan, rounds }
+  return { plan, rounds, finalCatch: Boolean(finalCatch) }
 }
 
 // ---- reading a card -------------------------------------------------------------

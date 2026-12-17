@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronRight, Crown, Minus, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Crown, Minus, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Player } from '../../state/gameReducer.ts'
 import { standings } from '../../state/gameReducer.ts'
@@ -24,8 +24,8 @@ export function LeaderboardScreen(props: {
   final: boolean
   nextRound: string | null
   offline: ReadonlySet<string>
+  /** On to the next round, or after the last one, the awards. */
   onNext: () => void
-  onNewGame: () => void
 }) {
   const now = standings(props.players)
   const before = standings(props.players.map((p) => ({ id: p.id, score: p.score - (props.gained[p.id] ?? 0) })))
@@ -75,7 +75,7 @@ export function LeaderboardScreen(props: {
               <FishAvatar fish={player.fish} dim={away} className="h-[1.8rem] w-[1.8rem]" />
               <span className={`min-w-0 flex-1 truncate text-[1.05rem] font-bold ${away ? 'text-dim' : ''}`}>{player.name}</span>
               {showMoves ? <Movement moved={moved} /> : <span className="w-[4.2rem]" />}
-              {/* A round can end in a loss: a dead wrong answer costs points. */}
+              {/* A round can end in a loss: a dead wrong answer, or a lost wager, costs points. */}
               <span className={`w-[5rem] text-right text-[0.8rem] font-semibold tabular-nums ${gained < 0 ? 'text-phish' : 'text-legit'}`}>
                 {gained !== 0 ? formatChange(gained) : ''}
               </span>
@@ -93,13 +93,10 @@ export function LeaderboardScreen(props: {
 
       <div className="mt-auto flex flex-col items-center gap-[0.4rem]">
         {props.final ? (
-          <>
-            <p className="text-[0.75rem] text-dim">The Final Catch wager and the awards arrive in build step 4.</p>
-            <Button variant="primary" size="xl" onClick={props.onNewGame}>
-              <RotateCcw className="h-[1em] w-[1em]" aria-hidden="true" />
-              New game
-            </Button>
-          </>
+          <Button variant="primary" size="xl" onClick={props.onNext}>
+            <Trophy className="h-[1em] w-[1em]" aria-hidden="true" />
+            On to the awards
+          </Button>
         ) : (
           <Button variant="primary" size="xl" onClick={props.onNext}>
             {props.nextRound ? `Round ${props.round.number + 1}: ${props.nextRound}` : 'Next round'}

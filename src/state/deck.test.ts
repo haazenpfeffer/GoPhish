@@ -2,7 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { BANK } from '../questions/bank.ts'
 import type { Question } from '../questions/schema.ts'
 import { QUESTION_TYPES } from '../questions/schema.ts'
-import { cardAnswer, cardAnswerLabel, cardDeadWrong, cardOptions, cardPrompt, dealGame, isCardChoice, PLAYABLE_TYPES, placedRight, questionsAvailable, toCard, writtenLetter } from './deck.ts'
+import {
+  canBeFinalCatch,
+  cardAnswer,
+  cardAnswerLabel,
+  cardDeadWrong,
+  cardOptions,
+  cardPrompt,
+  dealGame,
+  isCardChoice,
+  PLAYABLE_TYPES,
+  placedRight,
+  questionsAvailable,
+  toCard,
+  writtenLetter,
+} from './deck.ts'
 import { createInitialState, type GameSettings } from './gameReducer.ts'
 import { rankQuestion, sampleQuestion } from './testHelpers.ts'
 
@@ -47,6 +61,39 @@ describe('dealing a game', () => {
     const bank = [{ ...sampleQuestion('G1', 'easy'), reviewed: false }]
     expect(questionsAvailable(bank, defaults).easy).toBe(0)
     expect(questionsAvailable(bank, settings({ unreviewed: true })).easy).toBe(1)
+  })
+
+  it('ends on the Final Catch: a hard question, even when the last round isn’t hard', () => {
+    const three = dealGame(tinyBank(10), defaults)
+    expect(three.finalCatch).toBe(true)
+    expect(three.rounds[2]).toHaveLength(6)
+    const one = dealGame(tinyBank(10), settings({ rounds: 1 }))
+    expect(one.plan).toEqual(['medium'])
+    expect(one.rounds[0]!.map((c) => c.question.difficulty)).toEqual(['medium', 'medium', 'medium', 'medium', 'medium', 'hard'])
+    const ids = one.rounds.flat().map((c) => c.question.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('never makes rank-it the Final Catch, and with no hard question to be had there is none', () => {
+    expect(canBeFinalCatch(rankQuestion('R9', 'hard'))).toBe(false)
+    const bank = [...tinyBank(3).filter((q) => q.difficulty === 'easy'), rankQuestion('R9', 'hard')]
+    const deal = dealGame(bank, settings({ rounds: 2 }))
+    expect(deal.finalCatch).toBe(false)
+    expect(deal.rounds.at(-1)!.at(-1)!.question.id).toBe('R9')
+  })
+
+  it('Play again deals new questions where the bank has enough', () => {
+    const bank = tinyBank(12)
+    const first = dealGame(bank, defaults, Math.random)
+    const played = new Set(first.rounds.flat().map((c) => c.question.id))
+    const again = dealGame(bank, defaults, Math.random, played)
+    expect(again.rounds.flat().filter((c) => played.has(c.question.id))).toEqual([])
+    // With only 9 of each, the second game has to repeat some.
+    const small = tinyBank(9)
+    const before = new Set(dealGame(small, defaults).rounds.flat().map((c) => c.question.id))
+    const next = dealGame(small, defaults, Math.random, before).rounds.flat()
+    expect(next).toHaveLength(18)
+    expect(next.filter((c) => !before.has(c.question.id)).length).toBe(9)
   })
 
   it('deals every question type', () => {
@@ -117,9 +164,11 @@ describe('cards', () => {
 
 describe('the real bank', () => {
   it('can deal a full game with the default settings', () => {
-    const { plan, rounds } = dealGame(BANK, defaults)
+    const { plan, rounds, finalCatch } = dealGame(BANK, defaults)
     expect(plan).toEqual(['easy', 'medium', 'hard'])
     expect(rounds.map((r) => r.length)).toEqual([6, 6, 6])
+    expect(finalCatch).toBe(true)
+    expect(canBeFinalCatch(rounds[2]!.at(-1)!.question)).toBe(true)
   })
 
   it('has every type in it, and each card reads sensibly', () => {

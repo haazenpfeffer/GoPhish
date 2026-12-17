@@ -1,0 +1,126 @@
+{
+  "awards": [
+    {
+      "id": "big-catch",
+      "name": "The Big Catch",
+      "description": "The top score in the room. The phishers will need better bait.",
+      "roast": false
+    },
+    {
+      "id": "human-firewall",
+      "name": "Human Firewall",
+      "description": "The best accuracy in the room, on almost every question. The coworker IT hopes for.",
+      "roast": false
+    },
+    {
+      "id": "deep-sea-diver",
+      "name": "Deep Sea Diver",
+      "description": "The most points from the hardest questions, where only good habits help.",
+      "roast": false
+    },
+    {
+      "id": "header-hunter",
+      "name": "Header Hunter",
+      "description": "The sharpest eye for email headers and web addresses. Lookalike domains, beware.",
+      "roast": false
+    },
+    {
+      "id": "hot-streak",
+      "name": "Hot Streak",
+      "description": "The longest run of right answers in a row.",
+      "roast": false
+    },
+    {
+      "id": "comeback-kid",
+      "name": "Comeback Kid",
+      "description": "The biggest climb up the leaderboard after round one. Never count them out.",
+      "roast": false
+    },
+    {
+      "id": "quick-draw",
+      "name": "Quick Draw",
+      "description": "The fastest right answers among the room's most accurate players.",
+      "roast": false
+    },
+    {
+      "id": "slow-and-steady",
+      "name": "Slow and Steady",
+      "description": "Took their time and got it right. Pausing before you click is the whole lesson.",
+      "roast": false
+    },
+    {
+      "id": "most-paranoid",
+      "name": "Most Paranoid",
+      "description": "Treated every message as a suspect. IT would rather check ten safe emails than miss one bad one.",
+      "roast": false
+    },
+    {
+      "id": "hook-line-sinker",
+      "name": "Hook, Line & Sinker",
+      "description": "Gave the most lures the benefit of the doubt. Better to learn it here, where the bait is fake.",
+      "roast": true
+    },
+    {
+      "id": "coin-flip",
+      "name": "Coin Flip",
+      "description": "Right about half the time, which kept everyone guessing. The tells will tip the odds.",
+      "roast": true
+    },
+    {
+      "id": "high-roller",
+      "name": "High Roller",
+      "description": "The biggest wager on the Final Catch. Bold, win or lose.",
+      "roast": true
+    },
+    {
+      "id": "gone-fishin",
+      "name": "Gone Fishin’",
+      "description": "The most questions left unanswered. Sometimes the safest move is not to bite.",
+      "roast": true
+    },
+    {
+      "id": "trust-issues",
+      "name": "Trust Issues",
+      "description": "Called every message phishing, even the real ones. Healthy suspicion, slightly overcooked.",
+      "roast": true
+    },
+    {
+      "id": "fashionably-late",
+      "name": "Fashionably Late",
+      "description": "The last one to join the room. Worth the wait.",
+      "roast": true
+    }
+  ],
+  "fallbacks": [
+    {
+      "id": "solid-citizen",
+      "name": "Solid Citizen",
+      "description": "Steady all game. Every team needs one."
+    },
+    {
+      "id": "reads-the-fine-print",
+      "name": "Reads the Fine Print",
+      "description": "Looked past the headline to the details, which is where the tells hide."
+    },
+    {
+      "id": "asks-it-first",
+      "name": "Asks IT First",
+      "description": "When something looks off, checks before clicking. That habit beats every trick in this game."
+    },
+    {
+      "id": "chum-bucket-survivor",
+      "name": "Chum Bucket Survivor",
+      "description": "Swam through every round of bait and came out wiser."
+    },
+    {
+      "id": "net-positive",
+      "name": "Net Positive",
+      "description": "Leaving sharper than they arrived. A win for the whole office."
+    },
+    {
+      "id": "keeps-it-reel",
+      "name": "Keeps It Reel",
+      "description": "Kept it real, and kept it reel. Thanks for playing along."
+    }
+  ]
+}

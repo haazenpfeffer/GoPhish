@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import { AWARD_BOOK } from '../state/awardBook.ts'
+import { toCard } from '../state/deck.ts'
 import { createInitialState, gameReducer, type GameState } from '../state/gameReducer.ts'
-import { rankQuestion, sampleDeal } from '../state/testHelpers.ts'
+import { fixedRandom, rankQuestion, sampleDeal, sampleQuestion } from '../state/testHelpers.ts'
 import { codeInPath, isPlayPath, joinAddress } from '../utils/joinAddress.ts'
 import { buildPhoneState, parseGuestMessage, PROTOCOL_VERSION, type RosterEntry } from './protocol.ts'
 
 const token = 'abcdefghijkl'
 
 describe('messages from phones', () => {
+  it('accepts a wager in whole points, nothing else', () => {
+    expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'wager', amount: 1250 })).toEqual({ v: PROTOCOL_VERSION, t: 'wager', amount: 1250 })
+    for (const amount of [-1, 2.5, '100', null, 1e12]) expect(parseGuestMessage({ v: PROTOCOL_VERSION, t: 'wager', amount })).toBeNull()
+  })
+
   it('accepts a well-formed join, trimming the name to 16 characters', () => {
     const message = parseGuestMessage(JSON.stringify({ v: PROTOCOL_VERSION, t: 'join', token, name: '  A very long name indeed  ', fish: 'koi' }))
     expect(message).toEqual({ v: PROTOCOL_VERSION, t: 'join', token, name: 'A very long name', fish: 'koi' })
@@ -117,7 +124,7 @@ describe('questions on the phone', () => {
     let game = onQuestion()
     game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 1, choice: 'phishing', report: false, now: T0 })
     game = gameReducer(game, { type: 'REVEAL', now: T0 + 30_000 })
-    expect(phone(game).reveal).toEqual({ answer: 'phishing', answerLabel: 'Phishing', correct: true, points: 1500, streak: 1, placed: null, why: 'The why of Q00.' })
+    expect(phone(game).reveal).toEqual({ answer: 'phishing', answerLabel: 'Phishing', correct: true, points: 1500, streak: 1, placed: null, why: 'The why of Q00.', wager: null })
     expect(phone(game, 'token-ben-123').reveal).toMatchObject({ correct: null, points: 0 })
     expect(phone(game).msLeft).toBeNull()
   })
@@ -145,6 +152,52 @@ describe('questions on the phone', () => {
     game = gameReducer(game, { type: 'REVEAL', now: T0 })
     expect(phone(game).reveal).toMatchObject({ answer: 'cadb', answerLabel: 'C. y → A. w → D. z → B. x', correct: false, points: 500, placed: 2 })
     expect(phone(game, 'token-ben-123').reveal).toMatchObject({ correct: null, placed: null })
+  })
+
+  it('the Final Catch: the wager first (with nothing of the question), then the question, then what the wager did', () => {
+    const cards = [sampleQuestion('H0', 'hard'), sampleQuestion('H1', 'hard')].map((q) => toCard(q, fixedRandom))
+    let game = gameReducer(createInitialState(), { type: 'START', players, gameId: 'g', deal: { plan: ['hard'], rounds: [cards], finalCatch: true } })
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    expect(phone(game).question?.finalCatch).toBe(false)
+    expect(phone(game).wager).toBeNull()
+    game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 1, choice: 'phishing', report: false, now: T0 })
+    game = gameReducer(game, { type: 'REVEAL', now: T0 })
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    expect(phone(game)).toMatchObject({ phase: 'wager', question: null, wager: { score: 2500, max: 1250, mine: null, locked: 0 } })
+    expect(JSON.stringify(phone(game))).not.toContain('H1')
+    game = gameReducer(game, { type: 'WAGER', playerId: 'a', amount: 1000 })
+    expect(phone(game).wager).toMatchObject({ mine: 1000, locked: 1 })
+    expect(phone(game, 'token-ben-123').wager).toMatchObject({ score: 0, max: 0, mine: null, locked: 1 })
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    expect(phone(game)).toMatchObject({ question: { finalCatch: true }, wager: { mine: 1000 } })
+    game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 2, choice: 'legit', report: false, now: T0 })
+    game = gameReducer(game, { type: 'REVEAL', now: T0 })
+    expect(phone(game).reveal).toMatchObject({ correct: false, points: 0, wager: -1000 })
+    expect(phone(game).wager).toMatchObject({ mine: 1000, score: 1500 })
+    // Ben never wagered: no wager to show.
+    expect(phone(game, 'token-ben-123').reveal?.wager).toBeNull()
+  })
+
+  it('the awards: each phone’s own, once the big screen has shown it, with its place and numbers', () => {
+    let game = gameReducer(createInitialState(), { type: 'START', players, gameId: 'g', deal: sampleDeal(createInitialState().settings, 1) })
+    // Three rounds of one question (all phishing): Ana answers each one right at once; Ben never answers.
+    while (!(game.phase === 'leaderboard' && game.round === 2)) {
+      if (game.phase !== 'question') game = gameReducer(game, { type: 'NEXT', now: T0 })
+      else {
+        game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: game.asked, choice: 'phishing', report: false, now: T0 })
+        game = gameReducer(game, { type: 'REVEAL', now: T0 })
+      }
+    }
+    game = gameReducer(game, { type: 'AWARDS', book: AWARD_BOOK })
+    expect(phone(game).ending).toMatchObject({ award: null, done: false, rank: 1, of: 2, stats: { asked: 3, answered: 3, correct: 3, longestStreak: 3, avgSeconds: 0 } })
+    // Ben's award is shown first, Ana's (The Big Catch) last.
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    expect(phone(game, 'token-ben-123').ending?.award).not.toBeNull()
+    expect(phone(game).ending?.award).toBeNull()
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    expect(phone(game).ending?.award).toEqual({ title: 'The Big Catch', description: AWARD_BOOK.awards[0]?.description })
+    game = gameReducer(game, { type: 'NEXT', now: T0 })
+    expect(phone(game).ending?.done).toBe(true)
   })
 
   it('a paused timer stands still', () => {

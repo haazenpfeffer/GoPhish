@@ -16,7 +16,8 @@ import { lettersFor, type OptionLetter, type Question } from '../questions/schem
 import { validateQuestion } from '../questions/validate.ts'
 import { isFishId } from '../utils/avatars.ts'
 import { readStored, writeStored } from '../utils/storage.ts'
-import type { Card } from './deck.ts'
+import type { GivenAward } from './awards.ts'
+import { type Card, canBeFinalCatch } from './deck.ts'
 import { type Answer, createInitialState, GAME_VERSION, type GameState, type Played, type Player, type Result } from './gameReducer.ts'
 import { isPhase, MAX_PLAYERS, readSettings, TIERS, type Tier } from './rules.ts'
 
@@ -76,19 +77,30 @@ function readAnswer(value: unknown): Answer | null {
   return { choice: value.choice, left: value.left, report: value.report }
 }
 
-function readResult(value: unknown): Result | null {
+/** A result. A save from build step 3 (version 3) had no wagers yet: its results won and lost nothing on one. */
+function readResult(value: unknown, legacy: boolean): Result | null {
   if (!isRecord(value) || !isNumber(value.points) || !isCount(value.streak)) return null
   if (value.correct !== null && typeof value.correct !== 'boolean') return null
   if (typeof value.deadWrong !== 'boolean') return null
-  return { correct: value.correct, points: value.points, streak: value.streak, deadWrong: value.deadWrong }
+  const wager = legacy && value.wager === undefined ? 0 : value.wager
+  if (!isNumber(wager)) return null
+  return { correct: value.correct, points: value.points, streak: value.streak, deadWrong: value.deadWrong, wager }
 }
 
-function readPlayed(value: unknown): Played | null {
+function readPlayed(value: unknown, legacy: boolean): Played | null {
   if (!isRecord(value) || !isCount(value.round) || !isText(value.id) || typeof value.skipped !== 'boolean' || !isNumber(value.limit)) return null
   const answers = readTable(value.answers, readAnswer)
-  const results = readTable(value.results, readResult)
-  if (!answers || !results) return null
-  return { round: value.round, id: value.id, skipped: value.skipped, limit: value.limit, answers, results }
+  const results = readTable(value.results, (entry) => readResult(entry, legacy))
+  const wagers = readTable(legacy && value.wagers === undefined ? {} : value.wagers, (entry) => (isCount(entry) ? entry : null))
+  if (!answers || !results || !wagers) return null
+  return { round: value.round, id: value.id, skipped: value.skipped, limit: value.limit, answers, results, wagers }
+}
+
+function readAward(value: unknown): GivenAward | null {
+  if (!isRecord(value)) return null
+  const { id, title, description, roast, fallback, playerId, player, fish } = value
+  if (![id, title, description, playerId, player, fish].every(isText) || typeof roast !== 'boolean' || typeof fallback !== 'boolean') return null
+  return { id, title, description, roast, fallback, playerId, player, fish } as GivenAward
 }
 
 /**
@@ -102,7 +114,9 @@ export function upgradeSavedGame(value: unknown, now: number): GameState | null 
   // A save from build step 1 (version 1) had no questions yet, and one from step 2 (version 2) had
   // four-option questions with no dead wrong answer: keep its settings, start in the lobby.
   if (g.version === 1 || g.version === 2) return createInitialState(readSettings(g.settings))
-  if (g.version !== GAME_VERSION) return null
+  // A save from step 3 (version 3) is a game without a Final Catch or awards yet: it carries on as one.
+  const legacy = g.version === 3
+  if (g.version !== GAME_VERSION && !legacy) return null
   const settings = readSettings(g.settings)
   if (now - value.savedAt > ROOM_EXPIRY_MS) return createInitialState(settings)
 
@@ -129,8 +143,23 @@ export function upgradeSavedGame(value: unknown, now: number): GameState | null 
   if (!isTimeOrNull(g.deadline) || !isTimeOrNull(g.pausedLeft)) return null
   const answers = readTable(g.answers, readAnswer)
   if (!answers || !Array.isArray(g.history)) return null
-  const history = g.history.map(readPlayed)
+  const history = g.history.map((h) => readPlayed(h, legacy))
   if (history.some((h) => h === null)) return null
+
+  // The Final Catch (always a hard question, never rank-it), the wagers, and the awards.
+  const finalCatch = legacy ? false : g.finalCatch
+  if (typeof finalCatch !== 'boolean') return null
+  const last = rounds.at(-1)?.at(-1)
+  if (finalCatch && (!last || !canBeFinalCatch(last.question))) return null
+  const wagers = readTable(legacy ? {} : g.wagers, (entry) => (isCount(entry) ? entry : null))
+  if (!wagers) return null
+  const awardList = legacy ? [] : g.awards
+  if (!Array.isArray(awardList) || (!legacy && !isCount(g.shown))) return null
+  const awards = awardList.map(readAward)
+  if (awards.some((a) => a === null)) return null
+  const shown = legacy ? 0 : (g.shown as number)
+  // The wager phase is only ever on the Final Catch.
+  if (g.phase === 'wager' && (!finalCatch || g.round !== plan.length - 1 || g.index !== rounds[g.round]!.length - 1)) return null
 
   return {
     version: GAME_VERSION,
@@ -148,5 +177,9 @@ export function upgradeSavedGame(value: unknown, now: number): GameState | null 
     limit: g.limit,
     answers,
     history: history as Played[],
+    finalCatch,
+    wagers,
+    awards: awards as GivenAward[],
+    shown,
   }
 }

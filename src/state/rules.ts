@@ -8,17 +8,23 @@
 export const MAX_PLAYERS = 24
 /** Start stays off until at least this many phones are connected. */
 export const MIN_PLAYERS = 1
+/**
+ * In the awards ceremony, how long the drumroll runs before the winner is
+ * shown (milliseconds). The winner's phone waits as long, so it doesn't give
+ * the surprise away.
+ */
+export const DRUMROLL_MS = 2200
 
 /**
  * The phases of a game, in order:
  *
  *   lobby        players join; the instructor picks the settings
  *   intro        a round's title card (Shallow Water, Open Ocean, Deep Sea)
- *   question     the host screen shows the lure; phones answer (milestone 2)
- *   reveal       answer bars, the tells and the why (milestone 2)
- *   leaderboard  after each round (milestone 2)
- *   wager        the Final Catch wager (milestone 4)
- *   awards       the ceremony (milestone 4)
+ *   question     the host screen shows the lure; phones answer
+ *   reveal       answer bars, the tells and the why
+ *   leaderboard  after each round
+ *   wager        before the last question (the Final Catch), everyone wagers on their phone
+ *   awards       after the final standings: the ceremony, then Play again or New game
  */
 export const PHASES = ['lobby', 'intro', 'question', 'reveal', 'leaderboard', 'wager', 'awards'] as const
 export type Phase = (typeof PHASES)[number]

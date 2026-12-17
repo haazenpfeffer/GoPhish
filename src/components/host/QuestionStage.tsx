@@ -41,6 +41,8 @@ export function QuestionStage(props: {
   onResume: () => void
   onSkip: () => void
   onNext: () => void
+  /** This is the Final Catch, the question everyone wagered on. */
+  finalCatch?: boolean
 }) {
   const { card, revealed } = props
   const q = card.question
@@ -54,7 +56,8 @@ export function QuestionStage(props: {
     <main className="flex h-full flex-col px-[1.4rem] pt-[0.8rem] pb-[0.5rem]">
       <header className="pr-[9rem]">
         <p className="eyebrow text-[0.75rem]">
-          Round {props.round.number} of {props.round.total} · {props.round.name} · Question {props.number} of {props.count}
+          Round {props.round.number} of {props.round.total} · {props.round.name} ·{' '}
+          {props.finalCatch ? <span className="text-strong">The Final Catch</span> : `Question ${props.number} of ${props.count}`}
         </p>
         <h1 className={`${prompt.length > 70 ? 'text-[1.3rem]' : 'text-[1.6rem]'} leading-tight font-black tracking-tight`}>{prompt}</h1>
       </header>

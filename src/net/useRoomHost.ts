@@ -58,6 +58,8 @@ export interface RoomHost {
   takeSeats: (only?: readonly string[]) => string[]
   /** Let everyone back into a lobby, ready for a new game. */
   clearSeats: () => void
+  /** Send every phone away and empty the list, for a new group (each phone is told, and can join again). */
+  clearRoom: () => void
   send: (token: string, message: HostMessage) => void
 }
 
@@ -685,6 +687,20 @@ export function useRoomHost(options: Options): RoomHost {
     [update],
   )
 
+  const clearRoom = useCallback(
+    () => {
+      const roster = roomRef.current?.roster ?? []
+      for (const p of roster) {
+        const link = links.current.get(p.token)
+        if (link) refuse(link, 'cleared')
+      }
+      forget(roster.map((p) => p.token))
+      update((r) => ({ ...r, roster: [], seats: [] }))
+    },
+    // `forget` and `refuse` only read refs.
+    [update],
+  )
+
   const send = useCallback((token: string, message: HostMessage) => {
     if (message.t === 'state') lastState.current.set(token, { message, at: Date.now() })
     links.current.get(token)?.send(message)
@@ -710,6 +726,7 @@ export function useRoomHost(options: Options): RoomHost {
     remove,
     takeSeats,
     clearSeats,
+    clearRoom,
     send,
   }
 }

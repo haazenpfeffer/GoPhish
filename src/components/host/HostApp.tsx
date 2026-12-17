@@ -3,11 +3,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
 import { type RoomHost, type RoomPace, useRoomHost } from '../../net/useRoomHost.ts'
 import { BANK } from '../../questions/bank.ts'
+import { AWARD_BOOK } from '../../state/awardBook.ts'
+import { ceremonySteps } from '../../state/awards.ts'
 import { cardAnswerLabel, cardPrompt, dealGame } from '../../state/deck.ts'
 import {
   currentCard,
   currentRound,
   type GameAction,
+  isFinalCatch,
   isLastRound,
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -23,11 +26,13 @@ import { joinAddress } from '../../utils/joinAddress.ts'
 import { isBlockedName } from '../../utils/profanity.ts'
 import { Button } from '../ui/Button.tsx'
 import { Modal } from '../ui/Modal.tsx'
+import { AwardsScreen } from './AwardsScreen.tsx'
 import { HostFooter } from './HostFooter.tsx'
 import { LeaderboardScreen } from './LeaderboardScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
 import { QuestionStage } from './QuestionStage.tsx'
 import { RoundIntro } from './RoundIntro.tsx'
+import { WagerScreen } from './WagerScreen.tsx'
 
 /** A fresh random id for a game, from the browser's secure generator. */
 function newGameId(): string {
@@ -80,7 +85,8 @@ export default function HostApp() {
 
   // ---- starting, removing, and the phones' requests ---------------------------------
 
-  const startGame = () => {
+  /** Start a game with everyone connected. `avoid`: questions to use only if there aren't enough others (Play again's last game). */
+  const startGame = (avoid?: ReadonlySet<string>) => {
     const room = roomView.current
     if (!room || latest().phase !== 'lobby') return
     const ready = room.roster.filter((p) => p.online)
@@ -96,13 +102,26 @@ export default function HostApp() {
       return phone ? [{ id: phone.id, name: phone.name, fish: phone.fish }] : []
     })
     // Deal every question of the game now: shuffled, from the settings' categories, no repeats.
-    const deal = dealGame(BANK, latest().settings)
+    const deal = dealGame(BANK, latest().settings, Math.random, avoid)
     if (deal.plan.length === 0) {
       say('No questions match these settings. Switch on more categories.')
       return
     }
     removed.current.clear()
     act({ type: 'START', players, gameId: newGameId(), deal })
+  }
+
+  /** After the awards: the same players (everyone still connected) straight into a new game, with new questions where the bank has them. */
+  const playAgain = () => {
+    const played = new Set(latest().history.map((h) => h.id))
+    act({ type: 'LOBBY' })
+    startGame(played)
+  }
+
+  /** After the awards: an empty room for a new group. Every phone is told the game is over, and can join again. */
+  const newGame = () => {
+    roomView.current?.clearRoom()
+    act({ type: 'LOBBY' })
   }
 
   /**
@@ -141,7 +160,8 @@ export default function HostApp() {
     if (message.t === 'rankOrder' && entry) {
       dispatch({ type: 'ANSWER', playerId: entry.id, n: message.n, choice: message.order.join(''), report: false, now: Date.now() })
     }
-    // Wagers arrive in step 4.
+    // A Final Catch wager: the reducer keeps the first, during the wager only, and never more than half the player's points.
+    if (message.t === 'wager' && entry) dispatch({ type: 'WAGER', playerId: entry.id, amount: message.amount })
   }
 
   const room = useRoomHost({
@@ -261,6 +281,15 @@ export default function HostApp() {
       if (state.pausedLeft === null && before.pausedLeft !== null) say('Timer running again.')
     }
     if (state.phase === 'leaderboard' && before.phase !== 'leaderboard') say(isLastRound(state) ? 'Final standings.' : 'Leaderboard.')
+    if (state.phase === 'wager' && before.phase !== 'wager') say('The Final Catch. Everyone wagers on their phone before the last question.')
+    if (state.phase === 'awards' && (before.phase !== 'awards' || before.shown !== state.shown)) {
+      const steps = ceremonySteps(state.awards)
+      const step = steps[state.shown - 1]
+      if (state.shown === 0) say('The awards.')
+      else if (step?.kind === 'crew') say(`For the rest of the crew: ${step.awards.map((a) => `${a.player}, ${a.title}`).join('; ')}.`)
+      else if (step) say(`${step.award.title}. ${step.award.description}`)
+      else say('Everyone’s awards. Play again, or start a new game.')
+    }
   }, [state, say])
 
   // Someone joined or left the lobby.
@@ -294,6 +323,11 @@ export default function HostApp() {
   const next = () => {
     if (state.phase === 'lobby') {
       if (canStart) startGame()
+      return
+    }
+    // After the final standings, the awards (named as in data/awards.json).
+    if (state.phase === 'leaderboard' && isLastRound(state)) {
+      act({ type: 'AWARDS', book: AWARD_BOOK })
       return
     }
     act({ type: 'NEXT', now: Date.now() })
@@ -362,7 +396,7 @@ export default function HostApp() {
         dealt={dealt}
         onSettings={(change) => act({ type: 'CONFIGURE', settings: change })}
         onRemove={(id) => removePlayer(id, true)}
-        onStart={startGame}
+        onStart={() => startGame()}
       />
     )
   } else if ((state.phase === 'question' || state.phase === 'reveal') && card && round) {
@@ -382,6 +416,7 @@ export default function HostApp() {
         paused={state.pausedLeft !== null}
         revealed={state.phase === 'reveal'}
         lastInRound={state.index + 1 >= count}
+        finalCatch={isFinalCatch(state)}
         onPause={togglePause}
         onResume={togglePause}
         onSkip={skip}
@@ -400,9 +435,12 @@ export default function HostApp() {
         nextRound={upcoming ? ROUND_LOOKS[upcoming].name : null}
         offline={offline}
         onNext={next}
-        onNewGame={() => act({ type: 'LOBBY' })}
       />
     )
+  } else if (state.phase === 'wager' && round) {
+    screen = <WagerScreen players={state.players} wagers={state.wagers} round={round} offline={offline} onNext={next} />
+  } else if (state.phase === 'awards') {
+    screen = <AwardsScreen awards={state.awards} shown={state.shown} onNext={next} onPlayAgain={playAgain} onNewGame={newGame} />
   } else {
     screen = round && <RoundIntro round={round} players={state.players} offline={offline} onStart={next} />
   }

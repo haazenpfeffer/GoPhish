@@ -161,6 +161,26 @@ h2 {
   animation: bubble var(--rise, 9s) linear var(--delay, 0s) infinite;
 }
 
+/* The awards ceremony's drumroll: three dots taking turns. */
+@keyframes drum {
+  0%, 80%, 100% { transform: scale(0.55); opacity: 0.35; }
+  40% { transform: scale(1); opacity: 1; }
+}
+.drum-dot { animation: drum 0.6s ease-in-out infinite; }
+
+/* An award's winner (or a wager result) popping into view. */
+@keyframes award-pop {
+  0% { transform: translateY(1rem) scale(0.4); opacity: 0; }
+  60% { transform: translateY(0) scale(1.08); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.anim-award-pop { animation: award-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
+
+/* A soft light behind an award, like a stage spotlight. */
+.spotlight {
+  background: radial-gradient(ellipse 60% 55% at 50% 38%, rgb(255 201 60 / 0.16), transparent 70%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

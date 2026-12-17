@@ -6,6 +6,7 @@ import {
   currentRound,
   gameReducer,
   type GameState,
+  isFinalCatch,
   MAX_PLAYERS,
   roundPoints,
   scaledTimer,
@@ -13,8 +14,11 @@ import {
   timeLeft,
 } from './gameReducer.ts'
 import { ROOM_EXPIRY_MS, upgradeSavedGame } from './savedGame.ts'
-import { deadWrongPenalty, partialPoints, pointsFor, questionValue, SCORING, streakBonus } from './scoring.ts'
-import { newcomer, pickQuestion, rankQuestion, sampleDeal, startedGame } from './testHelpers.ts'
+import { deadWrongPenalty, fairWager, maxWager, partialPoints, pointsFor, questionValue, SCORING, streakBonus, wagerResult } from './scoring.ts'
+import { AWARD_BOOK } from './awardBook.ts'
+import { ceremonySteps } from './awards.ts'
+import { toCard } from './deck.ts'
+import { fixedRandom, newcomer, pickQuestion, rankQuestion, sampleDeal, sampleQuestion, startedGame } from './testHelpers.ts'
 
 const started = startedGame
 
@@ -177,9 +181,9 @@ describe('the reveal and scoring', () => {
     state = gameReducer(state, { type: 'REVEAL', now: T0 + 30_000 })
     expect(state.phase).toBe('reveal')
     const result = state.history.at(-1)?.results
-    expect(result?.p0).toEqual({ correct: true, points: 1000 + 375, streak: 1, deadWrong: false })
-    expect(result?.p1).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
-    expect(result?.p2).toEqual({ correct: null, points: 0, streak: 0, deadWrong: false })
+    expect(result?.p0).toEqual({ correct: true, points: 1000 + 375, streak: 1, deadWrong: false, wager: 0 })
+    expect(result?.p1).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false, wager: 0 })
+    expect(result?.p2).toEqual({ correct: null, points: 0, streak: 0, deadWrong: false, wager: 0 })
     expect(state.players.map((p) => p.score)).toEqual([1375, 0, 0])
   })
 
@@ -192,7 +196,7 @@ describe('the reveal and scoring', () => {
     expect(cardAnswer(currentCard(state)!)).toBe('legit')
     state = answer(state, 'p0', 'legit', T0 + 70_000 - 1)
     state = gameReducer(state, { type: 'REVEAL', now: T0 + 70_000 })
-    expect(state.history.at(-1)?.results.p0).toEqual({ correct: true, points: 1000 + 0 + 100, streak: 2, deadWrong: false })
+    expect(state.history.at(-1)?.results.p0).toEqual({ correct: true, points: 1000 + 0 + 100, streak: 2, deadWrong: false, wager: 0 })
   })
 
   it('skipping counts for nobody and leaves streaks alone', () => {
@@ -229,10 +233,10 @@ describe('rank-it', () => {
     state = answer(state, 'p3', 'cbad', T0) // one in place
     state = gameReducer(state, { type: 'REVEAL', now: T0 + 1000 })
     const results = state.history.at(-1)?.results
-    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1, deadWrong: false })
-    expect(results?.p1).toEqual({ correct: false, points: 750, streak: 0, deadWrong: false })
-    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
-    expect(results?.p3).toEqual({ correct: false, points: 375, streak: 0, deadWrong: false })
+    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1, deadWrong: false, wager: 0 })
+    expect(results?.p1).toEqual({ correct: false, points: 750, streak: 0, deadWrong: false, wager: 0 })
+    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false, wager: 0 })
+    expect(results?.p3).toEqual({ correct: false, points: 375, streak: 0, deadWrong: false, wager: 0 })
     expect(partialPoints('hard', 2)).toBe(1000)
   })
 })
@@ -252,10 +256,10 @@ describe('the dead wrong option', () => {
     state = answer(state, 'p3', 'e', T0) // the last button: written a, also just wrong
     state = gameReducer(state, { type: 'REVEAL', now: T0 + 1000 })
     const results = state.history.at(-1)?.results
-    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1, deadWrong: false })
-    expect(results?.p1).toEqual({ correct: false, points: -750, streak: 0, deadWrong: true })
-    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
-    expect(results?.p3).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
+    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1, deadWrong: false, wager: 0 })
+    expect(results?.p1).toEqual({ correct: false, points: -750, streak: 0, deadWrong: true, wager: 0 })
+    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false, wager: 0 })
+    expect(results?.p3).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false, wager: 0 })
     // A score can go below zero.
     expect(state.players.find((p) => p.id === 'p1')?.score).toBe(300 - 750)
     expect([deadWrongPenalty('easy'), deadWrongPenalty('medium'), deadWrongPenalty('hard')]).toEqual([-500, -750, -1000])
@@ -275,7 +279,7 @@ describe('moving through the game', () => {
     expect(currentRound(state)?.name).toBe('Open Ocean')
   })
 
-  it('stops on the last round’s leaderboard (the wager and awards come in step 4)', () => {
+  it('waits on the last round’s leaderboard for the awards (they need their names)', () => {
     let state = started(1, { rounds: 1 }, 1)
     state = gameReducer(state, { type: 'NEXT', now: T0 })
     state = gameReducer(state, { type: 'REVEAL', now: T0 })
@@ -330,5 +334,164 @@ describe('saved games mid-question', () => {
   it('from build step 1 keep their settings and start in the lobby', () => {
     const old = { version: 1, gameId: 'x', phase: 'intro', settings: { rounds: 2, timer: 45 }, players: [], plan: ['easy'], round: 0 }
     expect(upgradeSavedGame({ savedAt: T0, game: old }, T0)).toMatchObject({ phase: 'lobby', settings: { rounds: 2, timer: 45 } })
+  })
+})
+
+// ---- Build step 4: the Final Catch, the awards, and saves from step 3 -----------------
+
+/** A one-round hard game of three phish-or-legit questions (phishing, legit, phishing), the last one the Final Catch. */
+function catchGame(count = 3): GameState {
+  const cards = [sampleQuestion('H0', 'hard'), sampleQuestion('H1', 'hard', 'legit'), sampleQuestion('H2', 'hard')].map((q) => toCard(q, fixedRandom))
+  const players = Array.from({ length: count }, (_, i) => newcomer(i))
+  return gameReducer(createInitialState(), { type: 'START', players, gameId: 'g', deal: { plan: ['hard'], rounds: [cards], finalCatch: true } })
+}
+
+/** Play the question on screen: these answers (all at its start), then the reveal. */
+function playOut(state: GameState, answers: Record<string, string>, at = T0): GameState {
+  for (const [id, choice] of Object.entries(answers)) state = answer(state, id, choice, at)
+  return gameReducer(state, { type: 'REVEAL', now: at + 1000 })
+}
+
+describe('the Final Catch', () => {
+  it('is always a hard question', () => {
+    const easy = [toCard(sampleQuestion('E0', 'easy'), fixedRandom)]
+    const lobby = createInitialState()
+    expect(gameReducer(lobby, { type: 'START', players: [newcomer(0)], gameId: 'g', deal: { plan: ['easy'], rounds: [easy], finalCatch: true } })).toBe(lobby)
+  })
+
+  it('takes everyone’s wager before the last question, and settles it at the reveal', () => {
+    let state = gameReducer(catchGame(), { type: 'NEXT', now: T0 })
+    state = playOut(state, { p0: 'phishing', p1: 'phishing' }) // p0 and p1: 2,500 each
+    state = gameReducer(state, { type: 'NEXT', now: T0 + 10_000 })
+    state = playOut(state, { p0: 'legit' }, T0 + 10_000) // p0 only: 2,600 with the streak
+    expect(state.players.map((p) => p.score)).toEqual([5100, 2500, 0])
+
+    // Before the Final Catch: the wager, with nothing of the question shown yet.
+    const asked = state.asked
+    state = gameReducer(state, { type: 'NEXT', now: T0 + 20_000 })
+    expect(state).toMatchObject({ phase: 'wager', asked, deadline: null })
+    expect(isFinalCatch(state)).toBe(true)
+    expect(currentCard(state)).toBeNull()
+
+    // Wagers: more than half your points is cut down to half; the first one counts; nobody bets points they don't have.
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p0', amount: 999_999 })
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p0', amount: 10 })
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p1', amount: 1000 })
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p2', amount: 500 })
+    expect(state.wagers).toEqual({ p0: 2550, p1: 1000, p2: 0 })
+    expect(gameReducer(state, { type: 'WAGER', playerId: 'stranger', amount: 5 })).toBe(state)
+
+    // The Final Catch itself: p0 wrong, p1 right, p2 no answer.
+    state = gameReducer(state, { type: 'NEXT', now: T0 + 30_000 })
+    expect(state).toMatchObject({ phase: 'question', asked: asked + 1 })
+    expect(gameReducer(state, { type: 'WAGER', playerId: 'p2', amount: 0 })).toBe(state)
+    state = playOut(state, { p0: 'legit', p1: 'phishing' }, T0 + 30_000)
+    const results = state.history.at(-1)!
+    expect(results.wagers).toEqual({ p0: 2550, p1: 1000, p2: 0 })
+    expect([results.results.p0?.wager, results.results.p1?.wager, results.results.p2?.wager]).toEqual([-2550, 1000, -0])
+    // The question still scores as usual: p1 gets its points plus the wager.
+    expect(state.players.map((p) => p.score)).toEqual([5100 - 2550, 2500 + 2500 + 1000, 0])
+    expect(roundPoints(state, 0)).toEqual({ p0: 2550, p1: 6000, p2: 0 })
+    expect(state.wagers).toEqual({})
+    expect(gameReducer(state, { type: 'NEXT', now: T0 + 40_000 }).phase).toBe('leaderboard')
+  })
+
+  it('a skipped Final Catch settles no wagers, and someone who leaves takes their wager with them', () => {
+    let state = gameReducer(catchGame(), { type: 'NEXT', now: T0 })
+    state = playOut(state, { p0: 'phishing' })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = playOut(state, {})
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p0', amount: 1000 })
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p1', amount: 0 })
+    state = gameReducer(state, { type: 'REMOVE_PLAYER', playerId: 'p1' })
+    expect(state.wagers).toEqual({ p0: 1000 })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = gameReducer(state, { type: 'SKIP', now: T0 })
+    expect(state.phase).toBe('leaderboard')
+    expect(state.history.at(-1)).toMatchObject({ skipped: true, wagers: {} })
+    expect(state.players[0]?.score).toBe(2500)
+  })
+
+  it('wagers follow the spec’s numbers', () => {
+    expect(SCORING.wagerMax).toBe(0.5)
+    expect([maxWager(5101), maxWager(0), maxWager(-750)]).toEqual([2550, 0, 0])
+    expect([fairWager(-5, 1000), fairWager(300.7, 1000), fairWager(Number.NaN, 1000)]).toEqual([0, 300, 0])
+    expect([wagerResult(400, true), wagerResult(400, false), wagerResult(400, null)]).toEqual([400, -400, -400])
+  })
+})
+
+describe('the awards ceremony', () => {
+  /** A finished game, on its final standings. */
+  function finished(roast = true): GameState {
+    let state = catchGame(3)
+    state = { ...state, settings: { ...state.settings, roast } }
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    const rows: Record<string, string>[] = [{ p0: 'phishing', p1: 'legit' }, { p0: 'legit', p1: 'phishing' }, { p0: 'phishing' }]
+    for (const answers of rows) {
+      state = playOut(state, answers)
+      state = gameReducer(state, { type: 'NEXT', now: T0 })
+      if (state.phase === 'wager') state = gameReducer(state, { type: 'NEXT', now: T0 })
+    }
+    return state
+  }
+
+  it('starts from the final standings, gives everyone exactly one award, and shows them one at a time', () => {
+    let state = finished()
+    expect(state.phase).toBe('leaderboard')
+    state = gameReducer(state, { type: 'AWARDS', book: AWARD_BOOK })
+    expect(state).toMatchObject({ phase: 'awards', shown: 0 })
+    expect(state.awards.map((a) => a.playerId).sort()).toEqual(['p0', 'p1', 'p2'])
+    expect(state.awards[0]).toMatchObject({ id: 'big-catch', title: 'The Big Catch', playerId: 'p0', player: 'Player 0' })
+    const steps = ceremonySteps(state.awards).length
+    for (let i = 1; i <= steps + 1; i++) {
+      state = gameReducer(state, { type: 'NEXT', now: T0 })
+      expect(state.shown).toBe(i)
+    }
+    // After the summary, Next does nothing more.
+    expect(gameReducer(state, { type: 'NEXT', now: T0 })).toBe(state)
+    // A newcomer now waits for the next game.
+    expect(gameReducer(state, { type: 'ADD_PLAYER', player: newcomer(7) })).toBe(state)
+  })
+
+  it('only after the last round', () => {
+    const state = gameReducer(started(), { type: 'AWARDS', book: AWARD_BOOK })
+    expect(state.phase).toBe('intro')
+  })
+})
+
+describe('saved games from build step 4', () => {
+  it('come back exactly during the wager and the ceremony', () => {
+    let state = gameReducer(catchGame(), { type: 'NEXT', now: T0 })
+    state = playOut(state, { p0: 'phishing' })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = playOut(state, {})
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = gameReducer(state, { type: 'WAGER', playerId: 'p0', amount: 300 })
+    expect(state.phase).toBe('wager')
+    expect(upgradeSavedGame({ savedAt: T0, game: state }, T0)).toEqual(state)
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    state = playOut(state, { p0: 'phishing' })
+    state = gameReducer(gameReducer(state, { type: 'NEXT', now: T0 }), { type: 'AWARDS', book: AWARD_BOOK })
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    expect(upgradeSavedGame({ savedAt: T0, game: state }, T0)).toEqual(state)
+  })
+
+  it('from build step 3 carry on, as a game without a Final Catch', () => {
+    let state = onQuestion()
+    state = playOut(state, { p0: 'phishing' })
+    // The same game as step 3 saved it: no wagers, no awards, version 3.
+    const { finalCatch: _f, wagers: _w, awards: _a, shown: _s, ...rest } = state
+    const old = {
+      ...rest,
+      version: 3,
+      history: state.history.map(({ wagers: _x, ...played }) => ({ ...played, results: Object.fromEntries(Object.entries(played.results).map(([id, { wager: _y, ...r }]) => [id, r])) })),
+    }
+    expect(upgradeSavedGame({ savedAt: T0, game: old }, T0)).toEqual(state)
+  })
+
+  it('are not trusted with a wager phase anywhere but the Final Catch', () => {
+    const state = { ...onQuestion(), phase: 'wager' as const }
+    expect(upgradeSavedGame({ savedAt: T0, game: state }, T0)).toBeNull()
   })
 })

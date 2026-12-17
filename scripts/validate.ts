@@ -1,6 +1,7 @@
 /**
- * Checks every question in data/questions/ (and data/questions/generated/)
- * and stops with a list of problems if anything is wrong. `npm run build`
+ * Checks every question in data/questions/ (and data/questions/generated/),
+ * and the awards in data/awards.json, and stops with a list of problems if
+ * anything is wrong. `npm run build`
  * runs it first, so Netlify never publishes a broken question bank.
  *
  *   npm run validate
@@ -12,6 +13,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { validateBank, type BankFile } from '../src/questions/validate.ts'
+import { checkAwardBook } from '../src/state/awards.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const QUESTIONS = join(ROOT, 'data', 'questions')
@@ -41,8 +43,16 @@ for (const path of jsonFiles(QUESTIONS)) {
 }
 problems.push(...validateBank(files))
 
+// The awards' names and descriptions (data/awards.json) are checked here too.
+const AWARDS = join(ROOT, 'data', 'awards.json')
+try {
+  problems.push(...checkAwardBook(JSON.parse(readFileSync(AWARDS, 'utf8'))))
+} catch (error) {
+  problems.push(`data/awards.json: isn't valid JSON (${(error as Error).message}). Look for a missing comma, quote or bracket near there.`)
+}
+
 if (problems.length > 0) {
-  console.error(`The question bank has ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n`)
+  console.error(`The question bank and awards have ${problems.length} problem${problems.length === 1 ? '' : 's'}:\n`)
   for (const problem of problems) console.error(`  - ${problem}`)
   console.error('\nFix these and run `npm run validate` again. data/SCHEMA.md explains every field.')
   process.exit(1)

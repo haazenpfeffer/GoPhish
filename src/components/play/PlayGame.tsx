@@ -9,12 +9,14 @@ import { isBlockedName } from '../../utils/profanity.ts'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 import { FishPicker } from './FishPicker.tsx'
+import { PhoneEnding, PhoneWager } from './PhoneFinale.tsx'
 import { PhoneQuestion, PhoneReveal, PhoneStanding, type SendAnswer } from './PhoneRound.tsx'
 
 /**
  * The phone once it is in a room: whatever the player needs right now. The
  * lobby ("You're in", with a way to change name or fish), a round's title
- * card, the answer buttons, the reveal, and the leaderboard.
+ * card, the answer buttons, the reveal, the leaderboard, the Final Catch
+ * wager and the awards.
  *
  * Everything here comes from the snapshot the host screen sent (`state`).
  */
@@ -24,6 +26,7 @@ export function PlayGame(props: {
   problem: string | null
   onRename: (name: string, fish: string) => void
   onAnswer: SendAnswer
+  onWager: (amount: number) => void
   onReconnect: () => void
   onLeave: () => void
 }) {
@@ -32,7 +35,7 @@ export function PlayGame(props: {
   const heading = useRef<HTMLHeadingElement>(null)
 
   // Each new screen moves the focus to its heading, so a screen reader reads it out.
-  const screenKey = `${state.phase}:${state.round?.number ?? 0}:${state.question?.n ?? 0}:${editing}`
+  const screenKey = `${state.phase}:${state.round?.number ?? 0}:${state.question?.n ?? 0}:${editing}:${state.ending?.award?.title ?? ''}`
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
   }, [screenKey])
@@ -81,6 +84,10 @@ export function PlayGame(props: {
     body = <PhoneReveal state={state} headingRef={heading} />
   } else if (state.phase === 'leaderboard') {
     body = <PhoneStanding state={state} headingRef={heading} />
+  } else if (state.phase === 'wager' && state.wager) {
+    body = <PhoneWager key={state.gameId} state={state} headingRef={heading} onWager={props.onWager} />
+  } else if (state.phase === 'awards' && state.ending) {
+    body = <PhoneEnding state={state} headingRef={heading} />
   } else if (state.phase === 'intro' && state.round) {
     const look = ROUND_LOOKS[state.round.tier]
     body = (

@@ -34,6 +34,8 @@ export function JoinForm(props: {
   saved: Partial<PhoneIdentity>
   problem?: string | null
   suggest?: string | null
+  /** A word from the host screen above the form (the room was cleared for a new game). */
+  notice?: string | null
   onJoin: (code: string, name: string, fish: string) => void
 }) {
   const [code, setCode] = useState(props.code ?? '')
@@ -61,6 +63,11 @@ export function JoinForm(props: {
         </h1>
         <p className="mt-1 text-dim">Your phone is your answer pad. Keep your answers to yourself!</p>
       </div>
+      {props.notice && (
+        <p role="status" className="rounded-xl border border-strong/60 bg-panel px-4 py-3 font-semibold">
+          {props.notice}
+        </p>
+      )}
 
       <div className="flex flex-col gap-2">
         <label htmlFor="join-code" className="font-semibold">

@@ -16,9 +16,12 @@
  */
 import { OPTION_COUNT, OPTION_LETTERS, type QuestionContent, type QuestionType } from '../questions/schema.ts'
 import { type CardOption, cardAnswer, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
+import { awardShown, ceremonySteps } from '../state/awards.ts'
 import type { GameState } from '../state/gameReducer.ts'
-import { currentCard, currentRound, isLastRound, lastPlayed, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
+import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
 import type { Phase, Tier } from '../state/rules.ts'
+import { maxWager } from '../state/scoring.ts'
+import { playerStats } from '../state/stats.ts'
 import { isFishId } from '../utils/avatars.ts'
 import { cleanText, MAX_NAME_LENGTH } from '../utils/names.ts'
 
@@ -26,7 +29,7 @@ export const PROTOCOL_VERSION = 1
 
 // ---- phone -> host screen ---------------------------------------------------------
 
-/** The phone messages, as the spec names them: join, answer, rankOrder, wager (and bye, for Leave). wager arrives in step 4. */
+/** The phone messages, as the spec names them: join, answer, rankOrder, wager (and bye, for Leave). */
 export type GuestMessage =
   /** First message on every connection: who this phone is. */
   | { v: typeof PROTOCOL_VERSION; t: 'join'; token: string; name: string; fish: string }
@@ -34,12 +37,15 @@ export type GuestMessage =
   | { v: typeof PROTOCOL_VERSION; t: 'answer'; n: number; choice: string; report: boolean }
   /** For rank-it: this phone's order for question number `n`, every button's id once, first to last. */
   | { v: typeof PROTOCOL_VERSION; t: 'rankOrder'; n: number; order: string[] }
+  /** This phone's Final Catch wager, in points (the host screen keeps the first, and never more than allowed). */
+  | { v: typeof PROTOCOL_VERSION; t: 'wager'; amount: number }
   /** This phone is leaving the room on purpose. */
   | { v: typeof PROTOCOL_VERSION; t: 'bye' }
 
 // ---- host screen -> phone ---------------------------------------------------------
 
-export type RefusalReason = 'full' | 'started' | 'removed' | 'name-taken' | 'name-blocked'
+/** Why a phone was turned away. `cleared`: the game is over and the instructor started a new one with an empty room. */
+export type RefusalReason = 'full' | 'started' | 'removed' | 'name-taken' | 'name-blocked' | 'cleared'
 
 export type HostMessage =
   | { v: typeof PROTOCOL_VERSION; t: 'state'; state: PhoneState }
@@ -91,6 +97,33 @@ export interface PhoneState {
   reveal: PhoneReveal | null
   /** On the leaderboard: this phone's place. */
   standing: PhoneStanding | null
+  /** Before and during the Final Catch: this phone's wager. */
+  wager: PhoneWager | null
+  /** During the awards: this phone's award (once the big screen has shown it), place and numbers. */
+  ending: PhoneEnding | null
+}
+
+export interface PhoneWager {
+  /** This phone's points. */
+  score: number
+  /** The most it may wager (half its points; nothing without points). */
+  max: number
+  /** Its wager once locked in, null until then. */
+  mine: number | null
+  /** How many players have wagered so far. */
+  locked: number
+}
+
+export interface PhoneEnding {
+  /** This phone's award, once the big screen has shown it. */
+  award: { title: string; description: string } | null
+  /** The ceremony is over: every award has been shown. */
+  done: boolean
+  rank: number
+  of: number
+  score: number
+  /** A few of this player's numbers for the whole game. */
+  stats: { asked: number; answered: number; correct: number; longestStreak: number; avgSeconds: number | null }
 }
 
 /**
@@ -112,6 +145,8 @@ export interface PhoneQuestion {
   seconds: number
   /** What the host screen shows, to read up close on the phone. */
   content: QuestionContent
+  /** This is the Final Catch, the question everyone wagered on. */
+  finalCatch: boolean
 }
 
 export interface PhoneReveal {
@@ -128,6 +163,8 @@ export interface PhoneReveal {
   /** For rank-it: how many of this phone's items were in their right place (null for other types, or no answer). */
   placed: number | null
   why: string
+  /** On the Final Catch: what this phone's wager won (above zero) or lost (below); null on other questions, or with no wager. */
+  wager: number | null
 }
 
 export interface PhoneStanding {
@@ -195,6 +232,10 @@ export function parseGuestMessage(raw: unknown): GuestMessage | null {
       if (!Array.isArray(order) || order.length !== letters.length || new Set(order).size !== order.length || !order.every((id) => letters.includes(id))) return null
       return { v: PROTOCOL_VERSION, t: 'rankOrder', n: m.n as number, order: order as string[] }
     }
+    case 'wager': {
+      if (!Number.isInteger(m.amount) || (m.amount as number) < 0 || (m.amount as number) > 100_000_000) return null
+      return { v: PROTOCOL_VERSION, t: 'wager', amount: m.amount as number }
+    }
     case 'bye':
       return { v: PROTOCOL_VERSION, t: 'bye' }
     default:
@@ -213,6 +254,8 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
   const card = currentCard(game)
   const played = lastPlayed(game)
   const mine = game.answers[you]
+  const me = game.players.find((p) => p.id === you)
+  const catching = onFinalCatch(game)
   return {
     room: input.room,
     gameId: game.gameId,
@@ -234,6 +277,7 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
       options: cardOptions(card),
       seconds: Math.round(game.limit / 1000),
       content: card.question.content,
+      finalCatch: catching,
     },
     answered: game.phase === 'question' ? Object.keys(game.answers).length : 0,
     mine: card && mine ? { choice: mine.choice, report: mine.report } : null,
@@ -252,10 +296,42 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
               streak: result?.streak ?? 0,
               placed: choice === undefined ? null : placedRight(card, choice),
               why: card.question.why,
+              wager: played.wagers[you] === undefined ? null : (result?.wager ?? 0),
             }
           })()
         : null,
     standing: game.phase === 'leaderboard' ? standingOf(game, you) : null,
+    wager:
+      catching && me
+        ? {
+            score: me.score,
+            max: maxWager(me.score),
+            mine: (game.phase === 'reveal' ? played?.wagers[you] : game.wagers[you]) ?? null,
+            locked: Object.keys(game.phase === 'reveal' ? (played?.wagers ?? {}) : game.wagers).length,
+          }
+        : null,
+    ending: game.phase === 'awards' ? endingOf(game, you) : null,
+  }
+}
+
+/** One player's end of the game: their award once it has been shown, their place and a few numbers. */
+function endingOf(game: GameState, id: string): PhoneEnding | null {
+  const stats = playerStats(game).find((s) => s.id === id)
+  const award = game.awards.find((a) => a.playerId === id)
+  if (!stats) return null
+  return {
+    award: award && awardShown(game.awards, game.shown, id) ? { title: award.title, description: award.description } : null,
+    done: game.shown > ceremonySteps(game.awards).length,
+    rank: stats.rank,
+    of: game.players.length,
+    score: stats.score,
+    stats: {
+      asked: stats.asked,
+      answered: stats.answered,
+      correct: stats.correct,
+      longestStreak: stats.longestStreak,
+      avgSeconds: stats.avgCorrectMs === null ? null : Math.round(stats.avgCorrectMs / 100) / 10,
+    },
   }
 }
 

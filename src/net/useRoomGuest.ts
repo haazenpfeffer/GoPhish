@@ -47,6 +47,7 @@ const REFUSALS: Partial<Record<string, string>> = {
   full: 'This room is full: 24 players is the most a game can take. Pair up with someone near you and play on their phone.',
   started: 'The game started while this phone was away. Join again to play from here, starting at 0 points.',
   removed: 'The instructor closed the room or removed you from it.',
+  cleared: 'That game is over, and the room has been cleared for a new one. Join again to play.',
   'name-taken': 'Someone in this room already has that name. Pick another one.',
   'name-blocked': 'That name isn’t allowed. Pick another one.',
 }

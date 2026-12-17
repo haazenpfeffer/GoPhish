@@ -27,8 +27,13 @@ export const SCORING = {
   deadWrongShare: 0.5,
   /** rank-it: this share of the question's value for each item in the right place, when the order isn't all right. */
   rankItPerPosition: 0.25,
-  /** Final Catch: the most a player can wager, as a share of their points (milestone 4). */
+  /**
+   * Final Catch: the most a player can wager, as a share of their points.
+   * A right answer wins the wager; a wrong answer, or none, loses it.
+   */
   wagerMax: 0.5,
+  /** The phone's wager slider moves in steps of this share of the player's points (5%, 10% … 50%). */
+  wagerStep: 0.05,
 } as const
 
 /** What a correct answer to a question of this tier is worth, before speed and streak. */
@@ -64,4 +69,20 @@ export function partialPoints(tier: Tier, placed: number): number {
 /** What picking the dead wrong option scores: a loss of part of the question's value (a negative number). */
 export function deadWrongPenalty(tier: Tier): number {
   return -Math.round(questionValue(tier) * SCORING.deadWrongShare)
+}
+
+/** The most a player with `score` points may wager on the Final Catch (nothing without points to wager). */
+export function maxWager(score: number): number {
+  return Math.max(0, Math.floor(score * SCORING.wagerMax))
+}
+
+/** A wager as the host screen accepts it: whole points, from 0 up to `maxWager`. */
+export function fairWager(amount: number, score: number): number {
+  if (!Number.isFinite(amount)) return 0
+  return Math.min(maxWager(score), Math.max(0, Math.floor(amount)))
+}
+
+/** What a Final Catch wager does to the score: won with a right answer, lost otherwise (also with no answer). */
+export function wagerResult(amount: number, correct: boolean | null): number {
+  return correct === true ? amount : -amount
 }

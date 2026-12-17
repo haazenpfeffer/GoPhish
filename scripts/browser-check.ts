@@ -15,7 +15,10 @@
  * through a reload), "Look closer" shows the question on a phone, rank-it
  * takes an Undo and gives partial credit, Esc pauses, S skips, the reveal
  * draws its callouts, the leaderboard ranks everyone, and no phone ever shows
- * an answer before the reveal. It saves screenshots in
+ * an answer before the reveal. Then the Final Catch (everyone wagers first,
+ * and wins or loses it), the awards ceremony (one award each, the top score
+ * last, each phone showing its own), Play again (same players, new
+ * questions) and New game (an empty room). It saves screenshots in
  * test-results/browser-check/. Any error in a page's console fails the check.
  */
 
@@ -25,7 +28,7 @@ import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
 import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
 import { type Card, cardAnswer, cardDeadWrong, cardOptions, cardPrompt } from '../src/state/deck.ts'
-import { deadWrongPenalty } from '../src/state/scoring.ts'
+import { deadWrongPenalty, maxWager } from '../src/state/scoring.ts'
 import { formatChange } from '../src/components/ui/points.ts'
 import { MAX_PLAYERS } from '../src/state/rules.ts'
 
@@ -496,8 +499,10 @@ try {
   ])
   await host.evaluate(
     ({ key, rounds }) => {
-      const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { game: { rounds: unknown } }
+      const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { game: { rounds: unknown; finalCatch: boolean } }
       saved.game.rounds = rounds
+      // The last of them (N07, hard) is the Final Catch.
+      saved.game.finalCatch = true
       localStorage.setItem(key, JSON.stringify(saved))
       // Straight away, before the page could save its own copy over it.
       location.reload()
@@ -535,7 +540,7 @@ try {
    * screen warns about it or names it.
    */
   let picks = 0
-  async function playQuestion(card: Card) {
+  async function playQuestion(card: Card, bartRight = true) {
     const { id, type } = card.question
     const pick = TYPE_INFO[type].options === 'pick'
     const dead = pick && picks++ % 2 === 0
@@ -550,7 +555,7 @@ try {
     if (!phoneShots.has(type)) await shot(ana.page, `phone-q-${type}`)
     await answer(ana, card, true, type === 'rank-it')
     await answer(twin, card, false, false, dead)
-    await answer(bart, card, true)
+    await answer(bart, card, bartRight)
     await checkReveal(host, card)
     await fitsWindow(host, `Reveal ${id}`)
     await cardsFit(host, `Reveal ${id}`)
@@ -677,33 +682,175 @@ try {
   await shot(host, 'host-8-leaderboard')
   await shot(twin.page, 'phone-10-standing')
 
+  /** The host's saved game, as the check needs it: scores, wagers and the dealt questions. */
+  async function savedGame() {
+    return host.evaluate((key) => {
+      const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as {
+        game: { players: { id: string; name: string; score: number }[]; wagers: Record<string, number>; rounds: Card[][]; history: { id: string }[] }
+      }
+      return saved.game
+    }, SAVED_GAME)
+  }
+
+  /**
+   * Before the Final Catch: everyone wagers (Ana half, Bart a quarter; ana2,
+   * who picked the dead wrong answer on purpose, has no points to wager),
+   * and nobody sees the question yet.
+   */
+  async function wagerRound() {
+    const { card } = await onScreen(host)
+    await expect(host.getByRole('heading', { name: 'The Final Catch' })).toBeVisible()
+    for (const phone of inGame) {
+      await expect(phone.page.getByRole('heading', { name: 'The Final Catch' })).toBeVisible()
+      const text = await phone.page.locator('body').innerText()
+      if (text.includes(cardPrompt(card)) || text.includes(card.question.why)) problems.push(`${phone.name}'s phone showed the Final Catch before the wagers closed`)
+    }
+    await fitsWindow(host, 'Wager')
+    await textFits(host, 'Wager')
+    await shot(host, 'host-10-wager')
+    await ana.page.getByRole('button', { name: 'Half', exact: true }).click()
+    await expect(ana.page.getByRole('button', { name: 'Half', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await fitsWindow(ana.page, 'Ana’s wager')
+    await textFits(ana.page, 'Ana’s wager')
+    await shot(ana.page, 'phone-14-wager')
+    await ana.page.getByRole('button', { name: 'Lock in my wager' }).click()
+    await bart.page.getByRole('button', { name: 'A quarter' }).click()
+    await bart.page.getByRole('button', { name: 'Lock in my wager' }).click()
+    for (const phone of [ana, bart]) await expect(phone.page.getByText('Wager locked in')).toBeVisible()
+    const before = await savedGame()
+    const score = (name: string) => before.players.find((p) => p.name === name)?.score ?? 0
+    if (maxWager(score('ana2')) === 0) await expect(twin.page.getByText('No points to wager this time.')).toBeVisible()
+    else {
+      await twin.page.getByRole('button', { name: 'Lock in my wager' }).click()
+      await expect(twin.page.getByText('Wager locked in')).toBeVisible()
+    }
+    await shot(twin.page, 'phone-15-wager-nothing')
+    // Latecomer (offline, no points) has nothing to wager either, so counts as in.
+    await expect(host.getByText('4 of 4 wagers in')).toBeVisible()
+    await shot(ana.page, 'phone-16-wager-locked')
+    const game = await savedGame()
+    const expected: Record<string, number> = { 'Ana B': maxWager(score('Ana B')), 'Bartholomew Jon': Math.floor(score('Bartholomew Jon') * 0.25) }
+    for (const [name, amount] of Object.entries(expected)) {
+      const id = game.players.find((p) => p.name === name)?.id ?? ''
+      if (game.wagers[id] !== amount) problems.push(`${name} wagered ${game.wagers[id]}, not ${amount}`)
+    }
+    return expected
+  }
+
   step('The next rounds: every type, every question answered on every phone, every reveal checked')
+  let wagers: Record<string, number> | null = null
   for (const name of ['Open Ocean', 'Deep Sea']) {
     await host.keyboard.press('Space')
     await expect(host.getByRole('heading', { name })).toBeVisible()
     for (const phone of inGame) await expect(phone.page.getByRole('heading', { name })).toBeVisible()
     await host.keyboard.press('Space')
     for (;;) {
-      await playQuestion(await nextQuestion())
+      if ((await onScreen(host)).phase === 'wager') {
+        step('Before the last question, the Final Catch: everyone wagers up to half their points, without seeing it')
+        wagers = await wagerRound()
+        await host.keyboard.press('Space')
+        const card = await nextQuestion()
+        await expect(host.getByText('The Final Catch', { exact: true })).toBeVisible()
+        await expect(ana.page.getByText(/^The Final Catch · wager /)).toBeVisible()
+        // This time Bart answers wrong.
+        await playQuestion(card, false)
+        step('The Final Catch’s reveal: Ana (right) wins her wager, Bart (wrong) loses his')
+        await expect(ana.page.getByText(`Wager won ${formatChange(wagers['Ana B'] ?? 0)}`)).toBeVisible()
+        await expect(bart.page.getByText(`Wager lost ${formatChange(-(wagers['Bartholomew Jon'] ?? 0))}`)).toBeVisible()
+        await textFits(ana.page, 'Ana’s Final Catch reveal')
+        await textFits(bart.page, 'Bart’s Final Catch reveal')
+        await shot(ana.page, 'phone-17-wager-won')
+        await shot(bart.page, 'phone-18-wager-lost')
+      } else await playQuestion(await nextQuestion())
       await host.keyboard.press('Space')
       await expect.poll(async () => (await onScreen(host)).phase).not.toBe('reveal')
       if ((await onScreen(host)).phase === 'leaderboard') break
     }
   }
   for (const type of Object.keys(TYPE_INFO)) if (!phoneShots.has(type)) problems.push(`The check never played a ${type} question`)
+  if (!wagers) problems.push('The check never reached the Final Catch')
 
-  step('The last leaderboard is the final standings; New game goes back to the lobby, phones and all')
+  step('The last leaderboard is the final standings, then on to the awards')
   await expect(host.getByRole('heading', { name: 'Final standings' })).toBeVisible()
   await expect(ana.page.getByText('Final standings')).toBeVisible()
   await host.waitForTimeout(1800)
   await shot(host, 'host-9-final')
   await shot(ana.page, 'phone-11-final')
+  const firstGame = new Set((await savedGame()).history.map((h) => h.id))
+  await host.getByRole('button', { name: 'On to the awards' }).click()
+  await expect(host.getByRole('heading', { name: 'The awards' })).toBeVisible()
+  for (const phone of inGame) await expect(phone.page.getByRole('heading', { name: 'The awards' })).toBeVisible()
+  await fitsWindow(host, 'Awards title')
+  await shot(host, 'host-11-awards')
+  await shot(bart.page, 'phone-19-awards-waiting')
+
+  step('The ceremony: one award at a time, a drumroll before each winner, the top score last; each phone shows its own')
+  const awardNames = (await host.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { game: { awards: { player: string; title: string; fallback: boolean }[] } }
+    return saved.game.awards
+  }, SAVED_GAME)) as { player: string; title: string; fallback: boolean }[]
+  if (awardNames.length !== 4 || new Set(awardNames.map((a) => a.player)).size !== 4) problems.push(`Four players should get one award each: ${JSON.stringify(awardNames)}`)
+  const named = awardNames.filter((a) => !a.fallback)
+  for (let i = named.length - 1; i >= 0; i--) {
+    const award = named[i]!
+    await host.keyboard.press('Space')
+    await expect(host.getByRole('heading', { name: award.title })).toBeVisible()
+    await expect(host.getByText('And it goes to…')).toBeVisible()
+    await expect(host.getByText(award.player, { exact: true })).toBeVisible({ timeout: 5000 })
+    await fitsWindow(host, `Award ${award.title}`)
+    await textFits(host, `Award ${award.title}`)
+    await neverNamed([host], `Award ${award.title}`)
+    if (i === named.length - 1) await shot(host, 'host-12-award')
+    if (i === 0) await shot(host, 'host-13-big-catch')
+  }
+  if (named[0]?.title !== 'The Big Catch') problems.push(`The Big Catch should be decided first and shown last: ${JSON.stringify(named)}`)
+  // Every phone now shows its player's award.
+  for (const phone of inGame) {
+    const mine = awardNames.find((a) => a.player === phone.name)
+    if (!mine) continue
+    await expect(phone.page.getByRole('heading', { name: mine.title })).toBeVisible()
+    await expect(phone.page.getByText('Your award')).toBeVisible()
+    await textFits(phone.page, `${phone.name}’s award`)
+    await fitsWindow(phone.page, `${phone.name}’s award`)
+  }
+  await shot(ana.page, 'phone-20-award')
+  await shot(twin.page, 'phone-21-award-other')
+  await host.keyboard.press('Space')
+  await expect(host.getByRole('heading', { name: 'Thanks for playing!' })).toBeVisible()
+  await expect(ana.page.getByText(/^Thanks for playing!/)).toBeVisible()
+  await fitsWindow(host, 'Awards summary')
+  await textFits(host, 'Awards summary')
+  await shot(host, 'host-14-awards-summary')
+
+  step('Play again: the same players, straight into a new game with new questions')
+  await host.getByRole('button', { name: 'Play again' }).click()
+  await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+  for (const phone of inGame) await expect(phone.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+  {
+    const game = await savedGame()
+    if (game.players.length !== 3) problems.push(`Play again should keep the 3 connected players, not ${game.players.length}`)
+    const repeats = (game.rounds[0] ?? []).filter((c) => firstGame.has(c.question.id)).map((c) => c.question.id)
+    if (repeats.length > 0) problems.push(`Play again repeated easy questions the bank had others for: ${repeats.join(', ')}`)
+  }
+
+  step('S skips through the whole second game to its awards; New game then empties the room')
+  for (let i = 0; i < 60 && (await onScreen(host)).phase !== 'awards'; i++) {
+    const { phase } = await onScreen(host)
+    await host.keyboard.press(phase === 'question' ? 's' : 'Space')
+    await expect.poll(async () => (await onScreen(host)).phase !== phase || phase === 'question').toBe(true)
+  }
+  for (let i = 0; i < 10 && !(await host.getByRole('button', { name: 'New game' }).isVisible()); i++) await host.keyboard.press('Space')
   await host.getByRole('button', { name: 'New game' }).click()
-  await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()
-  await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
+  await expect(host.getByRole('button', { name: 'Waiting for players' })).toBeDisabled()
+  await expect(ana.page.getByText(/room has been cleared for a new one/)).toBeVisible()
+  await expect(ana.page.getByRole('button', { name: 'Join the game' })).toBeEnabled()
+  await shot(ana.page, 'phone-22-room-cleared')
   await expect(host.getByText(/^This game: /)).toBeVisible()
 
-  step('End game from the top corner also goes back to the lobby')
+  step('Ana joins again with one tap; End game from the top corner also goes back to the lobby')
+  await ana.page.getByRole('button', { name: 'Join the game' }).click()
+  await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
+  await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()
   await host.keyboard.press('Space')
   await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
   await host.getByRole('button', { name: 'End game' }).click()

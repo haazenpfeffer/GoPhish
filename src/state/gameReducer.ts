@@ -11,10 +11,11 @@
  * exactly where it was.
  *
  * Every round plays through: title card, questions (all eight types),
- * reveals and the leaderboard. The Final Catch wager and the awards arrive in
- * step 4.
+ * reveals and the leaderboard. Before the last question of the game (the
+ * Final Catch) everyone wagers; after the final standings come the awards.
  */
 
+import { type AwardBook, ceremonySteps, type GivenAward, giveAwards } from './awards.ts'
 import { type Card, cardAnswer, cardDeadWrong, cardLimit, isCardChoice, placedRight } from './deck.ts'
 import {
   CATEGORY_IDS,
@@ -26,13 +27,15 @@ import {
   ROUND_LOOKS,
   type Tier,
 } from './rules.ts'
-import { deadWrongPenalty, partialPoints, pointsFor } from './scoring.ts'
+import { deadWrongPenalty, fairWager, partialPoints, pointsFor, wagerResult } from './scoring.ts'
+import { standings } from './stats.ts'
 
 // The fixed numbers and names live in rules.ts (phones use them too); passed on from here for convenience.
 export * from './rules.ts'
+export { standings }
 
 /** The version of the saved-game format. Raise it when GameState changes shape, and teach `upgradeSavedGame` the step. */
-export const GAME_VERSION = 3
+export const GAME_VERSION = 4
 
 export interface Player {
   /** A public id, safe to show to every phone (the room's id for that phone). */
@@ -69,6 +72,8 @@ export interface Result {
   deadWrong: boolean
   /** Their streak after this question. */
   streak: number
+  /** On the Final Catch: the points their wager won (above zero) or lost (below). 0 on every other question. */
+  wager: number
 }
 
 /** A question that has been played: what everyone answered and how they did. Kept for the stats and the awards. */
@@ -82,6 +87,8 @@ export interface Played {
   limit: number
   answers: Record<string, Answer>
   results: Record<string, Result>
+  /** On the Final Catch: what each player wagered. Empty on every other question, and when the Final Catch was skipped. */
+  wagers: Record<string, number>
 }
 
 export interface GameState {
@@ -116,6 +123,14 @@ export interface GameState {
   answers: Record<string, Answer>
   /** Every question played so far, in order. */
   history: Played[]
+  /** The last question of the last round is the Final Catch: everyone wagers before it is shown. */
+  finalCatch: boolean
+  /** Final Catch wagers, by player id: locked in during the wager phase, settled when the answer is shown. */
+  wagers: Record<string, number>
+  /** The awards, decided as the ceremony starts, in the order they were decided. */
+  awards: GivenAward[]
+  /** How far the ceremony has got: 0 is its title card, then one more for each award shown (see awards.ts, `ceremonySteps`). */
+  shown: number
 }
 
 /** A player as the room knows them when the game starts (or when they arrive late). */
@@ -129,15 +144,24 @@ export type GameAction =
   /** Change lobby settings (only in the lobby). Anything left out stays as it is. */
   | { type: 'CONFIGURE'; settings: Partial<GameSettings> }
   /** Start a game with these players (in order of arrival) and these dealt questions (deck.ts, `dealGame`). */
-  | { type: 'START'; players: readonly Newcomer[]; gameId: string; deal: { plan: Tier[]; rounds: Card[][] } }
+  | { type: 'START'; players: readonly Newcomer[]; gameId: string; deal: { plan: Tier[]; rounds: Card[][]; finalCatch?: boolean } }
   /** Someone joined after the start: they play from here on, at 0 points. */
   | { type: 'ADD_PLAYER'; player: Newcomer }
   /** Take a player out of a game under way: they tapped Leave, or the instructor removed them. */
   | { type: 'REMOVE_PLAYER'; playerId: string }
   /** Back to the lobby, keeping the settings. */
   | { type: 'LOBBY' }
-  /** The instructor's "next" (Space): title card → question, question → reveal, reveal → next question or the leaderboard, leaderboard → next round. */
+  /**
+   * The instructor's "next" (Space): title card → question, question →
+   * reveal, reveal → next question (or the wager before the Final Catch, or
+   * the leaderboard), wager → the Final Catch, leaderboard → next round,
+   * and in the ceremony, the next award.
+   */
   | { type: 'NEXT'; now: number }
+  /** A phone's Final Catch wager, in points (the first one counts; more than allowed is cut down to the most allowed). */
+  | { type: 'WAGER'; playerId: string; amount: number }
+  /** After the final standings: decide the awards (named as in data/awards.json) and start the ceremony. */
+  | { type: 'AWARDS'; book: AwardBook }
   /** A phone's answer to question number `n`. */
   | { type: 'ANSWER'; playerId: string; n: number; choice: string; report: boolean; now: number }
   /** Stop the answer timer (Esc), and start it again. */
@@ -165,6 +189,10 @@ export function createInitialState(settings: GameSettings = DEFAULT_GAME_SETTING
     limit: 0,
     answers: {},
     history: [],
+    finalCatch: false,
+    wagers: {},
+    awards: [],
+    shown: 0,
   }
 }
 
@@ -173,6 +201,16 @@ export function currentRound(state: GameState): { number: number; total: number;
   const tier = state.plan[state.round]
   if (state.phase === 'lobby' || !tier) return null
   return { number: state.round + 1, total: state.plan.length, tier, name: ROUND_LOOKS[tier].name, label: ROUND_LOOKS[tier].label }
+}
+
+/** Whether question `index` of round `round` is the Final Catch. */
+export function isFinalCatch(state: GameState, round: number = state.round, index: number = state.index): boolean {
+  return state.finalCatch && round === state.plan.length - 1 && index === (state.rounds[round]?.length ?? 0) - 1
+}
+
+/** Whether the screens are on the Final Catch: its wager, the question or its reveal. */
+export function onFinalCatch(state: GameState): boolean {
+  return (state.phase === 'wager' || state.phase === 'question' || state.phase === 'reveal') && isFinalCatch(state)
 }
 
 /** The question on screen (or just answered), during the question and reveal phases. */
@@ -209,10 +247,16 @@ function showQuestion(state: GameState, round: number, index: number, now: numbe
   return { ...state, phase: 'question', round, index, asked: state.asked + 1, limit, deadline: now + limit, pausedLeft: null, answers: {} }
 }
 
+/** Go to question `index` of round `round`: straight on screen, or for the Final Catch, the wager first. */
+function goTo(state: GameState, round: number, index: number, now: number): GameState {
+  if (!isFinalCatch(state, round, index)) return showQuestion(state, round, index, now)
+  return { ...state, phase: 'wager', round, index, deadline: null, pausedLeft: null, answers: {}, wagers: {} }
+}
+
 /** After a question (revealed or skipped): the next one in the round, or the round's leaderboard. */
 function afterQuestion(state: GameState, now: number): GameState {
   const nextIndex = state.index + 1
-  if (nextIndex < (state.rounds[state.round]?.length ?? 0)) return showQuestion(state, state.round, nextIndex, now)
+  if (nextIndex < (state.rounds[state.round]?.length ?? 0)) return goTo(state, state.round, nextIndex, now)
   return { ...state, phase: 'leaderboard', deadline: null, pausedLeft: null }
 }
 
@@ -222,10 +266,15 @@ function isCorrect(card: Card, choice: string): boolean {
   return Array.isArray(answer) ? answer.join('') === choice : answer === choice
 }
 
-/** Score the question on screen and show its reveal. */
+/**
+ * Score the question on screen and show its reveal. On the Final Catch each
+ * wager is settled too: won with the right answer, lost with a wrong one or
+ * none. (The question itself scores as usual, the dead wrong answer included.)
+ */
 function reveal(state: GameState): GameState {
   const card = currentCard(state)
   if (state.phase !== 'question' || !card) return state
+  const wagers = isFinalCatch(state) ? state.wagers : {}
   const results: Record<string, Result> = {}
   const players = state.players.map((p) => {
     const answer = state.answers[p.id]
@@ -244,11 +293,13 @@ function reveal(state: GameState): GameState {
           : placed
             ? partialPoints(tier, placed)
             : 0
-    results[p.id] = { correct, points, streak, deadWrong }
-    return { ...p, score: p.score + points, streak }
+    const amount = wagers[p.id]
+    const wager = amount === undefined ? 0 : wagerResult(amount, correct)
+    results[p.id] = { correct, points, streak, deadWrong, wager }
+    return { ...p, score: p.score + points + wager, streak }
   })
-  const played: Played = { round: state.round, id: card.question.id, skipped: false, limit: state.limit, answers: state.answers, results }
-  return { ...state, phase: 'reveal', players, deadline: null, pausedLeft: null, history: [...state.history, played] }
+  const played: Played = { round: state.round, id: card.question.id, skipped: false, limit: state.limit, answers: state.answers, results, wagers }
+  return { ...state, phase: 'reveal', players, deadline: null, pausedLeft: null, wagers: {}, history: [...state.history, played] }
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -263,15 +314,27 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'START': {
       const { plan, rounds } = action.deal
+      const finalCatch = action.deal.finalCatch === true
       if (state.phase !== 'lobby' || action.players.length === 0) return state
       // Nothing to play (no questions match the settings), or a deal that doesn't line up with its plan.
       if (plan.length === 0 || plan.length !== rounds.length || rounds.some((r) => r.length === 0)) return state
+      // The Final Catch is always a hard question.
+      if (finalCatch && rounds.at(-1)?.at(-1)?.question.difficulty !== 'hard') return state
       const players = action.players.slice(0, MAX_PLAYERS).map((p, i) => ({ id: p.id, name: p.name, fish: p.fish, score: 0, arrival: i, streak: 0 }))
-      return { ...createInitialState(state.settings), gameId: action.gameId, phase: 'intro', players, plan: [...plan], rounds: rounds.map((r) => [...r]) }
+      return {
+        ...createInitialState(state.settings),
+        gameId: action.gameId,
+        phase: 'intro',
+        players,
+        plan: [...plan],
+        rounds: rounds.map((r) => [...r]),
+        finalCatch,
+      }
     }
 
     case 'ADD_PLAYER': {
-      if (state.phase === 'lobby' || state.players.length >= MAX_PLAYERS) return state
+      // Once the awards are decided, a newcomer waits for the next game.
+      if (state.phase === 'lobby' || state.phase === 'awards' || state.players.length >= MAX_PLAYERS) return state
       if (state.players.some((p) => p.id === action.player.id)) return state
       const arrival = Math.max(-1, ...state.players.map((p) => p.arrival)) + 1
       const { id, name, fish } = action.player
@@ -281,7 +344,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'REMOVE_PLAYER': {
       if (state.phase === 'lobby' || !state.players.some((p) => p.id === action.playerId)) return state
       const { [action.playerId]: _gone, ...answers } = state.answers
-      return { ...state, players: state.players.filter((p) => p.id !== action.playerId), answers }
+      const { [action.playerId]: _wager, ...wagers } = state.wagers
+      return { ...state, players: state.players.filter((p) => p.id !== action.playerId), answers, wagers }
     }
 
     case 'LOBBY':
@@ -290,19 +354,37 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'NEXT': {
       switch (state.phase) {
         case 'intro':
-          return showQuestion(state, state.round, 0, action.now)
+          return goTo(state, state.round, 0, action.now)
         case 'question':
           // "Next" while the timer runs means: stop here and show the answer.
           return reveal(state)
         case 'reveal':
           return afterQuestion(state, action.now)
+        case 'wager':
+          // Wagers close; anyone who hasn't wagered plays the Final Catch for its points alone.
+          return showQuestion(state, state.round, state.index, action.now)
         case 'leaderboard':
-          // The last leaderboard is the end of the game (the wager and awards arrive in step 4).
+          // After the last round the awards come next, and they need their names (the AWARDS action).
           if (isLastRound(state)) return state
           return { ...state, phase: 'intro', round: state.round + 1, index: 0 }
+        case 'awards':
+          // One more award; after the last one, the summary (Play again or New game). Then nothing.
+          return state.shown > ceremonySteps(state.awards).length ? state : { ...state, shown: state.shown + 1 }
         default:
           return state
       }
+    }
+
+    case 'WAGER': {
+      if (state.phase !== 'wager' || state.wagers[action.playerId] !== undefined) return state
+      const player = state.players.find((p) => p.id === action.playerId)
+      if (!player) return state
+      return { ...state, wagers: { ...state.wagers, [player.id]: fairWager(action.amount, player.score) } }
+    }
+
+    case 'AWARDS': {
+      if (state.phase !== 'leaderboard' || !isLastRound(state)) return state
+      return { ...state, phase: 'awards', awards: giveAwards(state, action.book), shown: 0 }
     }
 
     case 'ANSWER': {
@@ -333,28 +415,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'SKIP': {
       const card = currentCard(state)
       if (state.phase !== 'question' || !card) return state
-      const results: Record<string, Result> = Object.fromEntries(state.players.map((p) => [p.id, { correct: null, points: 0, streak: p.streak, deadWrong: false }]))
-      const played: Played = { round: state.round, id: card.question.id, skipped: true, limit: state.limit, answers: {}, results }
-      return afterQuestion({ ...state, history: [...state.history, played] }, action.now)
+      // A skipped Final Catch settles no wagers: nobody wins or loses theirs.
+      const results: Record<string, Result> = Object.fromEntries(state.players.map((p) => [p.id, { correct: null, points: 0, streak: p.streak, deadWrong: false, wager: 0 }]))
+      const played: Played = { round: state.round, id: card.question.id, skipped: true, limit: state.limit, answers: {}, results, wagers: {} }
+      return afterQuestion({ ...state, wagers: {}, history: [...state.history, played] }, action.now)
     }
   }
 }
 
-/**
- * Where everyone stands: players from first to last, by score (ties share a
- * place, and keep their seating order on screen).
- */
-export function standings(players: readonly { id: string; score: number }[]): { id: string; score: number; rank: number }[] {
-  const sorted = [...players].sort((a, b) => b.score - a.score)
-  return sorted.map((p) => ({ id: p.id, score: p.score, rank: sorted.findIndex((q) => q.score === p.score) + 1 }))
-}
-
-/** Points each player earned in round `round` (counted from 0). */
+/** Points each player earned in round `round` (counted from 0), the Final Catch wager included. */
 export function roundPoints(state: GameState, round: number): Record<string, number> {
   const out: Record<string, number> = {}
   for (const played of state.history) {
     if (played.round !== round) continue
-    for (const [id, result] of Object.entries(played.results)) out[id] = (out[id] ?? 0) + result.points
+    for (const [id, result] of Object.entries(played.results)) out[id] = (out[id] ?? 0) + result.points + result.wager
   }
   return out
 }

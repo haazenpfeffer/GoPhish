@@ -407,3 +407,35 @@ A written-out question and five answers. When `prompt` is left out, the question
   "source": null
 }
 ```
+
+## The awards file (`data/awards.json`)
+
+Not a question file, but it lives here too. It has two lists:
+
+```json
+{
+  "awards": [
+    {
+      "id": "big-catch",
+      "name": "The Big Catch",
+      "description": "The top score in the room. The phishers will need better bait.",
+      "roast": false
+    }
+  ],
+  "fallbacks": [
+    { "id": "solid-citizen", "name": "Solid Citizen", "description": "Steady all game. Every team needs one." }
+  ]
+}
+```
+
+| Field | What it is |
+| :--- | :--- |
+| `id` | Which rule picks the winner (`big-catch`, `human-firewall`, … `fashionably-late`). Don’t change it, and don’t remove an award: rename it instead |
+| `name` | The title shown on the big screen and the winner’s phone. Change freely |
+| `description` | One kind sentence under the name, read out at the ceremony |
+| `roast` | `true` for the teasing awards, which only appear when Roast mode is on |
+| `fallbacks` | Titles for anyone left without an award, given out in this order (any number of them, at least one) |
+
+The order of `awards` is the order they’re decided in: an earlier award goes
+first, and someone who already has one is skipped for the rest.
+`npm run validate` checks this file along with the questions.
