@@ -14,8 +14,9 @@
         "Authentication-Results: spf=fail smtp.mailfrom=bluegrassfreight.com; dkim=none; dmarc=fail action=none header.from=bluegrassfreight.com"
       ]
     },
-    "options": ["The From line", "The Return-Path line", "The Received line", "The Authentication-Results line"],
+    "options": ["The From line", "The Return-Path line", "The Received line", "The Authentication-Results line", "None: it’s from our own domain"],
     "answer": "d",
+    "deadWrong": "e",
     "tells": [
       { "anchor": "header:1", "text": "It claims to come from our own domain. Anyone can type that." },
       { "anchor": "header:2", "text": "Bounces go to a .ru address: odd, but not proof on its own." },
@@ -39,8 +40,9 @@
         "Message-ID: <a81f@bluegrassfreight-portal.com>"
       ]
     },
-    "options": ["The From line", "The Return-Path line", "The Authentication-Results line", "The Message-ID line"],
+    "options": ["The From line", "The Return-Path line", "The Authentication-Results line", "The Message-ID line", "None of them: every check passed"],
     "answer": "a",
+    "deadWrong": "e",
     "tells": [
       { "anchor": "header:1", "text": "bluegrassfreight-portal.com isn’t our domain. Ours is bluegrassfreight.com." },
       { "anchor": "header:3", "text": "Every check passed, for the wrong domain." }
@@ -54,7 +56,7 @@
     "difficulty": "hard",
     "category": "headers-urls",
     "timerSeconds": 45,
-    "prompt": "Which header line proves it’s fake?",
+    "prompt": "What do these headers prove?",
     "content": {
       "setup": "An email from Marcus Reed, the CFO, asks you to move a vendor payment to a new account today. These are its headers:",
       "headers": [
@@ -66,17 +68,19 @@
       ]
     },
     "options": [
-      "The Return-Path line",
-      "The Authentication-Results line",
-      "The Received line",
-      "None of these: the headers are clean, so verify the request by phone"
+      "That the email is fake",
+      "That it was sent from his account",
+      "That the sending server is suspicious",
+      "Nothing: headers are easy to fake",
+      "That Marcus wrote it, so you can pay"
     ],
-    "answer": "d",
+    "answer": "b",
+    "deadWrong": "e",
     "tells": [
       { "anchor": "header:4", "text": "Everything passes. Headers can’t tell you whether Marcus wrote it." },
       { "anchor": "header:5", "text": "The request itself, new bank details today, is what calls for a phone check." }
     ],
-    "why": "Headers can’t catch a compromised or coerced sender. Process catches it: call Marcus on the number you already have.",
+    "why": "Every check passes: it really came from Marcus’s mailbox. Headers can’t say whether Marcus wrote it or someone took over his account. Process catches it: call Marcus on the number you already have.",
     "source": null
   },
   {
@@ -87,15 +91,23 @@
     "timerSeconds": 25,
     "prompt": "Which is the real Microsoft sign-in?",
     "content": { "setup": "You want to sign in to your work Microsoft 365 account. Which address is real?" },
-    "options": ["login-microsoftonline[.]com", "login[.]microsoftonline[.]com", "microsoftonline[.]login-secure[.]net", "login[.]microsoft0nline[.]com"],
+    "options": [
+      "login-microsoftonline[.]com",
+      "login[.]microsoftonline[.]com",
+      "login[.]microsoftonline[.]co",
+      "login[.]microsoft0nline[.]com",
+      "login[.]microsoftonline[.]com[.]verify-account[.]info"
+    ],
     "answer": "b",
+    "deadWrong": "e",
     "tells": [
       { "anchor": "option:a", "text": "The hyphen makes this a different site: login-microsoftonline.com." },
       { "anchor": "option:b", "text": "The real one: microsoftonline.com, with “login” in front." },
-      { "anchor": "option:c", "text": "The owner is login-secure.net. Microsoft is only decoration." },
-      { "anchor": "option:d", "text": "A zero where the O should be." }
+      { "anchor": "option:c", "text": "It ends in .co, not .com: a different site." },
+      { "anchor": "option:d", "text": "A zero where the O should be." },
+      { "anchor": "option:e", "text": "The real address, then more: verify-account.info owns this one." }
     ],
-    "why": "Read the address from the right: the name just before the .com is who owns the site.",
+    "why": "Read the address from the right: the name just before the .com is who owns the site. Starting with the real address proves nothing.",
     "source": null
   },
   {
@@ -110,14 +122,17 @@
       "bluegrassfreight-sharepoint[.]com/sites/HR",
       "sharepoint[.]com[.]bluegrassfreight-docs[.]net/sites/HR",
       "bluegrassfreight[.]sharepoint[.]com/sites/HR",
-      "bluegrassfreight[.]sharepoint[.]com[.]hr-docs[.]io/sites/HR"
+      "bluegrassfreight[.]sharepoint[.]com[.]hr-docs[.]io/sites/HR",
+      "bluegrassfreight[.]sharepoint-online[.]com/sites/HR"
     ],
     "answer": "c",
+    "deadWrong": "d",
     "tells": [
       { "anchor": "option:a", "text": "One hyphen, and it’s a different site: bluegrassfreight-sharepoint.com." },
       { "anchor": "option:b", "text": "The owner is bluegrassfreight-docs.net." },
       { "anchor": "option:c", "text": "Owned by sharepoint.com: the real one." },
-      { "anchor": "option:d", "text": "The owner is hr-docs.io. Everything before it is decoration." }
+      { "anchor": "option:d", "text": "The owner is hr-docs.io. Everything before it is decoration." },
+      { "anchor": "option:e", "text": "The owner is sharepoint-online.com, not sharepoint.com." }
     ],
     "why": "Read right to left from the first single slash: the owner is the last two labels before it. Everything to the left can say anything.",
     "source": null
@@ -130,15 +145,23 @@
     "timerSeconds": 25,
     "prompt": "Which is the real PayPal sign-in?",
     "content": { "setup": "Which of these is PayPal’s real sign-in page?" },
-    "options": ["www[.]paypa1[.]com/signin", "www[.]paypal[.]com[.]secure-login[.]net/signin", "paypal[.]com-login[.]co/signin", "www[.]paypal[.]com/signin"],
+    "options": [
+      "www[.]paypa1[.]com/signin",
+      "www[.]paypal[.]com[.]secure-login[.]net/signin",
+      "paypal[.]com-login[.]co/signin",
+      "www[.]paypal[.]com/signin",
+      "www[.]secure-paypal[.]com/signin"
+    ],
     "answer": "d",
+    "deadWrong": "b",
     "tells": [
       { "anchor": "option:a", "text": "A digit 1 where the letter l should be." },
       { "anchor": "option:b", "text": "PayPal is only a subdomain here; secure-login.net owns it." },
       { "anchor": "option:c", "text": "The hyphen makes com-login.co the real owner." },
-      { "anchor": "option:d", "text": "paypal.com, read from the right: the real one." }
+      { "anchor": "option:d", "text": "paypal.com, read from the right: the real one." },
+      { "anchor": "option:e", "text": "secure-paypal.com is its own site. PayPal doesn’t own it." }
     ],
-    "why": "A digit 1 for a letter l, a trusted domain used as a subdomain, and a hyphen that makes com-login.co the real owner.",
+    "why": "Four tricks: a digit 1 for an l, PayPal as a mere subdomain, a hyphen that makes com-login.co the owner, and an extra word glued onto the name.",
     "source": null
   },
   {
@@ -148,8 +171,15 @@
     "category": "headers-urls",
     "timerSeconds": 20,
     "content": { "question": "The padlock in the address bar means:" },
-    "options": ["The site is legitimate", "The connection is encrypted, and nothing more", "Microsoft verified the site", "The site has no malware"],
+    "options": [
+      "It’s safe to sign in to the site",
+      "The connection is encrypted",
+      "Microsoft verified the site",
+      "The site has no malware",
+      "The company is who it says it is"
+    ],
     "answer": "b",
+    "deadWrong": "a",
     "why": "Phishing sites get free certificates too. The padlock says the line is private, not who is on the other end.",
     "source": null
   }

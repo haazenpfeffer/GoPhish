@@ -35,6 +35,12 @@ export function rankQuestion(id: string, difficulty: Tier = 'medium'): Question 
   return { ...rest, type: 'rank-it', category: 'mfa', timerSeconds: 45, content: { question: 'Rank these.' }, options: ['w', 'x', 'y', 'z'], answer: ['c', 'a', 'd', 'b'] }
 }
 
+/** A sound multiple-choice question: written v, w, x, y, z; the right answer is c (x) and the dead wrong one is e (z). */
+export function pickQuestion(id: string, difficulty: Tier = 'medium'): Question {
+  const { tells: _, ...rest } = sampleQuestion(id, difficulty)
+  return { ...rest, type: 'multiple-choice', timerSeconds: 20, content: { question: 'Pick one.' }, options: ['v', 'w', 'x', 'y', 'z'], answer: 'c', deadWrong: 'e' }
+}
+
 /** Dice that always roll the same, so a test's deal never changes. */
 export const fixedRandom = () => 0.5
 

@@ -6,8 +6,15 @@
     "category": "physical",
     "timerSeconds": 40,
     "content": { "scenario": "On your way in from the parking lot, you spot a USB drive on the ground. Its label says “Payroll 2026.”" },
-    "options": ["Plug it in at your desk to find the owner", "Hand it to IT without plugging it in", "Check it on your personal laptop", "Throw it away"],
+    "options": [
+      "Plug it in to find the owner",
+      "Hand it to IT, unplugged",
+      "Check it on your home computer",
+      "Throw it in the trash",
+      "Leave it where you found it"
+    ],
     "answer": "b",
+    "deadWrong": "a",
     "why": "A found drive can run malware the moment it’s plugged in, and the label is the bait. IT can check it safely; the trash hides an attack nobody hears about.",
     "source": null
   },
@@ -18,8 +25,15 @@
     "category": "physical",
     "timerSeconds": 40,
     "content": { "scenario": "Someone in a delivery uniform, arms full of boxes, comes up behind you at the badge door and asks you to hold it." },
-    "options": ["Hold the door", "Send them to reception and let the door close", "Ask their name, then let them in", "Let them in and watch where they go"],
+    "options": [
+      "Hold the door for them",
+      "Send them to reception",
+      "Ask their name, then let them in",
+      "Let them in and watch them",
+      "Ask to see their badge"
+    ],
     "answer": "b",
+    "deadWrong": "a",
     "why": "Tailgating works because holding the door is polite. Reception can sign them in and help with the boxes; vouching for strangers isn’t your job.",
     "source": null
   }

@@ -14,21 +14,38 @@ export function isQuestionType(value: unknown): value is QuestionType {
   return (QUESTION_TYPES as readonly unknown[]).includes(value)
 }
 
+/**
+ * How a type's answers work:
+ * - "phish-or-legit": two fixed buttons, Phishing and Legit.
+ * - "pick": five lettered options. One is right, one is dead wrong (picking it
+ *   costs points), and the other three earn nothing.
+ * - "order": rank-it's four items, put in order from first to last.
+ */
+export type OptionKind = 'phish-or-legit' | 'pick' | 'order'
+
 /** Fixed facts about each type: the usual timer, the phone's one-line question, and how its options work. */
-export const TYPE_INFO: Record<QuestionType, { label: string; seconds: number; prompt: string; options: 'phish-or-legit' | 'four' | 'order' }> = {
+export const TYPE_INFO: Record<QuestionType, { label: string; seconds: number; prompt: string; options: OptionKind }> = {
   'phish-or-legit': { label: 'Phish or legit', seconds: 30, prompt: 'Phishing or legit?', options: 'phish-or-legit' },
-  'spot-the-tell': { label: 'Spot the tell', seconds: 30, prompt: 'What’s the strongest evidence?', options: 'four' },
-  'header-hunt': { label: 'Header hunt', seconds: 45, prompt: 'Which header line proves it?', options: 'four' },
-  'which-url': { label: 'Which URL?', seconds: 25, prompt: 'Which one is real?', options: 'four' },
-  'pop-up': { label: 'Pop-up', seconds: 30, prompt: 'What do you do next?', options: 'four' },
-  scenario: { label: 'Scenario', seconds: 40, prompt: 'What’s the best next step?', options: 'four' },
+  'spot-the-tell': { label: 'Spot the tell', seconds: 30, prompt: 'What’s the strongest evidence?', options: 'pick' },
+  'header-hunt': { label: 'Header hunt', seconds: 45, prompt: 'Which header line proves it?', options: 'pick' },
+  'which-url': { label: 'Which URL?', seconds: 25, prompt: 'Which one is real?', options: 'pick' },
+  'pop-up': { label: 'Pop-up', seconds: 30, prompt: 'What do you do next?', options: 'pick' },
+  scenario: { label: 'Scenario', seconds: 40, prompt: 'What’s the best next step?', options: 'pick' },
   'rank-it': { label: 'Rank it', seconds: 45, prompt: 'Most to least secure', options: 'order' },
-  'multiple-choice': { label: 'Multiple choice', seconds: 20, prompt: 'Pick one', options: 'four' },
+  'multiple-choice': { label: 'Multiple choice', seconds: 20, prompt: 'Pick one', options: 'pick' },
 }
 
-/** The letters four-option answers are written with. */
-export const OPTION_LETTERS = ['a', 'b', 'c', 'd'] as const
+/** The letters options are written with: a–e for the five-option types, a–d for rank-it's four items. */
+export const OPTION_LETTERS = ['a', 'b', 'c', 'd', 'e'] as const
 export type OptionLetter = (typeof OPTION_LETTERS)[number]
+
+/** How many options a type has (none for phish-or-legit, whose two buttons are fixed). */
+export const OPTION_COUNT: Record<OptionKind, number> = { 'phish-or-legit': 0, pick: 5, order: 4 }
+
+/** The letters a type's options are written with, in order. */
+export function lettersFor(type: QuestionType): OptionLetter[] {
+  return OPTION_LETTERS.slice(0, OPTION_COUNT[TYPE_INFO[type].options])
+}
 
 /** The two answers of a phish-or-legit question. */
 export const VERDICTS = ['phishing', 'legit'] as const
@@ -103,7 +120,8 @@ export interface PopupContent {
 export interface Tell {
   /**
    * Where the numbered callout goes: from, replyTo, subject, sent, banner, setup,
-   * qr, quote, body:N, link:N, attachment:N (N counts from 1), header:N, option:a…d, popup.
+   * qr, quote, body:N, link:N, attachment:N (N counts from 1), header:N,
+   * option:a…e, popup, line:N (a pop-up's lines) and address (its address bar).
    */
   anchor: string
   text: string
@@ -118,10 +136,16 @@ export interface Question {
   /** The one-line question on the phone. Leave it out to use the type's usual one. */
   prompt?: string
   content: QuestionContent
-  /** Four options (letters a–d, in order) for most types; left out for phish-or-legit. */
+  /** Five options (letters a–e, in order) for most types; four items for rank-it; left out for phish-or-legit. */
   options?: string[]
-  /** "phishing" or "legit"; a letter a–d; or for rank-it, all four letters from first to last. */
+  /** "phishing" or "legit"; a letter a–e; or for rank-it, all four letters from first to last. */
   answer: string | string[]
+  /**
+   * The dead wrong option (a letter a–e): the choice that would do real
+   * damage. Picking it costs points. Every five-option question has one;
+   * phish-or-legit and rank-it never do.
+   */
+  deadWrong?: string
   tells?: Tell[]
   why: string
   /** Where a statistic in `why` comes from, so it can be checked and updated. */

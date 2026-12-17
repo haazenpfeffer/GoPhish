@@ -13,8 +13,8 @@ import {
   timeLeft,
 } from './gameReducer.ts'
 import { ROOM_EXPIRY_MS, upgradeSavedGame } from './savedGame.ts'
-import { partialPoints, pointsFor, questionValue, SCORING, streakBonus } from './scoring.ts'
-import { newcomer, rankQuestion, sampleDeal, startedGame } from './testHelpers.ts'
+import { deadWrongPenalty, partialPoints, pointsFor, questionValue, SCORING, streakBonus } from './scoring.ts'
+import { newcomer, pickQuestion, rankQuestion, sampleDeal, startedGame } from './testHelpers.ts'
 
 const started = startedGame
 
@@ -177,9 +177,9 @@ describe('the reveal and scoring', () => {
     state = gameReducer(state, { type: 'REVEAL', now: T0 + 30_000 })
     expect(state.phase).toBe('reveal')
     const result = state.history.at(-1)?.results
-    expect(result?.p0).toEqual({ correct: true, points: 1000 + 375, streak: 1 })
-    expect(result?.p1).toEqual({ correct: false, points: 0, streak: 0 })
-    expect(result?.p2).toEqual({ correct: null, points: 0, streak: 0 })
+    expect(result?.p0).toEqual({ correct: true, points: 1000 + 375, streak: 1, deadWrong: false })
+    expect(result?.p1).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
+    expect(result?.p2).toEqual({ correct: null, points: 0, streak: 0, deadWrong: false })
     expect(state.players.map((p) => p.score)).toEqual([1375, 0, 0])
   })
 
@@ -192,7 +192,7 @@ describe('the reveal and scoring', () => {
     expect(cardAnswer(currentCard(state)!)).toBe('legit')
     state = answer(state, 'p0', 'legit', T0 + 70_000 - 1)
     state = gameReducer(state, { type: 'REVEAL', now: T0 + 70_000 })
-    expect(state.history.at(-1)?.results.p0).toEqual({ correct: true, points: 1000 + 0 + 100, streak: 2 })
+    expect(state.history.at(-1)?.results.p0).toEqual({ correct: true, points: 1000 + 0 + 100, streak: 2, deadWrong: false })
   })
 
   it('skipping counts for nobody and leaves streaks alone', () => {
@@ -229,11 +229,36 @@ describe('rank-it', () => {
     state = answer(state, 'p3', 'cbad', T0) // one in place
     state = gameReducer(state, { type: 'REVEAL', now: T0 + 1000 })
     const results = state.history.at(-1)?.results
-    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1 })
-    expect(results?.p1).toEqual({ correct: false, points: 750, streak: 0 })
-    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0 })
-    expect(results?.p3).toEqual({ correct: false, points: 375, streak: 0 })
+    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1, deadWrong: false })
+    expect(results?.p1).toEqual({ correct: false, points: 750, streak: 0, deadWrong: false })
+    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
+    expect(results?.p3).toEqual({ correct: false, points: 375, streak: 0, deadWrong: false })
     expect(partialPoints('hard', 2)).toBe(1000)
+  })
+})
+
+describe('the dead wrong option', () => {
+  it('costs half the question’s value and ends the streak; the other wrong options cost nothing', () => {
+    // Shown in the order e, d, c, b, a: the right answer (written c) is shown as C, the dead wrong one (written e) as A.
+    const card = { question: pickQuestion('M1', 'medium'), order: ['e', 'd', 'c', 'b', 'a'] as ('a' | 'b' | 'c' | 'd' | 'e')[] }
+    const players = [0, 1, 2, 3].map(newcomer)
+    let state = gameReducer(createInitialState(), { type: 'START', players, gameId: 'g', deal: { plan: ['medium'], rounds: [[card]] } })
+    state = { ...state, players: state.players.map((p) => (p.id === 'p1' ? { ...p, score: 300, streak: 2 } : p)) }
+    state = gameReducer(state, { type: 'NEXT', now: T0 })
+    expect(state.limit).toBe(20_000)
+    state = answer(state, 'p0', 'c', T0) // right, with the full time left
+    state = answer(state, 'p1', 'a', T0) // dead wrong
+    state = answer(state, 'p2', 'b', T0) // wrong, but not dead wrong
+    state = answer(state, 'p3', 'e', T0) // the last button: written a, also just wrong
+    state = gameReducer(state, { type: 'REVEAL', now: T0 + 1000 })
+    const results = state.history.at(-1)?.results
+    expect(results?.p0).toEqual({ correct: true, points: 1500 + 500, streak: 1, deadWrong: false })
+    expect(results?.p1).toEqual({ correct: false, points: -750, streak: 0, deadWrong: true })
+    expect(results?.p2).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
+    expect(results?.p3).toEqual({ correct: false, points: 0, streak: 0, deadWrong: false })
+    // A score can go below zero.
+    expect(state.players.find((p) => p.id === 'p1')?.score).toBe(300 - 750)
+    expect([deadWrongPenalty('easy'), deadWrongPenalty('medium'), deadWrongPenalty('hard')]).toEqual([-500, -750, -1000])
   })
 })
 

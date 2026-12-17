@@ -15,7 +15,7 @@
  * step 4.
  */
 
-import { type Card, cardAnswer, cardLimit, isCardChoice, placedRight } from './deck.ts'
+import { type Card, cardAnswer, cardDeadWrong, cardLimit, isCardChoice, placedRight } from './deck.ts'
 import {
   CATEGORY_IDS,
   DEFAULT_GAME_SETTINGS,
@@ -26,13 +26,13 @@ import {
   ROUND_LOOKS,
   type Tier,
 } from './rules.ts'
-import { partialPoints, pointsFor } from './scoring.ts'
+import { deadWrongPenalty, partialPoints, pointsFor } from './scoring.ts'
 
 // The fixed numbers and names live in rules.ts (phones use them too); passed on from here for convenience.
 export * from './rules.ts'
 
 /** The version of the saved-game format. Raise it when GameState changes shape, and teach `upgradeSavedGame` the step. */
-export const GAME_VERSION = 2
+export const GAME_VERSION = 3
 
 export interface Player {
   /** A public id, safe to show to every phone (the room's id for that phone). */
@@ -59,11 +59,14 @@ export interface Answer {
 /**
  * How one player did on one question. `correct` is null when they didn't
  * answer. A rank-it order with only some items in place isn't correct (the
- * streak ends) but still earns partial points.
+ * streak ends) but still earns partial points. The dead wrong option loses
+ * points (`points` is below zero).
  */
 export interface Result {
   correct: boolean | null
   points: number
+  /** They picked the dead wrong option. */
+  deadWrong: boolean
   /** Their streak after this question. */
   streak: number
 }
@@ -231,8 +234,17 @@ function reveal(state: GameState): GameState {
     const streak = correct ? p.streak + 1 : 0
     const tier = card.question.difficulty
     const placed = answer ? placedRight(card, answer.choice) : null
-    const points = !answer ? 0 : correct ? pointsFor({ tier, left: answer.left, limit: state.limit, streak }) : placed ? partialPoints(tier, placed) : 0
-    results[p.id] = { correct, points, streak }
+    const deadWrong = answer !== undefined && answer.choice === cardDeadWrong(card)
+    const points = !answer
+      ? 0
+      : correct
+        ? pointsFor({ tier, left: answer.left, limit: state.limit, streak })
+        : deadWrong
+          ? deadWrongPenalty(tier)
+          : placed
+            ? partialPoints(tier, placed)
+            : 0
+    results[p.id] = { correct, points, streak, deadWrong }
     return { ...p, score: p.score + points, streak }
   })
   const played: Played = { round: state.round, id: card.question.id, skipped: false, limit: state.limit, answers: state.answers, results }
@@ -321,7 +333,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'SKIP': {
       const card = currentCard(state)
       if (state.phase !== 'question' || !card) return state
-      const results: Record<string, Result> = Object.fromEntries(state.players.map((p) => [p.id, { correct: null, points: 0, streak: p.streak }]))
+      const results: Record<string, Result> = Object.fromEntries(state.players.map((p) => [p.id, { correct: null, points: 0, streak: p.streak, deadWrong: false }]))
       const played: Played = { round: state.round, id: card.question.id, skipped: true, limit: state.limit, answers: {}, results }
       return afterQuestion({ ...state, history: [...state.history, played] }, action.now)
     }

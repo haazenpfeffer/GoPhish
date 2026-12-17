@@ -6,7 +6,7 @@
  *
  * What it checks (SPEC.md, "Data files"): every required field, a known type,
  * difficulty and category, exactly one correct answer (a full order for
- * rank-it), four options where the type needs them, a non-empty why, callouts
+ * rank-it), five options (or rank-it's four items) and a dead wrong pick where the type needs them, a non-empty why, callouts
  * that point at something that exists, no misspelled field names, and no live
  * links to real sites in any address field (link destinations, a pop-up's address
  * bar, which-url options).
@@ -14,7 +14,7 @@
  * Plain TypeScript with no imports of data, so `node scripts/validate.ts` can run it directly.
  */
 import { CATEGORY_IDS, TIERS } from '../state/rules.ts'
-import { isQuestionType, OPTION_LETTERS, TYPE_INFO, VERDICTS } from './schema.ts'
+import { isQuestionType, lettersFor, OPTION_LETTERS, type OptionLetter, TYPE_INFO, VERDICTS } from './schema.ts'
 
 type Json = Record<string, unknown>
 
@@ -22,7 +22,7 @@ const isRecord = (value: unknown): value is Json => typeof value === 'object' &&
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText)
 
-const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds', 'prompt', 'content', 'options', 'answer', 'tells', 'why', 'source', 'reviewed']
+const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds', 'prompt', 'content', 'options', 'answer', 'deadWrong', 'tells', 'why', 'source', 'reviewed']
 const CONTENT_FIELDS = ['setup', 'email', 'headers', 'popup', 'scenario', 'question']
 const EMAIL_FIELDS = ['fromName', 'fromAddress', 'replyTo', 'to', 'sent', 'subject', 'external', 'body', 'links', 'attachments', 'qr', 'quote']
 const POPUP_FIELDS = ['style', 'title', 'lines', 'buttons', 'address']
@@ -175,8 +175,8 @@ function anchorExists(anchor: string, q: Json): boolean {
     const lists = { body: email?.body, link: email?.links, attachment: email?.attachments, header: content.headers, line: popup?.lines }
     return n <= count(lists[numbered[1] as keyof typeof lists])
   }
-  const option = /^option:([a-d])$/.exec(anchor)
-  if (option) return Array.isArray(q.options)
+  const option = /^option:([a-e])$/.exec(anchor)
+  if (option) return Array.isArray(q.options) && OPTION_LETTERS.indexOf(option[1] as OptionLetter) < q.options.length
   switch (anchor) {
     case 'from':
     case 'subject':
@@ -253,20 +253,29 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
   // Options and the answer.
   if (isQuestionType(q.type)) {
     const kind = TYPE_INFO[q.type].options
+    const letters = lettersFor(q.type) as readonly unknown[]
+    const count = letters.length === 5 ? 'five' : 'four'
     if (kind === 'phish-or-legit') {
       if (q.options !== undefined) problems.push(`${where}: a phish-or-legit question has no "options" (they're always Phishing and Legit). Remove the field.`)
       if (!(VERDICTS as readonly unknown[]).includes(q.answer)) problems.push(`${where}: "answer" should be "phishing" or "legit".`)
     } else {
-      if (!isTextList(q.options) || q.options.length !== 4) problems.push(`${where}: needs exactly four "options".`)
-      else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== 4) problems.push(`${where}: two of the options are the same.`)
+      if (!isTextList(q.options) || q.options.length !== letters.length) problems.push(`${where}: needs exactly ${count} "options".`)
+      else if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== letters.length) problems.push(`${where}: two of the options are the same.`)
       else if (q.type === 'which-url') q.options.forEach((o, i) => checkOptionAddress(o, `${where} option ${OPTION_LETTERS[i]}`, problems))
       if (kind === 'order') {
         const order = q.answer
-        const full = Array.isArray(order) && order.length === 4 && new Set(order).size === 4 && order.every((l) => (OPTION_LETTERS as readonly unknown[]).includes(l))
+        const full = Array.isArray(order) && order.length === letters.length && new Set(order).size === letters.length && order.every((l) => letters.includes(l))
         if (!full) problems.push(`${where}: "answer" should list all four letters in the right order, like ["b", "d", "a", "c"].`)
-      } else if (!(OPTION_LETTERS as readonly unknown[]).includes(q.answer)) {
-        problems.push(`${where}: "answer" should be one letter, "a", "b", "c" or "d" (the options in order).`)
+      } else if (!letters.includes(q.answer)) {
+        problems.push(`${where}: "answer" should be one letter, "a" to "e" (the options in order).`)
       }
+    }
+    // The dead wrong option: every five-option question has one, and nothing else does.
+    if (kind === 'pick') {
+      if (!letters.includes(q.deadWrong)) problems.push(`${where}: needs "deadWrong", the letter ("a" to "e") of the option that would do real damage. Picking it costs points.`)
+      else if (q.deadWrong === q.answer) problems.push(`${where}: "deadWrong" can't be the right answer.`)
+    } else if (q.deadWrong !== undefined) {
+      problems.push(`${where}: only questions with five options have a "deadWrong" answer (not ${q.type}). Remove the field.`)
     }
   }
 

@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Undo2, ZoomIn } from 'lucide-react'
+import { Check, CircleCheck, CircleDot, CircleX, Clock, Crown, Flag, Flame, Lock, Pause, Skull, Undo2, ZoomIn } from 'lucide-react'
 import { type ReactNode, type Ref, useEffect, useMemo, useState } from 'react'
 import type { PhoneQuestion as Question, PhoneState } from '../../net/protocol.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
@@ -8,6 +8,8 @@ import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { UrlText } from '../ui/UrlText.tsx'
 import { VERDICT_LOOK } from '../ui/Verdict.tsx'
 import { LookCloser } from './LookCloser.tsx'
+import { formatChange, formatPoints } from '../ui/points.ts'
+import { DeadWrongWarning } from '../ui/DeadWrong.tsx'
 
 /**
  * The phone during a round: the answer buttons while a question runs (with
@@ -15,7 +17,7 @@ import { LookCloser } from './LookCloser.tsx'
  * the round your place on the leaderboard.
  *
  * The buttons depend on the question: Phishing and Legit (with "Report it
- * anyway"), four lettered answers, or for rank-it four items tapped in order.
+ * anyway"), five lettered answers, or for rank-it four items tapped in order.
  * "Look closer" opens what the big screen shows, to read on the phone.
  *
  * Everything comes from the host screen's snapshot. The phone never knows
@@ -29,7 +31,6 @@ export function ordinal(n: number): string {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 }
 
-const points = (n: number) => n.toLocaleString('en-US')
 
 // ---- the question ---------------------------------------------------------------------
 
@@ -134,13 +135,17 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
           <p className="text-lg text-dim">Watch this one on the big screen. You’re in from the next question.</p>
           <div className="flex">{lookCloser}</div>
         </>
-      ) : kind === 'four' ? (
+      ) : kind === 'pick' ? (
         <>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-dim">Your first tap is final.</p>
+            <p className="leading-snug text-dim">
+              Your first tap is final.
+              <br />
+              <DeadWrongWarning />
+            </p>
             {lookCloser}
           </div>
-          <FourButtons options={question.options} mono={question.type === 'which-url'} disabled={state.paused} onPick={answer} />
+          <OptionButtons options={question.options} mono={question.type === 'which-url'} disabled={state.paused} onPick={answer} />
         </>
       ) : kind === 'order' ? (
         <RankPicker key={n} options={question.options} disabled={state.paused} lookCloser={lookCloser} onLock={answer} />
@@ -197,19 +202,20 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
   )
 }
 
-/** Four lettered answers, one tap each. Long answers get a smaller size, the same for all four. */
-function FourButtons(props: { options: readonly CardOption[]; mono: boolean; disabled: boolean; onPick: (id: string) => void }) {
+/** Five lettered answers, one tap each. Long answers get a smaller size, the same for all five. */
+function OptionButtons(props: { options: readonly CardOption[]; mono: boolean; disabled: boolean; onPick: (id: string) => void }) {
+  // Five buttons must fit one screen: longer answers (and web addresses, in a wider typewriter font) get a smaller size.
   const longest = Math.max(...props.options.map((o) => o.label.length))
-  const size = longest > 70 ? 'text-base' : longest > 40 ? 'text-lg' : 'text-xl'
+  const size = props.mono ? (longest > 30 ? 'text-base' : 'text-lg') : longest > 50 ? 'text-base' : longest > 28 ? 'text-lg' : 'text-xl'
   return (
-    <div className="flex flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-2.5">
       {props.options.map((option) => (
         <button
           key={option.id}
           type="button"
           disabled={props.disabled}
           onClick={() => props.onPick(option.id)}
-          className={`flex min-h-16 flex-1 items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-3 text-left ${size} leading-snug font-bold shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50`}
+          className={`flex min-h-14 flex-1 items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-2.5 text-left ${size} leading-snug font-bold shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50`}
         >
           <LetterBadge id={option.id} className="text-2xl" />
           <span className="sr-only">{option.id.toUpperCase()}. </span>
@@ -370,13 +376,15 @@ function ChoiceLabel({ options, choice, rank, mono }: { options: readonly CardOp
 
 export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingRef: Ref<HTMLHeadingElement> }) {
   const reveal = state.reveal
-  // A small buzz when the answer arrives: one for right, two for wrong.
+  // A small buzz when the answer arrives: one for right, two for wrong, two long ones for dead wrong.
   const correct = reveal?.correct
+  const dead = reveal?.deadWrong ?? false
   const n = state.question?.n
   useEffect(() => {
     if (correct === true) navigator.vibrate?.(60)
+    else if (dead) navigator.vibrate?.([150, 80, 150])
     else if (correct === false) navigator.vibrate?.([40, 60, 40])
-  }, [correct, n])
+  }, [correct, dead, n])
   if (!reveal) return null
 
   const options = state.question?.options ?? []
@@ -387,7 +395,9 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
   const result =
     reveal.correct === true
       ? { Icon: CircleCheck, title: 'Correct!', className: 'text-legit' }
-      : partly
+      : reveal.deadWrong
+        ? { Icon: Skull, title: 'Dead wrong', className: 'text-phish' }
+        : partly
         ? { Icon: CircleDot, title: 'Partly right', className: 'text-warn' }
         : reveal.correct === false
           ? { Icon: CircleX, title: 'Not this time', className: 'text-phish' }
@@ -402,7 +412,12 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
         {result.title}
       </h1>
       {reveal.correct || partly ? (
-        <p className="text-3xl font-black text-strong tabular-nums">+{points(reveal.points)}</p>
+        <p className="text-3xl font-black text-strong tabular-nums">{formatChange(reveal.points)}</p>
+      ) : reveal.deadWrong ? (
+        <>
+          <p className="text-3xl font-black text-phish tabular-nums">{formatChange(reveal.points)}</p>
+          <p className="text-lg text-dim">That one costs points.</p>
+        </>
       ) : (
         <p className="text-lg text-dim">{reveal.correct === false ? 'No points this time.' : 'Your answer didn’t arrive in time.'}</p>
       )}
@@ -448,12 +463,14 @@ export function PhoneStanding({ state, headingRef }: { state: PhoneState; headin
         {ordinal(standing.rank)}
       </h1>
       <p className="text-xl text-dim">of {standing.of}</p>
-      <p className="mt-2 text-4xl font-black tabular-nums">{points(standing.score)}</p>
-      {standing.gained > 0 && <p className="font-bold text-legit">+{points(standing.gained)} this round</p>}
+      <p className="mt-2 text-4xl font-black tabular-nums">{formatPoints(standing.score)}</p>
+      {standing.gained !== 0 && (
+        <p className={`font-bold ${standing.gained < 0 ? 'text-phish' : 'text-legit'}`}>{formatChange(standing.gained)} this round</p>
+      )}
       <p className="mt-4 flex items-center gap-2 rounded-full bg-raised px-5 py-2 text-lg font-semibold">
         {standing.above ? (
           <>
-            {points(standing.above.gap)} behind {standing.above.name}
+            {formatPoints(standing.above.gap)} behind {standing.above.name}
           </>
         ) : (
           <>

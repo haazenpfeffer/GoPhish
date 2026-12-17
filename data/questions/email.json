@@ -156,8 +156,15 @@
         "links": [{ "text": "Cancel order", "href": "hxxp://amzn-cancel[.]ru/c/7781", "style": "button" }]
       }
     },
-    "options": ["The greeting is generic", "The sender’s domain isn’t amazon.com", "The price is high", "It arrived in the middle of the night"],
+    "options": [
+      "The greeting is generic",
+      "The sender’s domain isn’t amazon.com",
+      "The price is high",
+      "It arrived in the middle of the night",
+      "Nothing: the order details look real"
+    ],
     "answer": "b",
+    "deadWrong": "e",
     "tells": [
       { "anchor": "from", "text": "amazon-orders-center.com isn’t amazon.com. Anyone can register a name like that." },
       { "anchor": "body:1", "text": "“Dear Customer” is a tell too, just a weaker one." },
@@ -187,8 +194,15 @@
         "links": [{ "text": "https://aka.ms/mfasetup", "href": "hxxps://mfa-setup-bluegrassfreight[.]com/", "style": "link" }]
       }
     },
-    "options": ["It comes from an internal address", "The link’s text doesn’t match where it really goes", "It mentions MFA", "The deadline is today"],
+    "options": [
+      "It has no logo or signature",
+      "The link isn’t going where it says",
+      "It talks about MFA",
+      "It threatens to lock your account",
+      "Nothing, since it’s from our help desk"
+    ],
     "answer": "b",
+    "deadWrong": "e",
     "tells": [
       { "anchor": "link:1", "text": "The text says aka.ms; the link really goes to mfa-setup-bluegrassfreight.com." },
       { "anchor": "subject", "text": "A same-day deadline adds pressure, but real IT work has deadlines too." }
@@ -214,8 +228,15 @@
         "attachments": [{ "name": "Q4_Bonus_Structure.pdf.html", "size": "38 KB" }]
       }
     },
-    "options": ["The sender", "An .html attachment pretending to be a PDF", "The subject", "It was sent at 7:05 AM"],
+    "options": [
+      "The sender’s address",
+      "An .html file posing as a PDF",
+      "The word “confidential” in the subject",
+      "It was sent at 7:05 AM",
+      "Nothing: it passed every header check"
+    ],
     "answer": "b",
+    "deadWrong": "e",
     "tells": [
       { "anchor": "attachment:1", "text": "It ends in .html, not .pdf: it opens a sign-in page on your own computer." },
       { "anchor": "from", "text": "Priya’s real address. Her account is the one that’s been taken over." }
@@ -231,13 +252,15 @@
     "timerSeconds": 40,
     "content": { "scenario": "Twenty minutes ago you typed your password into a sign-in page that then showed an error. Something about it has been bugging you since." },
     "options": [
-      "Change your password and say nothing",
-      "Report it to IT now and change your password from a trusted device; IT will revoke active sessions",
-      "Wait and see",
-      "Act only if you get an alert"
+      "Change your password, say nothing",
+      "Report it to IT right away",
+      "Wait to see if anything happens",
+      "Act only if you get an alert",
+      "Go back and sign in again"
     ],
     "answer": "b",
-    "why": "The attacker may already have a session token that outlives your password change. Minutes matter, and nobody gets in trouble for reporting.",
+    "deadWrong": "e",
+    "why": "The attacker may already have a session token that outlives your password change. Tell IT right away so they can end every session, and change your password from a trusted device. Nobody gets in trouble for reporting.",
     "source": null
   },
   {
@@ -247,9 +270,16 @@
     "category": "email",
     "timerSeconds": 20,
     "content": { "question": "You think an email is a phish. What’s your first move?" },
-    "options": ["Forward it to coworkers as a warning", "Use the Report Phishing button and don’t click anything", "Delete it", "Reply “unsubscribe”"],
+    "options": [
+      "Forward it to coworkers as a warning",
+      "Use the Report Phishing button",
+      "Delete it and move on",
+      "Reply and ask if it’s real",
+      "Click the link to see where it goes"
+    ],
     "answer": "b",
-    "why": "Reporting lets IT pull it from everyone’s inbox; forwarding spreads it.",
+    "deadWrong": "e",
+    "why": "Reporting lets IT pull it from everyone’s inbox. Forwarding spreads it, replying tells the sender your address works, and clicking is what they want.",
     "source": null
   }
 ]

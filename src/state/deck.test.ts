@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BANK } from '../questions/bank.ts'
 import type { Question } from '../questions/schema.ts'
 import { QUESTION_TYPES } from '../questions/schema.ts'
-import { cardAnswer, cardAnswerLabel, cardOptions, cardPrompt, dealGame, isCardChoice, PLAYABLE_TYPES, placedRight, questionsAvailable, toCard, writtenLetter } from './deck.ts'
+import { cardAnswer, cardAnswerLabel, cardDeadWrong, cardOptions, cardPrompt, dealGame, isCardChoice, PLAYABLE_TYPES, placedRight, questionsAvailable, toCard, writtenLetter } from './deck.ts'
 import { createInitialState, type GameSettings } from './gameReducer.ts'
 import { rankQuestion, sampleQuestion } from './testHelpers.ts'
 
@@ -127,7 +127,15 @@ describe('the real bank', () => {
     for (const q of BANK) {
       const card = toCard(q, Math.random)
       const answer = cardAnswer(card)
-      expect(cardOptions(card).length, q.id).toBe(q.type === 'phish-or-legit' ? 2 : 4)
+      expect(cardOptions(card).length, q.id).toBe(q.type === 'phish-or-legit' ? 2 : q.type === 'rank-it' ? 4 : 5)
+      // A dead wrong option on every five-option card, never the right answer; none on the others.
+      const dead = cardDeadWrong(card)
+      if (q.type === 'phish-or-legit' || q.type === 'rank-it') expect(dead, q.id).toBeNull()
+      else {
+        expect(dead, q.id).not.toBeNull()
+        expect(dead, q.id).not.toBe(answer)
+        expect(writtenLetter(card, dead ?? ''), q.id).toBe(q.deadWrong)
+      }
       expect(isCardChoice(card, Array.isArray(answer) ? answer.join('') : answer), q.id).toBe(true)
       expect(cardPrompt(card).length, q.id).toBeGreaterThan(0)
     }

@@ -16,18 +16,20 @@
       }
     },
     "options": [
-      "Call the number",
-      "Press Esc or F11, end the browser in Task Manager, don’t restore tabs, and report it to IT",
-      "Click “Scan now”",
-      "Restart and hope"
+      "Call the number on the screen",
+      "Close the browser and tell IT",
+      "Restart the computer",
+      "Click “Scan now” on the warning",
+      "Run your own antivirus scan"
     ],
     "answer": "b",
+    "deadWrong": "a",
     "tells": [
       { "anchor": "line:2", "text": "A phone number. Microsoft error messages never contain one." },
       { "anchor": "line:3", "text": "“Do not shut down” is there to stop you doing exactly what fixes it." },
       { "anchor": "address", "text": "A web page, not Windows: it’s a site pretending to be your computer." }
     ],
-    "why": "Microsoft error messages never contain a phone number. Closing the browser ends the “infection”; reporting it lets IT check nothing else came along.",
+    "why": "Microsoft error messages never contain a phone number. Press Esc or F11, close the browser (use Task Manager if it won’t close), don’t restore its tabs, and tell IT so they can check nothing else came along.",
     "source": "https://support.microsoft.com/en-US/security/avoid-tech-support-scams"
   },
   {
@@ -46,8 +48,15 @@
         "address": "hxxps://cdn-verify-check[.]com/human"
       }
     },
-    "options": ["Follow the steps", "Close the tab and report it; never paste anything into Run", "Try a different browser", "Paste it into Notepad first to inspect it"],
+    "options": [
+      "Follow the three steps",
+      "Close the tab and report it",
+      "Try a different browser",
+      "Paste it into Notepad to read it",
+      "Refresh the page and try again"
+    ],
     "answer": "b",
+    "deadWrong": "a",
     "tells": [
       { "anchor": "line:1", "text": "Win+R opens the Run box. No real check ever needs it." },
       { "anchor": "line:2", "text": "Ctrl+V pastes a command the page already put on your clipboard." }
@@ -72,12 +81,14 @@
       }
     },
     "options": [
-      "Click “Update Chrome”",
-      "Close it: browsers update from their own Settings menu, and IT manages updates on work devices",
-      "Run it: it’s just Chrome",
-      "Ask the person next to you"
+      "Download and run the update",
+      "Close it and use Chrome’s Settings",
+      "Scan the file, then run it",
+      "Reload the page and check again",
+      "Ignore it and keep reading"
     ],
     "answer": "b",
+    "deadWrong": "a",
     "tells": [
       { "anchor": "popup", "text": "A news site can’t update your browser. Only the browser’s own menu can." },
       { "anchor": "line:2", "text": "A download from a web page, posing as an update." }
@@ -103,16 +114,18 @@
     },
     "options": [
       "Enter the code: the page is real",
-      "Join from the Teams app directly, never enter a code you didn’t generate, and report the invite",
-      "Enter the code but decline the MFA prompt",
-      "Enter it on your phone instead"
+      "Don’t enter it, and report the invite",
+      "Enter it, then deny the MFA prompt",
+      "Enter it on your phone instead",
+      "Reply to the invite to check it"
     ],
     "answer": "b",
+    "deadWrong": "a",
     "tells": [
       { "anchor": "setup", "text": "The code came from an invite, not from a device you’re setting up." },
       { "anchor": "line:2", "text": "Whoever made this code gets your session once you sign in with it." }
     ],
-    "why": "Device-code phishing uses Microsoft’s real page: the code ties the attacker’s session to your account after you pass MFA yourself. Attempts rose 15x in the first half of 2026.",
+    "why": "Device-code phishing uses Microsoft’s real page: the code ties the attacker’s session to your account after you pass MFA yourself. Join from the Teams app, and never enter a code you didn’t ask for. Attempts rose 15x in the first half of 2026.",
     "source": "https://www.phishingbox.com/news/post/device-code-phishing-oauth-authorization-mfa-bypass"
   },
   {
@@ -123,12 +136,14 @@
     "timerSeconds": 20,
     "content": { "question": "Microsoft calls you, out of the blue, about a virus on your PC. Which is true?" },
     "options": [
-      "They do this when Defender detects something",
-      "Microsoft never makes unsolicited support calls",
-      "They call only enterprise customers",
-      "They call only if you opted in"
+      "They call when Defender finds a virus",
+      "Microsoft doesn’t make calls like this",
+      "They call only business customers",
+      "They call only if you signed up",
+      "It’s safe to let them connect"
     ],
     "answer": "b",
+    "deadWrong": "e",
     "why": "Microsoft never makes unsolicited support calls. Hang up and report it.",
     "source": "https://support.microsoft.com/en-US/security/avoid-tech-support-scams"
   }

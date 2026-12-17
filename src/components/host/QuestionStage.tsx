@@ -1,12 +1,14 @@
 import { Check, ChevronRight, CircleCheck, Flag, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Card } from '../../state/deck.ts'
-import { cardAnswer, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
+import { cardAnswer, cardDeadWrong, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
 import type { Answer, Player } from '../../state/gameReducer.ts'
 import { TYPE_INFO } from '../../questions/schema.ts'
 import { Callouts, calloutsFor } from '../mockups/Callouts.tsx'
 import { OptionTiles, optionsInView, QuestionView } from '../mockups/QuestionView.tsx'
+import { deadWrongPenalty } from '../../state/scoring.ts'
 import { Button } from '../ui/Button.tsx'
+import { DeadWrongTag, DeadWrongWarning } from '../ui/DeadWrong.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
 import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { VERDICT_LOOK } from '../ui/Verdict.tsx'
@@ -14,8 +16,8 @@ import { VERDICT_LOOK } from '../ui/Verdict.tsx'
 /**
  * The host screen while a question is played, and then revealed. What the
  * room looks at fills the left: an email, raw headers, a pop-up, a story, or
- * (for URLs, rankings and plain questions) the four options as big tiles.
- * The right holds the timer and who has answered, plus the four options when
+ * (for URLs, rankings and plain questions) the options as big tiles.
+ * The right holds the timer and who has answered, plus the five options when
  * the left is busy with an email or a pop-up; after time is up it holds how
  * the room answered, the tells and the why. The left stays put between the
  * two, so the reveal's callouts land on exactly what the room was just
@@ -47,14 +49,16 @@ export function QuestionStage(props: {
   const marks = revealed ? calloutsFor(q.tells) : new Map<string, number[]>()
   const prompt = cardPrompt(card)
   const options = cardOptions(card)
-  // Four options that aren't on the left already are listed beside the timer.
-  const listedBeside = TYPE_INFO[q.type].options === 'four' && !optionsInView(q.type)
+  // Five options that aren't on the left already are listed beside the timer.
+  const pick = TYPE_INFO[q.type].options === 'pick'
+  const listedBeside = pick && !optionsInView(q.type)
 
   return (
     <main className="flex h-full flex-col px-[1.4rem] pt-[0.8rem] pb-[0.5rem]">
       <header className="pr-[9rem]">
         <p className="eyebrow text-[0.75rem]">
           Round {props.round.number} of {props.round.total} · {props.round.name} · Question {props.number} of {props.count}
+          {pick && !revealed && <DeadWrongWarning className="ml-[0.8rem] align-[-0.1em] text-[0.9rem] tracking-normal normal-case" />}
         </p>
         <h1 className={`${prompt.length > 70 ? 'text-[1.3rem]' : 'text-[1.6rem]'} leading-tight font-black tracking-tight`}>{prompt}</h1>
       </header>
@@ -71,6 +75,7 @@ export function QuestionStage(props: {
                 options={options}
                 written={(id) => writtenLetter(card, id)}
                 right={revealed ? cardAnswer(card) : null}
+                dead={revealed ? cardDeadWrong(card) : null}
               />
             </Callouts>
           </FitBox>
@@ -130,7 +135,7 @@ function FitBox({ fitKey, min = 0.875, className = '', children }: { fitKey: str
 
 /**
  * The timer, who has answered, and the instructor's buttons. `compact` makes
- * room for the four options (passed as children) under it.
+ * room for the five options (passed as children) under it.
  */
 function TimerPanel(props: {
   players: readonly Player[]
@@ -264,7 +269,7 @@ function RevealPanel(props: { card: Card; answers: Readonly<Record<string, Answe
   return (
     <section aria-label="The answer" className="flex min-h-0 flex-1 flex-col gap-[0.5rem] overflow-hidden pt-[0.3rem]">
       {/* Everything here is sized in em, so a long "why" shrinks it a little instead of pushing Next off the screen. */}
-      <FitBox fitKey={`${q.id}:answer`} min={0.8} className="text-[1rem]">
+      <FitBox fitKey={`${q.id}:answer`} min={0.75} className="text-[1rem]">
         <div className="flex flex-col gap-[0.55em]">
           {verdict && (
             <p className={`anim-rise-in flex items-center gap-[0.4em] self-start rounded-full px-[0.75em] py-[0.15em] text-[1.25em] font-black ${verdict.fill}`}>
@@ -321,27 +326,46 @@ function tellsHeading(type: Card['question']['type'], legit: boolean, count: num
 
 /**
  * How the room answered: one bar per button, the right one marked with a
- * check and the words "Right answer". When the options are on the left
- * already, each bar names its option on one line; otherwise in full.
+ * check and the words "Right answer", the dead wrong one in red with what it
+ * cost. When the options are on the left already, each bar names its option
+ * on one line; otherwise in full.
  */
 function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Readonly<Record<string, Answer>>; playerCount: number }) {
   const options = cardOptions(card)
   const answer = cardAnswer(card)
+  const dead = cardDeadWrong(card)
+  const penalty = deadWrongPenalty(card.question.difficulty)
   const chosen = Object.values(answers)
   const short = optionsInView(card.question.type)
   return (
-    <ul aria-label="How the room answered" className="flex flex-col gap-[0.35em]">
+    <ul aria-label="How the room answered" className="flex flex-col gap-[0.3em]">
       {options.map((option, i) => {
         const count = chosen.filter((a) => a.choice === option.id).length
         const right = answer === option.id
         const look = VERDICT_LOOK[option.id]
         const icon = look ? <look.Icon className={`h-[1.1em] w-[1.1em] ${look.text}`} aria-hidden="true" /> : <LetterBadge id={option.id} className="text-[0.85em]" />
         return (
-          <Bar key={option.id} index={i} count={count} of={playerCount} highlight={right} icon={icon} label={option.label} short={short || Boolean(look)}>
+          <Bar
+            key={option.id}
+            index={i}
+            count={count}
+            of={playerCount}
+            highlight={right}
+            danger={option.id === dead}
+            icon={icon}
+            label={option.label}
+            short={short || Boolean(look)}
+          >
             {right && (
               <span className="flex items-center gap-[0.2em] text-[0.8em] text-strong">
                 <CircleCheck className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
                 Right answer
+              </span>
+            )}
+            {option.id === dead && (
+              <span className="flex items-center gap-[0.3em] text-[0.8em]">
+                <DeadWrongTag />
+                <span className="text-phish tabular-nums">{penalty.toLocaleString('en-US').replace('-', '−')}</span>
               </span>
             )}
           </Bar>
@@ -388,10 +412,22 @@ function RankResults({ card, answers, playerCount }: { card: Card; answers: Read
 }
 
 /** One bar of the room's answers: an icon, what it is, how many chose it, and the bar itself. */
-function Bar(props: { index: number; count: number; of: number; highlight: boolean; icon: ReactNode; label: string; short: boolean; children?: ReactNode }) {
+function Bar(props: {
+  index: number
+  count: number
+  of: number
+  highlight: boolean
+  /** The dead wrong option: drawn in red. */
+  danger?: boolean
+  icon: ReactNode
+  label: string
+  short: boolean
+  children?: ReactNode
+}) {
   const share = props.of > 0 ? props.count / props.of : 0
+  const frame = props.highlight ? 'border-strong bg-raised' : props.danger ? 'border-phish bg-phish/10' : 'border-line bg-panel/70'
   return (
-    <li className={`rounded-[0.5em] border px-[0.6em] py-[0.25em] ${props.highlight ? 'border-strong bg-raised' : 'border-line bg-panel/70'}`}>
+    <li className={`rounded-[0.5em] border px-[0.6em] py-[0.2em] ${frame}`}>
       <div className="flex items-center gap-[0.4em] text-[0.85em] font-bold">
         {props.icon}
         <span className={`min-w-0 flex-1 leading-snug ${props.short ? 'truncate' : ''}`}>{props.label}</span>
@@ -400,9 +436,9 @@ function Bar(props: { index: number; count: number; of: number; highlight: boole
           {props.count} <span className="font-normal text-dim">· {Math.round(share * 100)}%</span>
         </span>
       </div>
-      <div className="mt-[0.2em] h-[0.45em] overflow-hidden rounded-full bg-matte" aria-hidden="true">
+      <div className="mt-[0.15em] h-[0.4em] overflow-hidden rounded-full bg-matte" aria-hidden="true">
         <div
-          className={`anim-bar-grow h-full rounded-full ${props.highlight ? 'bg-strong' : 'bg-edge'}`}
+          className={`anim-bar-grow h-full rounded-full ${props.highlight ? 'bg-strong' : props.danger ? 'bg-phish' : 'bg-edge'}`}
           style={{ width: `${share * 100}%`, animationDelay: `${props.index * 0.12}s` }}
         />
       </div>

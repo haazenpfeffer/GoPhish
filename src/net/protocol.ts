@@ -14,7 +14,7 @@
  *
  * This file must not import the question bank: the phone's download includes it.
  */
-import { OPTION_LETTERS, type QuestionContent, type QuestionType } from '../questions/schema.ts'
+import { OPTION_COUNT, OPTION_LETTERS, type QuestionContent, type QuestionType } from '../questions/schema.ts'
 import { type CardOption, cardAnswer, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
 import type { GameState } from '../state/gameReducer.ts'
 import { currentCard, currentRound, isLastRound, lastPlayed, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
@@ -126,6 +126,8 @@ export interface PhoneReveal {
   streak: number
   /** For rank-it: how many of this phone's items were in their right place (null for other types, or no answer). */
   placed: number | null
+  /** This phone picked the dead wrong option (and lost points: `points` is below zero). */
+  deadWrong: boolean
   why: string
 }
 
@@ -189,7 +191,8 @@ export function parseGuestMessage(raw: unknown): GuestMessage | null {
     case 'rankOrder': {
       if (!Number.isInteger(m.n) || (m.n as number) < 1) return null
       const order = m.order
-      const letters = OPTION_LETTERS as readonly unknown[]
+      // Rank-it's four items, each once.
+      const letters = OPTION_LETTERS.slice(0, OPTION_COUNT.order) as readonly unknown[]
       if (!Array.isArray(order) || order.length !== letters.length || new Set(order).size !== order.length || !order.every((id) => letters.includes(id))) return null
       return { v: PROTOCOL_VERSION, t: 'rankOrder', n: m.n as number, order: order as string[] }
     }
@@ -249,6 +252,7 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
               points: result?.points ?? 0,
               streak: result?.streak ?? 0,
               placed: choice === undefined ? null : placedRight(card, choice),
+              deadWrong: result?.deadWrong ?? false,
               why: card.question.why,
             }
           })()

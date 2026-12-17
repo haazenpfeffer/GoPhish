@@ -32,8 +32,15 @@
     "category": "mfa",
     "timerSeconds": 40,
     "content": { "scenario": "You’re about to go on PTO. Your manager asks for your password so she can keep an eye on your inbox while you’re out." },
-    "options": ["Give it to her", "Ask IT to set up delegate access", "Write it on a sticky note for her", "Give it to her and change it when you’re back"],
+    "options": [
+      "Give her your password",
+      "Ask IT to set up delegate access",
+      "Set an out-of-office reply",
+      "Share it, then change it after PTO",
+      "Forward all your email to her"
+    ],
     "answer": "b",
+    "deadWrong": "a",
     "why": "Your password is only yours: anything done with it looks like you did it. Delegate access gives her the inbox without it, and IT can set it up in minutes.",
     "source": null
   },
@@ -44,9 +51,16 @@
     "category": "mfa",
     "timerSeconds": 40,
     "content": { "scenario": "At 11:40 PM your phone gets five Authenticator approval prompts in a row. You are not signing in." },
-    "options": ["Approve one to make it stop", "Deny them all, change your password from a trusted device, and report it now", "Ignore it until morning", "Turn your phone off"],
+    "options": [
+      "Approve one to make it stop",
+      "Deny them and report it now",
+      "Ignore them until morning",
+      "Turn your phone off",
+      "Deny them and go back to sleep"
+    ],
     "answer": "b",
-    "why": "Someone already has your password and is hoping you’ll tap Approve to make the noise stop. Reporting now lets IT lock them out tonight.",
+    "deadWrong": "a",
+    "why": "Someone already has your password and is hoping you’ll tap Approve to make the noise stop. Deny, report it now and change your password from a trusted device, so IT can lock them out tonight.",
     "source": null
   },
   {
@@ -91,9 +105,10 @@
     "category": "mfa",
     "timerSeconds": 20,
     "content": { "question": "Which of these sign-in checks is phishing-resistant?" },
-    "options": ["SMS code", "Push with number matching", "Authenticator code", "Passkey or FIDO2 security key"],
+    "options": ["SMS code", "Push with number matching", "Authenticator app code", "Passkey or FIDO2 security key", "A push you just tap to approve"],
     "answer": "d",
-    "why": "Number matching stops accidental approvals, but a real-time proxy site still captures the session. A passkey only works on the real site.",
+    "deadWrong": "e",
+    "why": "Codes and pushes can be relayed by a real-time proxy site, and a plain push can be approved by accident or just to make it stop. Number matching stops accidents, not the proxy. A passkey only works on the real site.",
     "source": null
   }
 ]

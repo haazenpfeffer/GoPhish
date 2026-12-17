@@ -4,6 +4,7 @@ import type { Player } from '../../state/gameReducer.ts'
 import { standings } from '../../state/gameReducer.ts'
 import { Button } from '../ui/Button.tsx'
 import { FishAvatar } from '../ui/FishAvatar.tsx'
+import { formatChange, formatPoints } from '../ui/points.ts'
 
 /** How many players the host screen lists; everyone else sees their place on their phone. */
 const SHOWN = 8
@@ -74,8 +75,11 @@ export function LeaderboardScreen(props: {
               <FishAvatar fish={player.fish} dim={away} className="h-[1.8rem] w-[1.8rem]" />
               <span className={`min-w-0 flex-1 truncate text-[1.05rem] font-bold ${away ? 'text-dim' : ''}`}>{player.name}</span>
               {showMoves ? <Movement moved={moved} /> : <span className="w-[4.2rem]" />}
-              <span className="w-[5rem] text-right text-[0.8rem] font-semibold text-legit tabular-nums">{gained > 0 ? `+${gained.toLocaleString('en-US')}` : ''}</span>
-              <span className="w-[5.5rem] text-right text-[1.15rem] font-black tabular-nums">{entry.score.toLocaleString('en-US')}</span>
+              {/* A round can end in a loss: a dead wrong answer costs points. */}
+              <span className={`w-[5rem] text-right text-[0.8rem] font-semibold tabular-nums ${gained < 0 ? 'text-phish' : 'text-legit'}`}>
+                {gained !== 0 ? formatChange(gained) : ''}
+              </span>
+              <span className="w-[5.5rem] text-right text-[1.15rem] font-black tabular-nums">{formatPoints(entry.score)}</span>
             </li>
           )
         })}

@@ -24,7 +24,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
 import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
-import { type Card, cardAnswer, cardOptions, cardPrompt } from '../src/state/deck.ts'
+import { type Card, cardAnswer, cardDeadWrong, cardOptions, cardPrompt } from '../src/state/deck.ts'
+import { deadWrongPenalty } from '../src/state/scoring.ts'
+import { formatChange } from '../src/components/ui/points.ts'
 import { MAX_PLAYERS } from '../src/state/rules.ts'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -161,19 +163,22 @@ const VERDICT_BUTTON: Record<string, string> = { phishing: 'Phishing', legit: 'L
 const letterButton = (page: Page, id: string) => page.getByRole('button', { name: new RegExp(`^${id.toUpperCase()}\\. `) })
 
 /**
- * A phone answers the question on screen: the right answer, or a wrong one.
- * For rank-it a wrong order has its first two items swapped (two in place:
- * partial credit), and `undo` first taps a wrong item and takes it back.
+ * A phone answers the question on screen: the right answer, a wrong one, or
+ * (`dead`, five-option questions only) the dead wrong one. For rank-it a wrong
+ * order has its first two items swapped (two in place: partial credit), and
+ * `undo` first taps a wrong item and takes it back.
  */
-async function answer(phone: Phone, card: Card, right: boolean, undo = false) {
+async function answer(phone: Phone, card: Card, right: boolean, undo = false, dead = false) {
   const { page } = phone
   const correct = cardAnswer(card)
   const kind = TYPE_INFO[card.question.type].options
   if (kind === 'phish-or-legit') {
     const yes = VERDICT_BUTTON[correct as string] ?? 'Phishing'
     await page.getByRole('button', { name: right ? yes : yes === 'Phishing' ? 'Legit' : 'Phishing', exact: true }).click()
-  } else if (kind === 'four') {
-    const id = right ? (correct as string) : (cardOptions(card).find((o) => o.id !== correct)?.id ?? 'a')
+  } else if (kind === 'pick') {
+    const deadId = cardDeadWrong(card)
+    const wrong = cardOptions(card).find((o) => o.id !== correct && o.id !== deadId)?.id ?? 'a'
+    const id = right ? (correct as string) : dead ? (deadId ?? wrong) : wrong
     await letterButton(page, id).click()
   } else {
     const order = [...(correct as string[])]
@@ -194,7 +199,16 @@ async function answer(phone: Phone, card: Card, right: boolean, undo = false) {
 async function checkReveal(host: Page, card: Card) {
   const kind = TYPE_INFO[card.question.type].options
   if (kind === 'phish-or-legit') await expect(host.getByText(/^It’s (phishing|legit)$/)).toBeVisible()
-  else if (kind === 'four') await expect(host.getByRole('list', { name: 'How the room answered' }).getByText('Right answer')).toBeVisible()
+  else if (kind === 'pick') {
+    const bars = host.getByRole('list', { name: 'How the room answered' })
+    await expect(bars.getByText('Right answer')).toBeVisible()
+    // The dead wrong option is marked, with what it costs.
+    await expect(bars.getByText('Dead wrong')).toBeVisible()
+    await expect(bars.getByText(formatChange(deadWrongPenalty(card.question.difficulty)), { exact: true })).toBeVisible()
+    if (await host.getByRole('list', { name: 'The options' }).count()) {
+      await expect(host.getByRole('list', { name: 'The options' }).getByText('Dead wrong')).toBeVisible()
+    }
+  }
   else await expect(host.getByRole('list', { name: 'How the room ranked them' })).toBeVisible()
   await host.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
   const badges = await host.locator('.callout-badge').count()
@@ -213,17 +227,21 @@ function fixedDeal(rounds: string[][]): Card[][] {
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     for (const q of JSON.parse(readFileSync(join(dir, file), 'utf8')) as Question[]) bank.set(q.id, q)
   }
+  // Five-letter shuffles; rank-it (four items) uses the same ones without the e.
   const shuffles: OptionLetter[][] = [
-    ['c', 'a', 'd', 'b'],
-    ['b', 'd', 'a', 'c'],
-    ['d', 'c', 'b', 'a'],
-    ['a', 'b', 'c', 'd'],
+    ['c', 'a', 'e', 'd', 'b'],
+    ['b', 'd', 'a', 'e', 'c'],
+    ['e', 'd', 'c', 'b', 'a'],
+    ['a', 'b', 'c', 'd', 'e'],
+    ['d', 'e', 'b', 'a', 'c'],
   ]
   return rounds.map((ids) =>
     ids.map((id, i) => {
       const question = bank.get(id)
       if (!question) throw new Error(`The check plays ${id}, which isn't in the bank`)
-      return { question, order: TYPE_INFO[question.type].options === 'phish-or-legit' ? null : (shuffles[i % shuffles.length] as OptionLetter[]) }
+      const kind = TYPE_INFO[question.type].options
+      const shuffle = shuffles[i % shuffles.length] as OptionLetter[]
+      return { question, order: kind === 'phish-or-legit' ? null : kind === 'order' ? shuffle.filter((l) => l !== 'e') : shuffle }
     }),
   )
 }
@@ -511,9 +529,21 @@ try {
     return card
   }
 
-  /** Every phone answers (Ana and Bart right, ana2 wrong), the reveal comes early, and it's checked. */
+  /**
+   * Every phone answers (Ana and Bart right, ana2 wrong), the reveal comes
+   * early, and it's checked. On every other five-option question ana2 picks
+   * the dead wrong answer.
+   */
+  let picks = 0
   async function playQuestion(card: Card) {
     const { id, type } = card.question
+    const pick = TYPE_INFO[type].options === 'pick'
+    const dead = pick && picks++ % 2 === 0
+    // Players are warned before they answer: one of the five costs points.
+    if (pick) {
+      await expect(host.getByText('One answer costs points')).toBeVisible()
+      await expect(ana.page.getByText('One answer costs points')).toBeVisible()
+    }
     const scale = await mockupFits(host, `Question ${id}`)
     await fitsWindow(host, `Question ${id}`)
     await cardsFit(host, `Question ${id}`)
@@ -523,7 +553,7 @@ try {
     await shot(host, `host-q-${id}`)
     if (!phoneShots.has(type)) await shot(ana.page, `phone-q-${type}`)
     await answer(ana, card, true, type === 'rank-it')
-    await answer(twin, card, false)
+    await answer(twin, card, false, false, dead)
     await answer(bart, card, true)
     await checkReveal(host, card)
     await fitsWindow(host, `Reveal ${id}`)
@@ -534,6 +564,9 @@ try {
     if (type === 'rank-it') {
       await expect(twin.page.getByRole('heading', { name: 'Partly right' })).toBeVisible()
       await expect(twin.page.getByText('2 of 4 in the right place')).toBeVisible()
+    } else if (dead) {
+      await expect(twin.page.getByRole('heading', { name: 'Dead wrong' })).toBeVisible()
+      await expect(twin.page.getByText(formatChange(deadWrongPenalty(card.question.difficulty)), { exact: true })).toBeVisible()
     } else {
       await expect(twin.page.getByRole('heading', { name: 'Not this time' })).toBeVisible()
     }
@@ -541,6 +574,10 @@ try {
     await textFits(twin.page, `ana2's phone on the ${id} reveal`)
     await shot(host, `host-reveal-${id}`)
     if (!phoneShots.has(type)) await shot(twin.page, `phone-reveal-${type}`)
+    if (dead && !phoneShots.has('dead-wrong')) {
+      await shot(twin.page, 'phone-reveal-dead-wrong')
+      phoneShots.add('dead-wrong')
+    }
     phoneShots.add(type)
     console.log(`    ${id} (${type}): drawn at ${Math.round(scale * 100)}%`)
   }

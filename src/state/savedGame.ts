@@ -12,7 +12,7 @@
  * instructor's settings).
  */
 
-import { OPTION_LETTERS, type OptionLetter, type Question } from '../questions/schema.ts'
+import { lettersFor, type OptionLetter, type Question } from '../questions/schema.ts'
 import { validateQuestion } from '../questions/validate.ts'
 import { isFishId } from '../utils/avatars.ts'
 import { readStored, writeStored } from '../utils/storage.ts'
@@ -51,9 +51,10 @@ function readPlayer(value: unknown): Player | null {
 function readCard(value: unknown): Card | null {
   if (!isRecord(value) || validateQuestion(value.question, 'saved game', null).length > 0) return null
   const { order } = value
-  if (order !== null) {
-    if (!Array.isArray(order) || order.length !== OPTION_LETTERS.length) return null
-    if (!OPTION_LETTERS.every((letter) => order.includes(letter))) return null
+  // The shuffle must use exactly the question's letters (a–e, or a–d for rank-it), or none for phish-or-legit.
+  const letters = lettersFor((value.question as Question).type)
+  if (letters.length === 0 ? order !== null : !Array.isArray(order) || order.length !== letters.length || !letters.every((letter) => order.includes(letter))) {
+    return null
   }
   return { question: value.question as Question, order: order as OptionLetter[] | null }
 }
@@ -78,7 +79,8 @@ function readAnswer(value: unknown): Answer | null {
 function readResult(value: unknown): Result | null {
   if (!isRecord(value) || !isNumber(value.points) || !isCount(value.streak)) return null
   if (value.correct !== null && typeof value.correct !== 'boolean') return null
-  return { correct: value.correct, points: value.points, streak: value.streak }
+  if (typeof value.deadWrong !== 'boolean') return null
+  return { correct: value.correct, points: value.points, streak: value.streak, deadWrong: value.deadWrong }
 }
 
 function readPlayed(value: unknown): Played | null {
@@ -97,8 +99,9 @@ function readPlayed(value: unknown): Played | null {
 export function upgradeSavedGame(value: unknown, now: number): GameState | null {
   if (!isRecord(value) || !isRecord(value.game) || typeof value.savedAt !== 'number') return null
   const g = value.game
-  // A save from build step 1 (version 1) had no questions yet: keep its settings, start in the lobby.
-  if (g.version === 1) return createInitialState(readSettings(g.settings))
+  // A save from build step 1 (version 1) had no questions yet, and one from step 2 (version 2) had
+  // four-option questions with no dead wrong answer: keep its settings, start in the lobby.
+  if (g.version === 1 || g.version === 2) return createInitialState(readSettings(g.settings))
   if (g.version !== GAME_VERSION) return null
   const settings = readSettings(g.settings)
   if (now - value.savedAt > ROOM_EXPIRY_MS) return createInitialState(settings)

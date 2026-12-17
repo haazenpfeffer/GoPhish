@@ -1,6 +1,7 @@
 import { CircleCheck, MessagesSquare } from 'lucide-react'
 import type { QuestionContent, QuestionType } from '../../questions/schema.ts'
 import type { CardOption } from '../../state/deck.ts'
+import { DeadWrongTag } from '../ui/DeadWrong.tsx'
 import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { UrlText } from '../ui/UrlText.tsx'
 import { Mark } from './Callouts.tsx'
@@ -9,8 +10,8 @@ import { HeaderMockup } from './HeaderMockup.tsx'
 import { PopupMockup } from './PopupMockup.tsx'
 
 /**
- * Whether a type's options are what the room looks at (four web addresses,
- * four items to rank, the four answers to a question), so they're drawn as
+ * Whether a type's options are what the room looks at (five web addresses,
+ * four items to rank, the five answers to a question), so they're drawn as
  * big tiles with the content. Other types show their content (an email, a
  * pop-up, a story) and list the options beside it.
  */
@@ -37,6 +38,8 @@ export function QuestionView(props: {
   written?: (id: string) => string | null
   /** After the reveal: the right answer (a button's id, or for rank-it every id from first to last). */
   right?: string | readonly string[] | null
+  /** After the reveal: the dead wrong option's id (null for types without one). */
+  dead?: string | null
 }) {
   const { content, type } = props
   return (
@@ -55,7 +58,9 @@ export function QuestionView(props: {
           {content.question}
         </Mark>
       )}
-      {optionsInView(type) && <OptionTiles options={props.options} mono={type === 'which-url'} written={props.written} right={props.right ?? null} />}
+      {optionsInView(type) && (
+        <OptionTiles options={props.options} mono={type === 'which-url'} written={props.written} right={props.right ?? null} dead={props.dead ?? null} />
+      )}
     </div>
   )
 }
@@ -75,8 +80,8 @@ function ScenarioCard({ text }: { text: string }) {
 
 /**
  * The options as lettered tiles. After the reveal the right one is marked
- * (the others fade a little); for rank-it the tiles line up in the right
- * order, numbered from first to last.
+ * and so is the dead wrong one (the others fade a little); for rank-it the
+ * tiles line up in the right order, numbered from first to last.
  */
 export function OptionTiles(props: {
   options: readonly CardOption[]
@@ -84,6 +89,7 @@ export function OptionTiles(props: {
   mono?: boolean
   written?: (id: string) => string | null
   right?: string | readonly string[] | null
+  dead?: string | null
 }) {
   const { right } = props
   const ranked = Array.isArray(right)
@@ -92,14 +98,15 @@ export function OptionTiles(props: {
     <ol aria-label={ranked ? 'The right order' : 'The options'} className="flex flex-col gap-[0.45em]">
       {shown.map((option, i) => {
         const isRight = !ranked && right === option.id
-        const faded = !ranked && typeof right === 'string' && !isRight
+        const isDead = !ranked && typeof right === 'string' && props.dead === option.id
+        const faded = !ranked && typeof right === 'string' && !isRight && !isDead
         return (
           <Mark
             key={option.id}
             anchor={`option:${props.written?.(option.id) ?? option.id}`}
             as="li"
             className={`flex items-center gap-[0.6em] rounded-[0.6em] border px-[0.7em] py-[0.45em] transition-opacity ${
-              isRight ? 'border-strong bg-raised' : 'border-line bg-panel/90'
+              isRight ? 'border-strong bg-raised' : isDead ? 'border-phish bg-phish/15' : 'border-line bg-panel/90'
             } ${faded ? 'opacity-60' : ''}`}
           >
             {ranked && <span className="w-[1.1em] shrink-0 text-center font-display text-[1.4em] font-black text-strong">{i + 1}</span>}
@@ -114,6 +121,7 @@ export function OptionTiles(props: {
                 Right answer
               </span>
             )}
+            {isDead && <DeadWrongTag className="text-[0.875em]" />}
           </Mark>
         )
       })}

@@ -37,12 +37,45 @@ build runs it too, so a broken question can never reach the live site.
 | `timerSeconds` | yes | The answer time, 10 to 120. Each type has a usual time (below). The lobby's timer setting scales it: 30 s in the lobby uses this number as it is. |
 | `prompt` | no | The one line the phones show. Leave it out to use the type's usual line. 90 characters at most. |
 | `content` | yes | What the host screen shows. Which parts depend on the type (below). |
-| `options` | most types | Exactly four answers, in order: the first is `a`, then `b`, `c`, `d`. The game shuffles them on screen, so write them in any order. Left out for phish-or-legit. |
-| `answer` | yes | `"phishing"` or `"legit"` for phish-or-legit; one letter (`"b"`) for most types; all four letters in the right order for rank-it (`["b", "d", "a", "c"]`). |
-| `tells` | phish-or-legit and spot-the-tell | The numbered callouts the reveal draws on the mock-up: `{ "anchor": "replyTo", "text": "Replies go to Gmail…" }`. For a phishing email these are the red flags; for a legit one, the reasons it checks out. |
+| `options` | most types | Exactly five answers, in order: the first is `a`, then `b`, `c`, `d`, `e` (rank-it has four items, `a` to `d`). The game shuffles them on screen, so write them in any order. Left out for phish-or-legit. |
+| `answer` | yes | `"phishing"` or `"legit"` for phish-or-legit; one letter (`"b"`) for the five-option types; all four letters in the right order for rank-it (`["b", "d", "a", "c"]`). |
+| `deadWrong` | five-option types | The letter of the **dead wrong** option: the choice that would do real damage. Picking it costs points (below). Never the same as `answer`. Left out for phish-or-legit and rank-it. |
+| `tells` | phish-or-legit and spot-the-tell (any type may have them) | The numbered callouts the reveal draws on the mock-up: `{ "anchor": "replyTo", "text": "Replies go to Gmail…" }`. For a phishing email these are the red flags; for a legit one, the reasons it checks out; for which-url, one per address. |
 | `why` | yes | One or two sentences a non-technical person can repeat to a coworker. No jargon without a plain-English gloss. |
 | `source` | no | An `https://` address for any statistic in `why`, so it can be checked and updated. `null` if there is none. |
 | `reviewed` | generated questions | `false` until a person has checked the question. The game leaves unreviewed questions out unless the lobby says otherwise. Set it to `true` (or delete the field) once checked. |
+
+## Five options, and the dead wrong one
+
+Every type where the players pick one answer (spot-the-tell, header-hunt,
+which-url, pop-up, scenario and multiple-choice) has **five options**:
+
+- **one best answer**: the one a security-minded coworker would pick;
+- **one dead wrong answer** (`deadWrong`): the choice that would do real
+  damage, like calling the number on a fake virus warning, reading out a
+  Quick Assist code, or concluding "it passed every check, so it's safe";
+- **three in between**: partly right or partly wrong. They're plausible, but
+  not the best move.
+
+Scoring: the best answer earns the usual points. The in-between answers earn
+nothing and end the player's streak. The dead wrong answer **costs half the
+question's value**: −500 on an easy question, −750 on a medium one, −1,000 on a
+hard one, and a score can go below zero. Players are warned during the
+question ("One answer costs points"), and the reveal marks it in red.
+
+Writing the options:
+
+- **Keep them short and plain**: a few words each, about the same length. The
+  right answer must not stand out by being the longest or the most detailed.
+  Put the detail (the exact keys to press, the steps after) in `why`.
+- **No jokes and no giveaways.** "Restart and hope" or "Run it: it's just
+  Chrome" tell the player it's wrong. Every option should sound like
+  something a real person might do.
+- Vary the dead wrong one's wording, so players can't learn a pattern (not
+  always "Nothing: …").
+
+Phish-or-legit (a yes-or-no call) and rank-it (an order, not a pick) have no
+dead wrong answer.
 
 ## No live links, anywhere
 
@@ -50,9 +83,12 @@ Mock-ups imitate real lures, so they show lookalike addresses. Those must never
 be live links: not in the game, and not in these files either (someone
 ctrl-clicking one in an editor would land on a lookalike site).
 
-- **Write every real-looking address "defanged"**: `hxxps://docusign-esign-portal[.]com/view/8812`,
-  with `hxxp` for `http` and `[.]` for each dot. The game turns it back into the
-  normal address, as plain text only.
+- **Write every real-looking web address "defanged"**: `hxxps://docusign-esign-portal[.]com/view/8812`,
+  with `hxxp` for `http` and `[.]` for each dot. That means link `href`s, a
+  pop-up's `address`, and every which-url option (`login[.]microsoftonline[.]com`).
+  The game turns it back into the normal address, as plain text only.
+- **Email addresses are written as they are** (`fromAddress`, `replyTo`, header
+  lines): an editor doesn't turn them into links you could open by accident.
 - **The `example.com` family is the exception**: `https://example.com/...`,
   `example.net`, `example.org` and anything ending in `.example` are reserved for
   examples and can be written normally.
@@ -81,7 +117,9 @@ ctrl-clicking one in an editor would land on a lookalike site).
 | `popup` | The pop-up (pop-up questions) |
 | `scenario` | The story card (scenario questions) |
 | `question` | The written-out question (multiple-choice) |
-| `option:a` … | One of the four options |
+| `option:a` … `option:e` | One of the options (which-url gives each address a callout) |
+| `line:1` … | A line of a pop-up, counted from 1 |
+| `address` | A pop-up's address bar (needs `address` in the pop-up) |
 
 ## The email
 
@@ -106,12 +144,11 @@ No real logos, ever: the mock-up is a plain, generic mail client.
 
 ## The eight types, with an example of each
 
-Only **phish-or-legit** is played so far (build step 2). The game deals the other
-types once their screens are built in step 3; until then they wait in the bank.
+All eight are played. Each example below is a real question from the bank.
 
 ### phish-or-legit (usually 30 s)
 
-An email; the phones show **Phishing** and **Legit** (plus "Report it anyway").
+An email; the phones show **Phishing** and **Legit** (plus "Report it anyway"). No options, no dead wrong answer.
 
 ```json
 {
@@ -132,7 +169,9 @@ An email; the phones show **Phishing** and **Legit** (plus "Report it anyway").
     }
   },
   "answer": "phishing",
-  "tells": [{ "anchor": "replyTo", "text": "Replies go to a Gmail address. A spoofed From with an outside Reply-To is the classic CEO-fraud setup." }],
+  "tells": [
+    { "anchor": "replyTo", "text": "Replies go to a Gmail address. A spoofed From with an outside Reply-To is the classic CEO-fraud setup." }
+  ],
   "why": "The “can’t talk” line exists to stop you from verifying by phone.",
   "source": null
 }
@@ -140,64 +179,86 @@ An email; the phones show **Phishing** and **Legit** (plus "Report it anyway").
 
 ### spot-the-tell (usually 30 s)
 
-An email that is phishing; the four options name possible tells and the answer
-is the strongest evidence.
+An email that is phishing; the five options name possible tells, and the answer is the strongest evidence.
 
 ```json
 {
-  "id": "T01",
+  "id": "S01",
   "type": "spot-the-tell",
-  "difficulty": "medium",
+  "difficulty": "easy",
   "category": "email",
   "timerSeconds": 30,
   "content": {
+    "setup": "You haven’t ordered a laptop.",
     "email": {
-      "fromName": "Payroll",
-      "fromAddress": "payroll@paychex-portal.example",
-      "subject": "Your W-2 is ready",
-      "body": ["Your W-2 for this year is ready. Sign in to download it."],
-      "links": [{ "text": "Download W-2", "href": "hxxps://paychex-portal[.]example-login[.]net/w2" }]
+      "fromName": "Amazon.com",
+      "fromAddress": "orders@amazon-orders-center.com",
+      "to": "you@bluegrassfreight.com",
+      "sent": "Today 2:47 AM",
+      "subject": "Your order #112-4471902: 15-inch laptop, $1,249.00",
+      "body": [
+        "Dear Customer,",
+        "Thank you for your order. Your 15-inch laptop ($1,249.00) will ship today to the address on file.",
+        "If you did not place this order, cancel it within 24 hours to avoid being charged."
+      ],
+      "links": [{ "text": "Cancel order", "href": "hxxp://amzn-cancel[.]ru/c/7781", "style": "button" }]
     }
   },
-  "options": ["The greeting is generic", "The link goes to a different domain than the sender", "It mentions taxes", "It was sent in January"],
+  "options": [
+    "The greeting is generic",
+    "The sender’s domain isn’t amazon.com",
+    "The price is high",
+    "It arrived in the middle of the night",
+    "Nothing: the order details look real"
+  ],
   "answer": "b",
-  "tells": [{ "anchor": "link:1", "text": "The button goes somewhere other than the company that supposedly sent it." }],
-  "why": "Where a link really goes matters more than anything the email says.",
+  "deadWrong": "e",
+  "tells": [
+    { "anchor": "from", "text": "amazon-orders-center.com isn’t amazon.com. Anyone can register a name like that." },
+    { "anchor": "body:1", "text": "“Dear Customer” is a tell too, just a weaker one." },
+    { "anchor": "link:1", "text": "The cancel button goes to a .ru address, over plain http." }
+  ],
+  "why": "The generic greeting is a tell too, but the domain is proof.",
   "source": null
 }
 ```
 
 ### header-hunt (usually 45 s)
 
-Raw header lines; the options are four of them, and the answer is the one that proves it.
+Raw header lines; the options are mostly header lines, and the answer is the one that proves it.
 
 ```json
 {
   "id": "H01",
   "type": "header-hunt",
-  "difficulty": "hard",
+  "difficulty": "easy",
   "category": "headers-urls",
   "timerSeconds": 45,
   "content": {
-    "setup": "An email “from your CEO” asks for gift cards.",
+    "setup": "An email from “Microsoft Security” lands in your inbox. These are its headers:",
     "headers": [
-      "From: \"Dana Whitlock\" <dana.whitlock@bluegrassfreight.com>",
-      "Reply-To: dana.ceo.office@outlook.example",
-      "Authentication-Results: spf=fail smtp.mailfrom=bluegrassfreight.com",
-      "Subject: Quick favor"
+      "From: \"Microsoft Security\" <security@bluegrassfreight.com>",
+      "Return-Path: <bounce@mailer.notify-center.ru>",
+      "Received: from 203.0.113.44",
+      "Authentication-Results: spf=fail smtp.mailfrom=bluegrassfreight.com; dkim=none; dmarc=fail action=none header.from=bluegrassfreight.com"
     ]
   },
-  "options": ["The From line", "The Reply-To line", "The spf=fail result", "The Subject line"],
-  "answer": "c",
-  "tells": [{ "anchor": "header:3", "text": "SPF failed: the server that sent this isn’t allowed to send for that domain." }],
-  "why": "A display name can say anything; the authentication results show whether the domain really sent it.",
+  "options": ["The From line", "The Return-Path line", "The Received line", "The Authentication-Results line", "None: it’s from our own domain"],
+  "answer": "d",
+  "deadWrong": "e",
+  "tells": [
+    { "anchor": "header:1", "text": "It claims to come from our own domain. Anyone can type that." },
+    { "anchor": "header:2", "text": "Bounces go to a .ru address: odd, but not proof on its own." },
+    { "anchor": "header:4", "text": "SPF and DMARC both fail for our own domain: our mail servers didn’t send this." }
+  ],
+  "why": "SPF fail plus DMARC fail for our own domain means our mail servers did not send it.",
   "source": null
 }
 ```
 
 ### which-url (usually 25 s)
 
-Four addresses, one real. Write the addresses defanged in `options` too.
+Five addresses, one real. Write the addresses defanged in `options` too, and give each one a callout (`option:a` …) saying who really owns it.
 
 ```json
 {
@@ -206,10 +267,25 @@ Four addresses, one real. Write the addresses defanged in `options` too.
   "difficulty": "easy",
   "category": "headers-urls",
   "timerSeconds": 25,
-  "content": { "setup": "You want to sign in to your company’s Microsoft 365." },
-  "options": ["hxxps://login[.]microsoftonline[.]com", "hxxps://login-microsoftonline[.]com", "hxxps://microsoftonline[.]login-secure[.]com", "hxxps://rnicrosoftonline[.]com"],
-  "answer": "a",
-  "why": "Read the address from the right: the part just before .com is who owns the site.",
+  "prompt": "Which is the real Microsoft sign-in?",
+  "content": { "setup": "You want to sign in to your work Microsoft 365 account. Which address is real?" },
+  "options": [
+    "login-microsoftonline[.]com",
+    "login[.]microsoftonline[.]com",
+    "login[.]microsoftonline[.]co",
+    "login[.]microsoft0nline[.]com",
+    "login[.]microsoftonline[.]com[.]verify-account[.]info"
+  ],
+  "answer": "b",
+  "deadWrong": "e",
+  "tells": [
+    { "anchor": "option:a", "text": "The hyphen makes this a different site: login-microsoftonline.com." },
+    { "anchor": "option:b", "text": "The real one: microsoftonline.com, with “login” in front." },
+    { "anchor": "option:c", "text": "It ends in .co, not .com: a different site." },
+    { "anchor": "option:d", "text": "A zero where the O should be." },
+    { "anchor": "option:e", "text": "The real address, then more: verify-account.info owns this one." }
+  ],
+  "why": "Read the address from the right: the name just before the .com is who owns the site. Starting with the real address proves nothing.",
   "source": null
 }
 ```
@@ -227,6 +303,7 @@ A pop-up, fake CAPTCHA, browser locker or update banner; the options are what to
   "category": "clickfix",
   "timerSeconds": 30,
   "content": {
+    "setup": "A site you open for a shipping quote shows a security check before it lets you in:",
     "popup": {
       "style": "captcha",
       "title": "Verify you are human",
@@ -235,11 +312,21 @@ A pop-up, fake CAPTCHA, browser locker or update banner; the options are what to
       "address": "hxxps://cdn-verify-check[.]com/human"
     }
   },
-  "options": ["Follow the steps", "Close the tab and report it; never paste anything into Run", "Try a different browser", "Paste into Notepad first to inspect"],
+  "options": [
+    "Follow the three steps",
+    "Close the tab and report it",
+    "Try a different browser",
+    "Paste it into Notepad to read it",
+    "Refresh the page and try again"
+  ],
   "answer": "b",
-  "tells": [{ "anchor": "popup", "text": "No real check ever asks you to open Run, Terminal or PowerShell." }],
-  "why": "The page already put a command on your clipboard. Pasting it anywhere means handling live malware.",
-  "source": null
+  "deadWrong": "a",
+  "tells": [
+    { "anchor": "line:1", "text": "Win+R opens the Run box. No real check ever needs it." },
+    { "anchor": "line:2", "text": "Ctrl+V pastes a command the page already put on your clipboard." }
+  ],
+  "why": "No real verification asks you to open Run, Terminal or PowerShell. The page already put a command on your clipboard, so pasting it into Notepad still means handling live malware. ClickFix was the second most common attack in ESET’s H1 2026 data.",
+  "source": "https://cybelangel.com/fr/blog/how-clickfix-uses-fake-captchas-to-compromise-users/"
 }
 ```
 
@@ -255,9 +342,16 @@ A short story card (two to four sentences); the options are possible next steps.
   "category": "mfa",
   "timerSeconds": 40,
   "content": { "scenario": "At 11:40 PM your phone gets five Authenticator approval prompts in a row. You are not signing in." },
-  "options": ["Approve one to make it stop", "Deny all, change your password from a trusted device, report it now", "Ignore it until morning", "Turn your phone off"],
+  "options": [
+    "Approve one to make it stop",
+    "Deny them and report it now",
+    "Ignore them until morning",
+    "Turn your phone off",
+    "Deny them and go back to sleep"
+  ],
   "answer": "b",
-  "why": "Someone already has your password and is hoping you’ll tap Approve to make the noise stop.",
+  "deadWrong": "a",
+  "why": "Someone already has your password and is hoping you’ll tap Approve to make the noise stop. Deny, report it now and change your password from a trusted device, so IT can lock them out tonight.",
   "source": null
 }
 ```
@@ -266,27 +360,31 @@ A short story card (two to four sentences); the options are possible next steps.
 
 Four items to put in order, most to least secure (or whatever the prompt says).
 The answer lists all four letters from first to last. Partial credit: a quarter of
-the points for each item in the right place.
+the points for each item in the right place. No dead wrong answer.
 
 ```json
 {
   "id": "R01",
   "type": "rank-it",
-  "difficulty": "easy",
+  "difficulty": "medium",
   "category": "mfa",
   "timerSeconds": 45,
-  "prompt": "Most to least secure",
-  "content": { "question": "Rank these ways to sign in." },
-  "options": ["Password only", "Password + text-message code", "Passkey", "Password + authenticator app with number matching"],
-  "answer": ["c", "d", "b", "a"],
-  "why": "A passkey can’t be phished at all; a text message can be redirected to a criminal’s phone.",
-  "source": null
+  "content": { "question": "Rank these sign-in checks from most to least secure." },
+  "options": [
+    "SMS text code",
+    "Authenticator push with number matching",
+    "FIDO2 security key or device-bound passkey",
+    "Authenticator 6-digit code (TOTP)"
+  ],
+  "answer": ["c", "b", "d", "a"],
+  "why": "Only the key or passkey is phishing-resistant: a proxy phishing site relays codes and push approvals in real time. SMS can also be stolen by SIM swapping, and NIST has restricted it since 2017.",
+  "source": "https://www.dashlane.com/blog/mfa-methods-compared"
 }
 ```
 
 ### multiple-choice (usually 20 s)
 
-A written-out question and four answers.
+A written-out question and five answers. When `prompt` is left out, the question itself is the line on the phones.
 
 ```json
 {
@@ -296,9 +394,16 @@ A written-out question and four answers.
   "category": "email",
   "timerSeconds": 20,
   "content": { "question": "You think an email is a phish. What’s your first move?" },
-  "options": ["Forward it to coworkers as a warning", "Use the Report Phishing button and don’t click anything", "Delete it", "Reply “unsubscribe”"],
+  "options": [
+    "Forward it to coworkers as a warning",
+    "Use the Report Phishing button",
+    "Delete it and move on",
+    "Reply and ask if it’s real",
+    "Click the link to see where it goes"
+  ],
   "answer": "b",
-  "why": "Reporting lets IT pull it from everyone’s inbox; forwarding spreads it.",
+  "deadWrong": "e",
+  "why": "Reporting lets IT pull it from everyone’s inbox. Forwarding spreads it, replying tells the sender your address works, and clicking is what they want.",
   "source": null
 }
 ```

@@ -19,6 +19,12 @@ export const SCORING = {
    */
   streakStep: 100,
   streakCap: 500,
+  /**
+   * The dead wrong option costs this share of the question's value: −500 on
+   * an easy question, −750 on a medium one, −1000 on a hard one. A score can
+   * go below zero.
+   */
+  deadWrongShare: 0.5,
   /** rank-it: this share of the question's value for each item in the right place, when the order isn't all right. */
   rankItPerPosition: 0.25,
   /** Final Catch: the most a player can wager, as a share of their points (milestone 4). */
@@ -38,7 +44,8 @@ export function streakBonus(streak: number): number {
 /**
  * Points for one correct answer: the question's value, plus up to 500 for
  * speed (`left` of `limit` milliseconds were still on the clock), plus the
- * streak bonus. Wrong or missing answers score 0 and never call this.
+ * streak bonus. Wrong or missing answers score 0 (the dead wrong option
+ * loses points: `deadWrongPenalty`) and never call this.
  */
 export function pointsFor(input: { tier: Tier; left: number; limit: number; streak: number }): number {
   const share = input.limit > 0 ? Math.min(1, Math.max(0, input.left / input.limit)) : 0
@@ -52,4 +59,9 @@ export function pointsFor(input: { tier: Tier; left: number; limit: number; stre
  */
 export function partialPoints(tier: Tier, placed: number): number {
   return Math.round(questionValue(tier) * SCORING.rankItPerPosition * Math.max(0, placed))
+}
+
+/** What picking the dead wrong option scores: a loss of part of the question's value (a negative number). */
+export function deadWrongPenalty(tier: Tier): number {
+  return -Math.round(questionValue(tier) * SCORING.deadWrongShare)
 }

@@ -10,11 +10,13 @@ the phish before it hooks you.
   the build order: [docs/PLAN.md](docs/PLAN.md). Putting it online:
   [DEPLOY.md](DEPLOY.md).
 
-> **Status: build step 2 of 5 (phish-or-legit, end to end).** A game plays
-> every round with the 8 phish-or-legit seed questions: email on the big
-> screen, Phishing / Legit on the phones, the reveal with its numbered
-> callouts, and a leaderboard after each round. The other seven question
-> types arrive in step 3; the Final Catch wager and the awards in step 4.
+> **Status: build step 3 of 5 (all eight question types).** A game deals
+> from all 37 seed questions: phish-or-legit emails, spot-the-tell, raw
+> email headers, which-URL-is-real, fake pop-ups, scenarios, rank-it and
+> multiple choice, each with its reveal and callouts, and a leaderboard
+> after each round. Every pick-one question has five answers, one of them
+> **dead wrong** (it costs points). The Final Catch wager and the awards
+> arrive in step 4; sounds and polish in step 5.
 
 ## Running a session
 
@@ -27,11 +29,28 @@ the phish before it hooks you.
 4. Press **Start the game** (or **Space**). Latecomers can still join, at 0
    points: the join address and code stay along the bottom of the screen.
 5. Each round opens on its title card. **Space** shows the first question.
-   Phones show Phishing and Legit; a player’s first tap is final. When time
-   is up (or everyone connected has answered, plus two seconds) the reveal
-   shows how the room answered, numbered callouts on the email, and the
-   lesson. Talk it through, then **Space** for the next question. After each
-   round comes the leaderboard; everyone sees their own place on their phone.
+   Phones show the answer buttons (Phishing and Legit, five lettered answers,
+   or four items to tap in order for rank-it); a player’s first tap is final.
+   **Look closer** on the phone opens the question full-screen, with larger
+   text on request, for anyone who can’t read the projector. When time is up
+   (or everyone connected has answered, plus two seconds) the reveal shows
+   how the room answered, numbered callouts on the question, and the lesson.
+   Talk it through, then **Space** for the next question. After each round
+   comes the leaderboard; everyone sees their own place on their phone.
+
+### Scoring
+
+| Answer | Points |
+| :--- | :--- |
+| Right | 1,000 on easy, 1,500 on medium, 2,000 on hard; up to +500 for speed; +100 for each right answer in a row before it (up to +500) |
+| Wrong, or no answer | 0, and the streak ends |
+| **Dead wrong** | Half the question’s value lost: −500 easy, −750 medium, −1,000 hard. Scores can go below zero |
+| Rank-it, partly right | A quarter of the value for each item in its right place (no speed or streak bonus) |
+
+Every question with five answers has one dead wrong answer: the choice that
+would do real damage, like calling the number on a fake virus warning. Players
+are warned during the question (“One answer costs points”), and the reveal
+marks it in red. Phish-or-legit and rank-it have none.
 
 | Key | Does |
 | :--- | :--- |
@@ -63,8 +82,10 @@ every field, with an example of each question type.
 
 1. Open the category’s file and copy a question that looks like the one you
    want. Give it a new `id`.
-2. Change the email, the answer, the tells (the numbered callouts) and the
-   one-sentence `why`.
+2. Change the email (or whatever the question shows), the answer, the tells
+   (the numbered callouts) and the one-sentence `why`. A pick-one question
+   needs five short, plain options and a `deadWrong` letter: see
+   [data/SCHEMA.md](data/SCHEMA.md#five-options-and-the-dead-wrong-one).
 3. Write any lookalike address “defanged”: `hxxps://lookalike[.]com/login`
    (the game shows it normally, as text). Only `example.com` addresses can be
    written as they are.
@@ -119,9 +140,11 @@ npm run test:browser
 - `npm run test:browser` opens a host screen and up to 25 phones in a headless
   browser against the built site (run `npm run build` first, or add
   `-- --dev`): fills the room, turns the 25th away, reloads phones and the host
-  mid-game, then plays every round (answers, a reload while locked in, pause,
-  skip, reveals, leaderboards) and checks no phone ever shows an answer early.
-  Screenshots go in `test-results/browser-check/`.
+  mid-game, then plays every round and every question type (answers, a
+  reload while locked in, pause, skip, Look closer, rank-it with Undo, dead
+  wrong answers, reveals, leaderboards). It checks no phone ever shows an
+  answer early and nothing runs off the screen. Screenshots go in
+  `test-results/browser-check/`.
 
 GitHub runs the same checks on every push to `main` and every pull request
 (`.github/workflows/ci.yml`).
@@ -138,8 +161,8 @@ or through Cloudflare’s relay when the network keeps devices apart. Details in
 | Folder | What’s in it |
 | :--- | :--- |
 | `src/components/host/` | The host screen (lobby, round title card, question and reveal, leaderboard) |
-| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, result) |
-| `src/components/mockups/` | The email mock-up and the reveal’s numbered callouts |
+| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result) |
+| `src/components/mockups/` | What a question shows (email, raw headers, pop-up, story card, option tiles) and the reveal’s numbered callouts |
 | `src/state/` | The game rules (`gameReducer.ts`, `rules.ts`), dealing questions (`deck.ts`), every scoring number (`scoring.ts`) and saving |
 | `src/questions/` | The question format, the checker, and the loader |
 | `src/net/` | Joining and messaging (shared with the sibling games) |

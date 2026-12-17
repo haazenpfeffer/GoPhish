@@ -7,14 +7,14 @@
  * question becomes a card, kept whole in the game state (so a new version of
  * the site arriving mid-game can't change a question under the players).
  *
- * Questions with four options have them shuffled when dealt, and are then
- * lettered A–D by where they appear on screen. So the letter a phone sends
+ * Questions with options (five, or rank-it's four items) have them shuffled
+ * when dealt, and are then lettered A–E by where they appear on screen. So the letter a phone sends
  * says nothing about how the question was written ("the answer is usually b").
  *
  * This file is given the bank; it doesn't import it. So the rules stay easy to
  * test, and nothing here puts question data in a phone's download.
  */
-import { OPTION_LETTERS, type OptionLetter, type Question, QUESTION_TYPES, type QuestionType, refang, TYPE_INFO, verdictLabel, VERDICTS } from '../questions/schema.ts'
+import { lettersFor, OPTION_LETTERS, type OptionLetter, type Question, QUESTION_TYPES, type QuestionType, refang, TYPE_INFO, verdictLabel, VERDICTS } from '../questions/schema.ts'
 import { type GameSettings, ROUND_PLANS, scaledTimer, type Tier } from './rules.ts'
 
 /**
@@ -29,8 +29,8 @@ export interface Card {
   /** The question as written in the bank. */
   question: Question
   /**
-   * For questions with four options: the written letters in the order they
-   * are shown (['c', 'a', 'd', 'b'] shows option c first, as A). Null for
+   * For questions with options: the written letters in the order they are
+   * shown (['c', 'a', 'e', 'd', 'b'] shows option c first, as A). Null for
    * phish-or-legit, whose two buttons never move.
    */
   order: OptionLetter[] | null
@@ -86,11 +86,11 @@ function pickSpread(pool: readonly Dealable[], count: number, random: () => numb
   return picked
 }
 
-/** A question made into a card: options shuffled where the type has four. */
+/** A question made into a card: options shuffled where the type has them. */
 export function toCard(question: Question, random: () => number): Card {
-  const four = TYPE_INFO[question.type].options !== 'phish-or-legit'
+  const letters = lettersFor(question.type)
   const { reviewed: _, ...plain } = question as Dealable
-  return { question: plain, order: four ? shuffle(OPTION_LETTERS, random) : null }
+  return { question: plain, order: letters.length > 0 ? shuffle(letters, random) : null }
 }
 
 /**
@@ -139,6 +139,13 @@ export function cardAnswer(card: Card): string | string[] {
   if (!order) return answer
   const shown = (letter: string) => OPTION_LETTERS[order.indexOf(letter as OptionLetter)] ?? letter
   return Array.isArray(answer) ? answer.map(shown) : shown(answer)
+}
+
+/** The dead wrong option's button id, as the players see it; null for types without one. */
+export function cardDeadWrong(card: Card): string | null {
+  const dead = card.question.deadWrong
+  const i = card.order && dead ? card.order.indexOf(dead as OptionLetter) : -1
+  return i >= 0 ? (OPTION_LETTERS[i] ?? null) : null
 }
 
 /** The right answer in words ("Phishing", or "B. Call the help desk…"). */
