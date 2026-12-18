@@ -56,7 +56,7 @@ export function QuestionStage(props: {
   const prompt = cardPrompt(card)
   const options = cardOptions(card)
   // Five options that aren't on the left already are listed beside the timer.
-  const listedBeside = TYPE_INFO[q.type].options === 'pick' && !optionsInView(q.type)
+  const listedBeside = TYPE_INFO[q.type].options === 'pick' && !optionsInView(q.type, q.content)
 
   return (
     <main className="flex h-full flex-col px-[1.4rem] pt-[0.8rem] pb-[0.5rem]">
@@ -396,7 +396,7 @@ function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Reado
   const options = cardOptions(card)
   const answer = cardAnswer(card)
   const chosen = Object.values(answers)
-  const short = optionsInView(card.question.type)
+  const short = optionsInView(card.question.type, card.question.content)
   return (
     <ul aria-label="How the room answered" className="flex flex-col gap-[0.3em]">
       {options.map((option, i) => {

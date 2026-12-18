@@ -332,7 +332,16 @@
     "category": "headers-urls",
     "timerSeconds": 20,
     "content": {
-      "question": "You sign in on the real Microsoft page. Then an app called “Mail Archiver Pro” asks to read your mail and keep access. What now?"
+      "question": "You sign in on the real Microsoft page. Then an app called “Mail Archiver Pro” asks to read your mail and keep access. What now?",
+      "screen": {
+        "look": "prompt",
+        "address": "hxxps://login[.]microsoftonline[.]com/",
+        "title": "Permissions requested",
+        "note": "Mail Archiver Pro would like to:",
+        "lines": ["Read your mail", "Keep access to data you’ve given it"],
+        "buttons": ["Cancel", "Accept"],
+        "point": "lines"
+      }
     },
     "options": [
       "Accept, since it’s Microsoft’s page",

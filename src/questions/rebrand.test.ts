@@ -86,6 +86,11 @@ describe('setting the questions at your own company', () => {
     expect(u02).toContain('One hyphen, and it’s a different site: example-sharepoint.com.')
   })
 
+  it('sets the example screens there too', () => {
+    expect(rebrandQuestion(find('VI-M02'), company).content.screen).toMatchObject({ look: 'call', name: 'Example Org IT' })
+    expect(rebrandQuestion(find('MFA-R01'), company).content.screen).toMatchObject({ look: 'approval', account: 'you@example.org' })
+  })
+
   it('explains the misspelling with the letters that are swapped', () => {
     const q = text(rebrandQuestion(find('BEC-S01'), company))
     expect(q).toContain('marcus.reed@exampel.org')

@@ -120,6 +120,7 @@ ctrl-clicking one in an editor would land on a lookalike site).
 | `popup` | The pop-up (pop-up questions) |
 | `scenario` | The story card (scenario questions) |
 | `question` | The written-out question (multiple-choice) |
+| `screen` | A multiple-choice or rank-it question's example screen (needs `content.screen`) |
 | `option:a` … `option:e` | One of the options (which-url gives each address a callout) |
 | `line:1` … | A line of a pop-up, counted from 1 |
 | `address` | A pop-up's address bar (needs `address` in the pop-up) |
@@ -520,9 +521,49 @@ picture has a `look` and that look's fields:
 | `inbox` | `from`, `subject`, `preview` (optional), `time` (optional) | One row of an inbox |
 | `signin` | `address` (defanged, like `hxxps://login[.]microsoftonline[.]com/`), `title`, `note` (optional) | A sign-in page in a browser window |
 | `chat` | `name`, `org` (optional), `external` (optional, `true` or `false`), `text` | A Teams chat request; `external: true` adds the External label |
+| `call` | `name`, `number` (made up: it must end 555-0100 to 555-0199), `label` (optional, “Incoming call” if left out) | An incoming call on a phone, with Decline and Accept |
+| `approval` | `title`, `account`, `note` (optional) | A sign-in approval on a phone, with Deny and Approve |
+| `prompt` | `address` (optional, defanged), `title`, `note` (optional), `lines` (one to four), `buttons` (optional) | A box in a browser asking for something: a permission, an add-on, an app's access. `lines` are what it asks for, as a list |
 
 A callout points at a picture with `option:` and its letter (`"option:c"`).
 Picture questions usually get 30 seconds rather than 20, for the reading.
+
+### Example screens: show what the question is about
+
+A question that talks about something on a screen (“the padlock in the
+address bar”, “the External label”, “a call from our office number”) has to
+show it: players in a test group couldn't answer the padlock question with
+nothing to look at. `content.screen` is one picture, any look from the table
+above, drawn big under the question. `point` rings the part the question
+means, with a gentle pulse, while the question is up:
+
+| `look` | `point` | Rings |
+| --- | --- | --- |
+| `signin` | `"padlock"` | The padlock in the address bar (only drawn for an https address) |
+| `chat` | `"external"` | The External label (needs `"external": true`) |
+| `call` | `"caller"` | The name and number caller ID shows |
+| `prompt` | `"lines"` | The list of what it asks for |
+
+A screen goes on multiple-choice and rank-it questions (not with `pictures`).
+A multiple-choice question with a screen lists its five options beside the
+timer, like a pop-up question; a rank-it keeps its four items under it. The
+company in a screen is rewritten for your own company like everywhere else.
+The checks (`npm test`) fail if a multiple-choice or rank-it question
+mentions a padlock, an address bar, a label, a banner, a button or “this
+page” with nothing on screen to look at.
+
+```json
+"content": {
+  "question": "The padlock in the address bar means:",
+  "screen": {
+    "look": "signin",
+    "address": "https://account.example.com/sign-in",
+    "title": "Sign in",
+    "note": "Use your email and password",
+    "point": "padlock"
+  }
+}
+```
 
 ### Pick the impostor
 

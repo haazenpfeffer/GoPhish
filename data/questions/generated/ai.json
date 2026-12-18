@@ -6,7 +6,15 @@
     "category": "ai",
     "timerSeconds": 20,
     "content": {
-      "question": "A free AI writing add-on wants to “read and change all your data on all websites.” What do you do?"
+      "question": "A free AI writing add-on wants to “read and change all your data on all websites.” What do you do?",
+      "screen": {
+        "look": "prompt",
+        "title": "Add “Free AI Writer”?",
+        "note": "It can:",
+        "lines": ["Read and change all your data on all websites"],
+        "buttons": ["Cancel", "Add extension"],
+        "point": "lines"
+      }
     },
     "options": [
       "Install it; it’s from the web store",

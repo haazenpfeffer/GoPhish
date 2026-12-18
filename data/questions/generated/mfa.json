@@ -33,7 +33,13 @@
     "timerSeconds": 45,
     "prompt": "Best to worst",
     "content": {
-      "question": "Your phone shows a sign-in approval you didn’t start. Rank these responses from best to worst."
+      "question": "Your phone shows a sign-in approval you didn’t start. Rank these responses from best to worst.",
+      "screen": {
+        "look": "approval",
+        "title": "Are you trying to sign in?",
+        "account": "you@bluegrassfreight.com",
+        "note": "Just now"
+      }
     },
     "options": [
       "Approve it to make it go away",

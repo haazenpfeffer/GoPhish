@@ -1,22 +1,23 @@
 import { CircleCheck, MessagesSquare } from 'lucide-react'
-import type { QuestionContent, QuestionType } from '../../questions/schema.ts'
+import type { QuestionContent, QuestionType, Screen } from '../../questions/schema.ts'
 import type { CardOption } from '../../state/deck.ts'
 import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { UrlText } from '../ui/UrlText.tsx'
 import { Mark } from './Callouts.tsx'
 import { EmailMockup } from './EmailMockup.tsx'
 import { HeaderMockup } from './HeaderMockup.tsx'
-import { PictureTiles } from './PictureTiles.tsx'
+import { PictureTiles, PictureView } from './PictureTiles.tsx'
 import { PopupMockup } from './PopupMockup.tsx'
 
 /**
- * Whether a type's options are what the room looks at (five web addresses,
- * four items to rank, the five answers to a question), so they're drawn as
- * big tiles with the content. Other types show their content (an email, a
- * pop-up, a story) and list the options beside it.
+ * Whether a question's options are what the room looks at (five web
+ * addresses, four items to rank, the five answers to a question), so they're
+ * drawn as big tiles with the content. Other questions show their content (an
+ * email, a pop-up, a story, a multiple-choice question's example screen) and
+ * list the options beside it.
  */
-export function optionsInView(type: QuestionType): boolean {
-  return type === 'which-url' || type === 'rank-it' || type === 'multiple-choice'
+export function optionsInView(type: QuestionType, content: QuestionContent): boolean {
+  return type === 'which-url' || type === 'rank-it' || (type === 'multiple-choice' && !content.screen)
 }
 
 /**
@@ -58,12 +59,26 @@ export function QuestionView(props: {
           {content.question}
         </Mark>
       )}
+      {content.screen && <ScreenCard screen={content.screen} />}
       {content.pictures ? (
         <PictureTiles pictures={content.pictures} options={props.options} written={props.written} right={typeof props.right === 'string' ? props.right : null} />
-      ) : optionsInView(type) && (
+      ) : optionsInView(type, content) && (
         <OptionTiles options={props.options} mono={type === 'which-url'} written={props.written} right={props.right ?? null} />
       )}
     </div>
+  )
+}
+
+/**
+ * A question's example screen: the browser window, call or prompt the
+ * question is about, drawn big enough to read across the room, with the
+ * part the question means ringed. Callout: `screen`.
+ */
+function ScreenCard({ screen }: { screen: Screen }) {
+  return (
+    <Mark anchor="screen" className="mx-auto w-full max-w-[24em] text-[1.2em] sm:text-[1.45em]">
+      <PictureView picture={screen} point={screen.point} />
+    </Mark>
   )
 }
 

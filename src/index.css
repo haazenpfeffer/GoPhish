@@ -309,6 +309,13 @@ h2 {
 .popup-page { background: #f3f5f8; }
 /* A picture answer's text message or chat message (src/components/mockups/PictureTiles.tsx). */
 .sms-bubble { background: #e4e9ef; color: #1f2933; }
+.popup-ghost { border-color: #9aa5b1; color: #1f2933; }
+/* A phone's screen: an incoming call, a sign-in approval. */
+.phone-screen { background: #1c2833; color: #f4f7fa; }
+.phone-muted { color: #b9c5d1; }
+.phone-button { background: #33495c; color: #ffffff; }
+.phone-decline { background: #d64545; color: #ffffff; }
+.phone-accept { background: #2f9e55; color: #ffffff; }
 .popup-card { background: #ffffff; border: 1px solid #d5dbe2; box-shadow: 0 0.3em 1em rgb(0 0 0 / 0.08); }
 .popup-card-captcha { border-top: 0.3em solid #e8731c; }
 .popup-check { border-color: #cfd6de; background: #fafbfc; }
@@ -387,6 +394,21 @@ h2 {
   box-shadow: 0 0.1rem 0.3rem rgb(0 0 0 / 0.4);
 }
 
+/*
+ * A question's example screen rings the part the question is about (the
+ * padlock, the External label) while the question is up: the same orange as
+ * the reveal's callouts, gently pulsing. With motion turned down it holds still.
+ */
+@keyframes point-pulse {
+  0% { box-shadow: 0 0 0 0.14em #d9480f, 0 0 0 0.14em rgb(217 72 15 / 0.5); }
+  70%, 100% { box-shadow: 0 0 0 0.14em #d9480f, 0 0 0 0.6em rgb(217 72 15 / 0); }
+}
+.screen-point {
+  border-radius: 0.3em;
+  box-shadow: 0 0 0 0.14em #d9480f;
+  animation: point-pulse 1.8s ease-out infinite;
+}
+
 /* The number badge beside each tell in the reveal's list (the same look as on the mock-up). */
 .tell-number {
   display: inline-flex;
@@ -424,6 +446,10 @@ h2 {
 @media (forced-colors: active) {
   [aria-pressed='true'],
   [aria-checked='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .screen-point {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

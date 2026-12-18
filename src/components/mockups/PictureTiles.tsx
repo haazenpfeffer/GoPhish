@@ -1,5 +1,5 @@
-import { CircleCheck, Lock, MessageSquare, TriangleAlert } from 'lucide-react'
-import { type Picture, refang } from '../../questions/schema.ts'
+import { CircleCheck, Lock, MessageSquare, Phone, PhoneOff, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { type Picture, refang, type ScreenPoint } from '../../questions/schema.ts'
 import type { CardOption } from '../../state/deck.ts'
 import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { UrlText } from '../ui/UrlText.tsx'
@@ -58,8 +58,13 @@ export function PictureTiles(props: {
   )
 }
 
-/** One picture, drawn by its look. */
-export function PictureView({ picture }: { picture: Picture }) {
+/**
+ * One picture, drawn by its look. `point` rings one part of it (a question's
+ * example screen: see QuestionView), so the room knows what the question
+ * means by "the padlock" or "the External label".
+ */
+export function PictureView({ picture, point }: { picture: Picture; point?: ScreenPoint | undefined }) {
+  const ring = (part: ScreenPoint) => (point === part ? 'screen-point' : '')
   switch (picture.look) {
     case 'text':
       return (
@@ -87,18 +92,9 @@ export function PictureView({ picture }: { picture: Picture }) {
       )
     }
     case 'signin': {
-      const address = refang(picture.address)
       return (
         <div className="browser overflow-hidden rounded-[0.5em] text-[0.85em] shadow-md">
-          <div className="browser-bar flex items-center gap-[0.35em] px-[0.5em] py-[0.35em]">
-            <span className="browser-dot" aria-hidden="true" />
-            <span className="browser-address flex min-w-0 flex-1 items-center gap-[0.3em] rounded-full px-[0.6em] py-[0.15em] font-mono text-[0.85em] leading-tight [overflow-wrap:anywhere]">
-              <Lock className="h-[0.9em] w-[0.9em] shrink-0" aria-hidden="true" />
-              <span className="min-w-0">
-                <UrlText text={address} />
-              </span>
-            </span>
-          </div>
+          <BrowserBar address={picture.address} padlock={ring('padlock')} />
           <div className="popup-page px-[0.8em] py-[0.55em]">
             <PageLogo title={picture.title} address={picture.address} />
             <p className="font-bold leading-tight">{picture.title}</p>
@@ -118,7 +114,7 @@ export function PictureView({ picture }: { picture: Picture }) {
               <p className="flex flex-wrap items-center gap-x-[0.4em] font-bold">
                 {picture.name}
                 {picture.external && (
-                  <span className="mail-banner inline-flex items-center gap-[0.2em] rounded-[0.3em] px-[0.35em] text-[0.75em] font-bold">
+                  <span className={`mail-banner inline-flex items-center gap-[0.2em] rounded-[0.3em] px-[0.35em] text-[0.75em] font-bold ${ring('external')}`}>
                     <TriangleAlert className="h-[1em] w-[1em]" aria-hidden="true" />
                     External
                   </span>
@@ -132,5 +128,110 @@ export function PictureView({ picture }: { picture: Picture }) {
         </div>
       )
     }
+    case 'call': {
+      return (
+        <div className="phone-screen flex flex-col items-center rounded-[0.9em] px-[0.9em] pt-[0.8em] pb-[0.9em] text-center text-[0.85em] shadow-md">
+          <p className="phone-muted text-[0.85em] font-semibold">{picture.label ?? 'Incoming call'}</p>
+          <SenderPicture sender={{ name: picture.name }} className="mt-[0.5em] h-[3em] w-[3em] text-[1.1em]" />
+          <div className={`mt-[0.45em] px-[0.4em] leading-tight ${ring('caller')}`}>
+            <p className="text-[1.2em] font-bold [overflow-wrap:anywhere]">{picture.name}</p>
+            <p className="phone-muted mt-[0.1em] font-mono">{picture.number}</p>
+          </div>
+          <div aria-hidden="true" className="mt-[0.9em] flex gap-[3em] text-[0.8em] font-semibold">
+            <span className="flex flex-col items-center gap-[0.25em]">
+              <span className="phone-decline flex h-[2.6em] w-[2.6em] items-center justify-center rounded-full">
+                <PhoneOff className="h-[1.2em] w-[1.2em]" />
+              </span>
+              Decline
+            </span>
+            <span className="flex flex-col items-center gap-[0.25em]">
+              <span className="phone-accept flex h-[2.6em] w-[2.6em] items-center justify-center rounded-full">
+                <Phone className="h-[1.2em] w-[1.2em]" />
+              </span>
+              Accept
+            </span>
+          </div>
+        </div>
+      )
+    }
+    case 'approval': {
+      return (
+        <div className="phone-screen rounded-[0.9em] px-[0.9em] py-[0.8em] text-[0.85em] shadow-md">
+          <p className="phone-muted flex items-center gap-[0.35em] text-[0.85em] font-semibold">
+            <ShieldCheck className="h-[1.1em] w-[1.1em] shrink-0" aria-hidden="true" />
+            Sign-in request
+          </p>
+          <p className="mt-[0.45em] text-[1.2em] leading-tight font-bold">{picture.title}</p>
+          <p className="mt-[0.2em] font-mono text-[0.92em] [overflow-wrap:anywhere]">{picture.account}</p>
+          {picture.note && <p className="phone-muted mt-[0.15em] text-[0.92em] leading-snug">{picture.note}</p>}
+          <div className="mt-[0.75em] grid grid-cols-2 gap-[0.5em] text-center font-bold">
+            <span className="phone-button rounded-[0.45em] py-[0.35em]">Deny</span>
+            <span className="phone-button rounded-[0.45em] py-[0.35em]">Approve</span>
+          </div>
+        </div>
+      )
+    }
+    case 'prompt': {
+      const buttons = picture.buttons ?? []
+      return (
+        <div className="browser overflow-hidden rounded-[0.5em] text-[0.85em] shadow-md">
+          <BrowserBar address={picture.address} />
+          <div className="popup-page px-[0.8em] py-[0.7em]">
+            <div className="popup-card rounded-[0.45em] px-[0.9em] py-[0.7em]">
+              <p className="leading-tight font-bold [overflow-wrap:anywhere]">{picture.title}</p>
+              {picture.note && <p className="mail-muted mt-[0.2em] text-[0.92em] leading-snug">{picture.note}</p>}
+              <ul className={`mt-[0.4em] flex flex-col gap-[0.15em] px-[0.2em] leading-snug ${ring('lines')}`}>
+                {picture.lines.map((line, i) => (
+                  <li key={i} className="flex gap-[0.45em]">
+                    <span aria-hidden="true">•</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{line}</span>
+                  </li>
+                ))}
+              </ul>
+              {buttons.length > 0 && (
+                <div className="mt-[0.65em] flex flex-wrap justify-end gap-[0.4em] text-[0.92em] font-bold">
+                  {buttons.map((label, i) => (
+                    <span key={i} className={`rounded-[0.3em] px-[0.8em] py-[0.25em] ${i === buttons.length - 1 ? 'popup-button' : 'popup-ghost border'}`}>
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )
+    }
   }
+}
+
+/**
+ * A browser's address bar: where the page is, as plain text (never a link),
+ * with a padlock for an https address and "Not secure" for plain http. No
+ * address draws an empty bar. `padlock` is a class for the padlock (its ring).
+ */
+function BrowserBar({ address, padlock = '' }: { address?: string | undefined; padlock?: string }) {
+  const shown = address ? refang(address) : null
+  const secure = shown !== null && /^https:/i.test(shown)
+  return (
+    <div className="browser-bar flex items-center gap-[0.35em] px-[0.5em] py-[0.35em]">
+      <span className="browser-dot" aria-hidden="true" />
+      {shown === null ? (
+        <span aria-hidden="true" className="browser-address h-[1.4em] flex-1 rounded-full" />
+      ) : (
+        <span className="browser-address flex min-w-0 flex-1 items-center gap-[0.3em] rounded-full px-[0.6em] py-[0.15em] font-mono text-[0.85em] leading-tight [overflow-wrap:anywhere]">
+          {secure ? (
+            <span className={`flex shrink-0 rounded-[0.25em] ${padlock ? `${padlock} p-[0.15em]` : ''}`}>
+              <Lock className={padlock ? 'h-[1.15em] w-[1.15em]' : 'h-[0.9em] w-[0.9em]'} aria-label="Padlock" role="img" />
+            </span>
+          ) : (
+            <span className="shrink-0 font-sans text-[0.9em] font-semibold">Not secure</span>
+          )}
+          <span className="min-w-0">
+            <UrlText text={shown} />
+          </span>
+        </span>
+      )}
+    </div>
+  )
 }

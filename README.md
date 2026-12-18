@@ -86,6 +86,12 @@ URL, pop-up, scenario, rank-it and multiple choice), a question can be:
   answer, since no wrong pick does more harm than another.
 - **Order of operations** (rank-it): put four steps in the right order,
   “First to last”, or four choices “Best to worst”, by changing the prompt.
+- **With an example screen** (multiple choice or rank-it): a question about
+  something you'd see on a screen shows it, so nobody has to picture it.
+  “The padlock in the address bar means:” comes with a browser window, its
+  padlock ringed; others show a Teams chat with its External label, an
+  incoming call, a sign-in approval or a permission box. A multiple-choice
+  question with one lists its answers beside the timer.
 
 [data/SCHEMA.md](data/SCHEMA.md) shows how to write each one.
 
@@ -368,7 +374,8 @@ npm run test:browser
   wager, stats and every award rule, dealing, messages, the question
   checker, the email mock-up, names, the join mailbox, the sounds and the
   offline store, discussion points, the host remote’s messages, and who
-  gets the company logo).
+  gets the company logo). They also fail if a question mentions a padlock,
+  an address bar, a label or a button with nothing on screen to look at.
 - `npm run build` type-checks, checks the question bank and the awards
   (`npm run validate`), builds the site into `dist/`, and checks that nothing
   from the question bank ended up in the phone page’s files.
@@ -383,7 +390,8 @@ npm run test:browser
   visitor’s phone (once), then plays
   every round and every question type (answers, a reload while locked in,
   pause, skip, Look closer, rank-it with Undo, dead wrong answers, a picture
-  question, reveals, leaderboards), a two-part story whose last part is the
+  question, the padlock's browser window and a phone call with the part they
+  mean ringed, reveals, leaderboards), a two-part story whose last part is the
   Final Catch, the wagers (won, lost and the 500 minimum), a stop to talk
   it over after every reveal (the points on the remote, never on the big
   screen or a phone; no stop once the remote is gone; D switching them off), the

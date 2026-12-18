@@ -16,7 +16,7 @@
  * Plain TypeScript with no imports of data, so `node scripts/validate.ts` can run it directly.
  */
 import { CATEGORY_IDS, TIERS } from '../state/rules.ts'
-import { DISCUSS_LENGTH, isQuestionType, lettersFor, MAX_DISCUSS, MAX_STORY_PARTS, OPTION_LETTERS, type OptionLetter, TYPE_INFO, VERDICTS } from './schema.ts'
+import { DISCUSS_LENGTH, isQuestionType, lettersFor, MAX_DISCUSS, MAX_STORY_PARTS, OPTION_LETTERS, type OptionLetter, PICTURE_LOOKS, type PictureLook, SCREEN_POINTS, TYPE_INFO, VERDICTS } from './schema.ts'
 
 type Json = Record<string, unknown>
 
@@ -28,14 +28,19 @@ const QUESTION_FIELDS = ['id', 'type', 'difficulty', 'category', 'timerSeconds',
 const STAGE_FIELDS = ['scenario', 'prompt', 'options', 'answer', 'deadWrong', 'why']
 /** The ids a story's later parts get when dealt (see toCards in src/state/deck.ts): the story's id, then -p2, -p3. */
 const PART_ID = /-p\d+$/
-const CONTENT_FIELDS = ['setup', 'email', 'headers', 'popup', 'scenario', 'question', 'pictures']
+const CONTENT_FIELDS = ['setup', 'email', 'headers', 'popup', 'scenario', 'question', 'pictures', 'screen']
 /** Each picture look's fields: the ones it must have, then the ones it may have. */
-const PICTURE_FIELDS: Record<string, { needs: string[]; may: string[] }> = {
+const PICTURE_FIELDS: Record<PictureLook, { needs: string[]; may: string[] }> = {
   text: { needs: ['from', 'text'], may: [] },
   inbox: { needs: ['from', 'subject'], may: ['preview', 'time'] },
   signin: { needs: ['address', 'title'], may: ['note'] },
   chat: { needs: ['name', 'text'], may: ['org', 'external'] },
+  call: { needs: ['name', 'number'], may: ['label'] },
+  approval: { needs: ['title', 'account'], may: ['note'] },
+  prompt: { needs: ['title', 'lines'], may: ['address', 'note', 'buttons'] },
 }
+/** Picture fields that aren't plain text: true or false, or a list of lines. */
+const PICTURE_FIELD_KINDS: Record<string, 'flag' | 'list'> = { external: 'flag', lines: 'list', buttons: 'list' }
 const EMAIL_FIELDS = ['fromName', 'fromAddress', 'replyTo', 'to', 'sent', 'subject', 'external', 'body', 'links', 'attachments', 'qr', 'quote']
 const POPUP_FIELDS = ['style', 'title', 'lines', 'buttons', 'address']
 const POPUP_STYLES = ['locker', 'captcha', 'update', 'dialog']
@@ -206,6 +211,7 @@ function anchorExists(anchor: string, q: Json): boolean {
     case 'popup':
     case 'scenario':
     case 'question':
+    case 'screen':
       return content[anchor] !== undefined
     default:
       return false
@@ -265,6 +271,7 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
     }
     if (content.email !== undefined && q.type !== 'phish-or-legit' && q.type !== 'spot-the-tell') checkEmail(content.email, `${where} email`, problems)
     if (content.pictures !== undefined) checkPictures(content.pictures, q.type, `${where} pictures`, problems)
+    if (content.screen !== undefined) checkScreen(content, q.type, `${where} screen`, problems)
   }
 
   // Options and the answer.
@@ -328,18 +335,59 @@ function checkPictures(pictures: unknown, type: unknown, where: string, problems
     problems.push(`${where}: should be a list of five pictures, one for each option, in the same order.`)
     return
   }
-  pictures.forEach((picture, i) => {
-    const at = `${where} ${OPTION_LETTERS[i]}`
-    const look = isRecord(picture) ? PICTURE_FIELDS[String(picture.look)] : undefined
-    if (!isRecord(picture) || !look) return problems.push(`${at}: needs a "look": ${Object.keys(PICTURE_FIELDS).join(', ')}.`)
-    unknownFields(picture, ['look', ...look.needs, ...look.may], at, problems)
-    for (const field of look.needs) if (!isText(picture[field])) problems.push(`${at}: needs "${field}".`)
-    for (const field of look.may) {
-      const value = picture[field]
-      if (value !== undefined && (field === 'external' ? typeof value !== 'boolean' : !isText(value))) problems.push(`${at}: "${field}" should be ${field === 'external' ? 'true or false' : 'text'}.`)
+  pictures.forEach((picture, i) => checkPicture(picture, `${where} ${OPTION_LETTERS[i]}`, problems))
+}
+
+/** One picture: a known look, with the fields that look needs (and no others). */
+function checkPicture(picture: unknown, at: string, problems: string[], extra: readonly string[] = []): picture is Json {
+  const look = isRecord(picture) && isPictureLook(picture.look) ? PICTURE_FIELDS[picture.look] : undefined
+  if (!isRecord(picture) || !look) {
+    problems.push(`${at}: needs a "look": ${PICTURE_LOOKS.join(', ')}.`)
+    return false
+  }
+  unknownFields(picture, ['look', ...look.needs, ...look.may, ...extra], at, problems)
+  for (const field of [...look.needs, ...look.may]) {
+    const value = picture[field]
+    if (value === undefined) {
+      if (look.needs.includes(field)) problems.push(`${at}: needs "${field}".`)
+      continue
     }
-    if (picture.look === 'signin' && isText(picture.address)) checkAddress(picture.address, `${at} address`, problems)
-  })
+    const kind = PICTURE_FIELD_KINDS[field]
+    if (kind === 'flag' && typeof value !== 'boolean') problems.push(`${at}: "${field}" should be true or false.`)
+    else if (kind === 'list' && (!isTextList(value) || value.length === 0 || value.length > 4)) problems.push(`${at}: "${field}" should be a list of one to four lines.`)
+    else if (!kind && !isText(value)) problems.push(`${at}: "${field}" should be text.`)
+  }
+  if ((picture.look === 'signin' || picture.look === 'prompt') && picture.address !== undefined) checkAddress(picture.address, `${at} address`, problems)
+  // A real number could ring someone: 555-0100 to 555-0199 are set aside for made-up ones.
+  if (picture.look === 'call' && isText(picture.number) && !/555-01\d\d$/.test(picture.number.trim())) {
+    problems.push(`${at}: "${picture.number}" could be someone's real number. Use a made-up one ending 555-0100 to 555-0199, like "(859) 555-0100".`)
+  }
+  return true
+}
+
+const isPictureLook = (value: unknown): value is PictureLook => (PICTURE_LOOKS as readonly unknown[]).includes(value)
+
+/**
+ * A question's example screen (multiple-choice and rank-it): one picture of
+ * the thing the question is about, and if it says so, the part of it to ring.
+ */
+function checkScreen(content: Json, type: unknown, where: string, problems: string[]) {
+  if (type !== 'multiple-choice' && type !== 'rank-it') {
+    problems.push(`${where}: only a multiple-choice or rank-it question can have a "screen". Remove the field.`)
+    return
+  }
+  if (content.pictures !== undefined) problems.push(`${where}: a question with picture answers has no "screen" too (the pictures are what the room looks at). Remove one.`)
+  const screen = content.screen
+  if (!checkPicture(screen, where, problems, ['point'])) return
+  if (screen.point === undefined) return
+  const points: readonly string[] = SCREEN_POINTS[screen.look as keyof typeof SCREEN_POINTS] ?? []
+  if (!points.includes(String(screen.point))) {
+    problems.push(`${where}: "point" ${points.length ? `for a ${String(screen.look)} screen should be ${points.map((p) => `"${p}"`).join(' or ')}` : `can't be used on a ${String(screen.look)} screen (there's nothing in it to ring)`}.`)
+  } else if (screen.point === 'padlock' && !/^h(tt|xx)ps:/i.test(String(screen.address))) {
+    problems.push(`${where}: a padlock is only drawn for an https address (hxxps://…), so there's nothing to ring.`)
+  } else if (screen.point === 'external' && screen.external !== true) {
+    problems.push(`${where}: "point": "external" rings the External label, so the screen needs "external": true.`)
+  }
 }
 
 /**

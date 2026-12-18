@@ -55,12 +55,24 @@ const LOGO_KEY = 'gone-phishin:logo:v1'
 
 /** How many senders on `card` are, or pass for, the company: each gets the logo on the host screen. */
 function logosOn(card: Card): number {
-  const { email, pictures = [] } = card.question.content
+  const { email, pictures = [], screen } = card.question.content
   const senders = [
     ...(email ? [{ name: email.fromName, address: email.fromAddress }] : []),
-    ...pictures.flatMap((p) =>
-      p.look === 'inbox' ? [{ name: p.from }] : p.look === 'chat' ? [{ name: p.name, ...(p.org ? { org: p.org } : {}) }] : p.look === 'signin' ? [{ name: p.title, address: p.address }] : [],
-    ),
+    // The pictures, and the example screen: those that draw a sender's picture or a page's logo.
+    ...[...pictures, ...(screen ? [screen] : [])].flatMap((p) => {
+      switch (p.look) {
+        case 'inbox':
+          return [{ name: p.from }]
+        case 'chat':
+          return [{ name: p.name, ...(p.org ? { org: p.org } : {}) }]
+        case 'signin':
+          return [{ name: p.title, address: p.address }]
+        case 'call':
+          return [{ name: p.name }]
+        default:
+          return []
+      }
+    }),
   ]
   return senders.filter((sender) => speaksForCompany(COMPANY, sender)).length
 }
@@ -770,11 +782,12 @@ try {
   }
   // Just before the host screen reloads, the check swaps the dealt questions for a fixed set
   // covering every type (the reload then reads them back from the saved game, checks and all).
-  // Round 2 has a picture question (pick the impostor); the Final Catch is the last part of a two-part story.
+  // Round 2 has a picture question (pick the impostor); the padlock question (M01) and the phone call (VI-M02)
+  // come with example screens; the Final Catch is the last part of a two-part story.
   const deal = fixedDeal([
     ['P02', 'S01', 'C01', 'R02', 'M01'],
     ['H02', 'C02', 'VI-I02', 'R01', 'N04', 'U02', 'C03'],
-    ['U03', 'C04', 'H03', 'N06', 'P08', 'S03', 'M04', 'PH-ST1'],
+    ['U03', 'C04', 'H03', 'N06', 'P08', 'S03', 'VI-M02', 'PH-ST1'],
   ])
   await host.evaluate(
     ({ key, rounds }) => {
@@ -856,6 +869,33 @@ try {
   let picks = 0
   /** Company logos the host screen has shown beside senders, over the whole game. */
   let logosShown = 0
+  /** Questions played with an example screen (the padlock's browser window, a phone call). */
+  let screens = 0
+  /**
+   * A question with an example screen: the thing it's about, drawn with it, and the part it means
+   * ringed (the padlock, a caller's name and number). A multiple-choice question lists its options
+   * beside the timer. The phone's Look closer shows it too, ring and all.
+   */
+  async function seeScreen(card: Card) {
+    const { id } = card.question
+    const { screen } = card.question.content
+    if (!screen) return
+    const drawn = host.locator('main [data-anchor="screen"]')
+    await expect(drawn).toBeVisible()
+    await expect(drawn.locator('.screen-point')).toHaveCount(screen.point ? 1 : 0)
+    await expect(host.getByRole('list', { name: 'The options' }).getByRole('listitem')).toHaveCount(cardOptions(card).length)
+    if (screen.look === 'signin') await expect(drawn.getByRole('img', { name: 'Padlock' })).toBeVisible()
+    await ana.page.getByRole('button', { name: 'Look closer' }).click()
+    const sheet = ana.page.getByRole('dialog', { name: 'Look closer' })
+    await expect(sheet.locator('[data-anchor="screen"]')).toBeVisible()
+    await expect(sheet.locator('[data-anchor="screen"] .screen-point')).toHaveCount(screen.point ? 1 : 0)
+    await textFits(ana.page, `Look closer on ${id}`)
+    if (!phoneShots.has(`screen-${screen.look}`)) await shot(ana.page, `phone-look-closer-${screen.look}`)
+    phoneShots.add(`screen-${screen.look}`)
+    await sheet.getByRole('button', { name: 'Back' }).click()
+    await expect(sheet).toHaveCount(0)
+    screens++
+  }
   async function playQuestion(card: Card, bartRight = true) {
     const { id, type } = card.question
     const pick = TYPE_INFO[type].options === 'pick'
@@ -884,6 +924,7 @@ try {
       if (!phoneShots.has(`part-${card.part.number}`)) await shot(ana.page, `phone-q-story-part-${card.part.number}`)
       phoneShots.add(`part-${card.part.number}`)
     }
+    await seeScreen(card)
     if (card.question.content.pictures) {
       // Five small pictures on the host screen; the phones get the short names as buttons.
       await expect(host.getByRole('list', { name: 'The pictures' }).getByRole('listitem')).toHaveCount(5)
@@ -1080,8 +1121,15 @@ try {
     await talkItOver(card)
   }
 
-  step('S skips the last question of the round, and the round ends on the leaderboard')
+  step('S skips the last question of the round (the padlock, with its browser window), and the round ends on the leaderboard')
   await expect(answeredText(0)).toBeVisible()
+  {
+    const padlock = deal[0]?.at(-1)
+    if (padlock?.question.id !== 'M01') throw new Error('Round 1 of the check should end on M01, the padlock question')
+    await seeScreen(padlock)
+    await fitsWindow(host, 'Question M01')
+    await shot(host, 'host-q-M01')
+  }
   await host.keyboard.press('s')
   await expect(host.getByRole('heading', { name: 'Leaderboard' })).toBeVisible()
   await expect(ana.page.getByRole('heading', { name: '1st' })).toBeVisible()
@@ -1201,6 +1249,8 @@ try {
   }
   for (const type of Object.keys(TYPE_INFO)) if (!phoneShots.has(type)) problems.push(`The check never played a ${type} question`)
   for (const kind of ['pictures', 'part-1', 'part-2']) if (!phoneShots.has(kind)) problems.push(`The check never played a question with ${kind}`)
+  if (screens < 2) problems.push(`The check played ${screens} ${screens === 1 ? 'question' : 'questions'} with an example screen, not the padlock's and the phone call's`)
+  console.log(`    ${screens} ${screens === 1 ? 'question' : 'questions'} showed an example screen, with the part they meant ringed`)
   if (logosShown === 0) problems.push('The check never saw the company logo beside a sender')
   console.log(`    the host screen showed the company logo beside ${logosShown} ${logosShown === 1 ? 'sender' : 'senders'}`)
   if (!wagers) problems.push('The check never reached the Final Catch')

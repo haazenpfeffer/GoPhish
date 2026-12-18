@@ -110,11 +110,30 @@ export interface QuestionContent {
    * sign-in window or a chat request.
    */
   pictures?: Picture[]
+  /**
+   * An example of the thing the question is about, drawn with it so nobody
+   * has to picture it: the browser window for "the padlock in the address
+   * bar", the incoming call for "caller ID". Multiple-choice and rank-it only.
+   * A multiple-choice question with a screen lists its options beside the
+   * timer, like a pop-up question.
+   */
+  screen?: Screen
 }
 
 /** The looks a picture can have (see `Picture`). */
-export const PICTURE_LOOKS = ['text', 'inbox', 'signin', 'chat'] as const
+export const PICTURE_LOOKS = ['text', 'inbox', 'signin', 'chat', 'call', 'approval', 'prompt'] as const
 export type PictureLook = (typeof PICTURE_LOOKS)[number]
+
+/**
+ * The part of a screen to ring while the question is up, by look: the
+ * padlock in a sign-in window's address bar, a chat's External label, a
+ * call's name and number, or a prompt's list of what it asks for.
+ */
+export const SCREEN_POINTS = { signin: ['padlock'], chat: ['external'], call: ['caller'], prompt: ['lines'] } as const satisfies Partial<Record<PictureLook, readonly string[]>>
+export type ScreenPoint = (typeof SCREEN_POINTS)[keyof typeof SCREEN_POINTS][number]
+
+/** A question's example screen: one picture, and the part of it to ring. */
+export type Screen = Picture & { point?: ScreenPoint }
 
 /** A picture answer, drawn as a small mock-up (never a screenshot, never a real logo). */
 export type Picture =
@@ -126,6 +145,12 @@ export type Picture =
   | { look: 'signin'; address: string; title: string; note?: string }
   /** A chat request (as in Teams): who sent it, their organization, the "External" label, and the first message. */
   | { look: 'chat'; name: string; org?: string; external?: boolean; text: string }
+  /** An incoming call on a phone: the name and number caller ID shows, and a line above them ("Mobile", "Incoming call"). */
+  | { look: 'call'; name: string; number: string; label?: string }
+  /** A sign-in approval on a phone: its heading, the account, and a line under it. Deny and Approve are drawn under them. */
+  | { look: 'approval'; title: string; account: string; note?: string }
+  /** A box in a browser asking for something: its address (written defanged, optional), heading, a line under it, what it asks for (a list) and its buttons. */
+  | { look: 'prompt'; address?: string; title: string; note?: string; lines: string[]; buttons?: string[] }
 
 export interface PopupContent {
   /** The look: a full-screen browser locker, a "verify you are human" page, an update banner, or a plain dialog. */

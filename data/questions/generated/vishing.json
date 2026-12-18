@@ -95,7 +95,14 @@
     "category": "vishing",
     "timerSeconds": 20,
     "content": {
-      "question": "A Teams message from “Help Desk” has an External label next to the name. What does that label tell you?"
+      "question": "A Teams message from “Help Desk” has an External label next to the name. What does that label tell you?",
+      "screen": {
+        "look": "chat",
+        "name": "Help Desk",
+        "external": true,
+        "text": "Hi, this is the help desk. Have you got a minute?",
+        "point": "external"
+      }
     },
     "options": [
       "It’s from someone outside our company",
@@ -147,7 +154,13 @@
     "category": "vishing",
     "timerSeconds": 20,
     "content": {
-      "question": "Your phone shows a call from “Bluegrass Freight IT” with our main office number. What does that prove?"
+      "question": "Your phone shows a call from “Bluegrass Freight IT” with our main office number. What does that prove?",
+      "screen": {
+        "look": "call",
+        "name": "Bluegrass Freight IT",
+        "number": "(859) 555-0100",
+        "point": "caller"
+      }
     },
     "options": [
       "That it’s really IT calling",

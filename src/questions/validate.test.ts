@@ -114,6 +114,38 @@ describe('the question checker', () => {
     expect(pics(base.content.pictures!, 'scenario')).toContain('only a multiple-choice question can have "pictures"')
   })
 
+  it('checks an example screen: one known picture, multiple-choice or rank-it, and a ring it can draw', () => {
+    const base = pickQuestion('M97')
+    const check = (screen: unknown, extra: Record<string, unknown> = {}) =>
+      validateQuestion({ ...base, category: 'email', content: { question: 'Pick one.', screen }, ...extra }, 'email.json', 'email').join(' ')
+    const padlock = { look: 'signin', address: 'https://account.example.com/', title: 'Sign in', point: 'padlock' }
+    expect(check(padlock)).toBe('')
+    expect(check({ look: 'call', name: 'IT', number: '(859) 555-0100', point: 'caller' })).toBe('')
+    expect(check({ look: 'approval', title: 'Are you trying to sign in?', account: 'you@example.com' })).toBe('')
+    expect(check({ look: 'prompt', title: 'Add it?', lines: ['Read your mail'], buttons: ['Cancel', 'Add'], point: 'lines' })).toBe('')
+    // Fields its look doesn't have, or of the wrong kind.
+    expect(check({ look: 'call', name: 'IT' })).toContain('needs "number"')
+    expect(check({ look: 'call', name: 'IT', number: '(859) 555-2368' })).toContain('could be someone\'s real number')
+    expect(check({ look: 'prompt', title: 'Add it?', lines: [] })).toContain('one to four lines')
+    expect(check({ look: 'prompt', title: 'Add it?', lines: 'Read your mail' })).toContain('one to four lines')
+    expect(check({ look: 'approval', title: 'x', account: 'y', buttons: ['Deny'] })).toContain('unknown field "buttons"')
+    // A real-looking address is written defanged, as everywhere else.
+    expect(check({ ...padlock, address: 'https://login.lookalike.com/' })).toContain('defanged')
+    expect(check({ look: 'prompt', address: 'hxxps://login[.]lookalike[.]com/', title: 'x', lines: ['y'] })).toBe('')
+    // The ring has to fit the look, and the thing it rings has to be drawn.
+    expect(check({ ...padlock, point: 'external' })).toContain('should be "padlock"')
+    expect(check({ look: 'approval', title: 'x', account: 'y', point: 'lines' })).toContain('nothing in it to ring')
+    expect(check({ ...padlock, address: 'hxxp://account[.]lookalike[.]com/' })).toContain('only drawn for an https address')
+    expect(check({ look: 'chat', name: 'Help Desk', text: 'Hi', point: 'external' })).toContain('needs "external": true')
+    // Only where the options can be listed beside it, and never with picture answers too.
+    expect(check(padlock, { type: 'which-url' })).toContain('only a multiple-choice or rank-it question can have a "screen"')
+    const pictures = pictureQuestion('PIC8').content.pictures
+    expect(validateQuestion({ ...base, category: 'email', content: { question: 'Pick one.', pictures, screen: padlock } }, 'email.json', 'email').join(' ')).toContain('has no "screen" too')
+    // A tell can point at the screen.
+    expect(check(padlock, { tells: [{ anchor: 'screen', text: 'The padlock.' }] })).toBe('')
+    expect(validateQuestion({ ...base, category: 'email', tells: [{ anchor: 'screen', text: 'x' }] }, 'email.json', 'email').join(' ')).toContain('doesn\'t point at anything')
+  })
+
   it('lets a question that asks for the impostor go without a dead wrong pick, and only then', () => {
     const { deadWrong: _, ...noDead } = pickQuestion('M98')
     const check = (q: Record<string, unknown>) => validateQuestion({ ...q, category: 'email' }, 'email.json', 'email').join(' ')
@@ -144,6 +176,19 @@ describe('the real question bank', () => {
 
   it('passes every check', () => {
     expect(validateBank(files)).toEqual([])
+  })
+
+  // Players in a test group couldn't answer "The padlock in the address bar means:" with nothing to look
+  // at. A question that talks about something on a screen shows it: an email, a pop-up, the pictures, or
+  // an example screen.
+  it('shows the thing a question points at', () => {
+    type Written = { id: string; prompt?: string; content: Record<string, unknown> }
+    const POINTS_AT = /\b(padlock|address bar|label|banner|button|shown here|pictured|below|this (link|page|window|pop-up|message))\b/i
+    const shows = (q: Written) => ['email', 'headers', 'popup', 'pictures', 'screen'].some((field) => q.content[field] !== undefined)
+    const blind = files.flatMap(({ data }) =>
+      (data as Written[]).filter((q) => !shows(q) && POINTS_AT.test(`${q.prompt ?? ''} ${String(q.content.question ?? '')}`)).map((q) => q.id),
+    )
+    expect(blind).toEqual([])
   })
 
   it('gives every question something for the room to talk over', () => {

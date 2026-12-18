@@ -194,7 +194,16 @@
     "difficulty": "easy",
     "category": "headers-urls",
     "timerSeconds": 20,
-    "content": { "question": "The padlock in the address bar means:" },
+    "content": {
+      "question": "The padlock in the address bar means:",
+      "screen": {
+        "look": "signin",
+        "address": "https://account.example.com/sign-in",
+        "title": "Sign in",
+        "note": "Use your email and password",
+        "point": "padlock"
+      }
+    },
     "options": [
       "It’s safe to sign in to the site",
       "The connection is encrypted",
