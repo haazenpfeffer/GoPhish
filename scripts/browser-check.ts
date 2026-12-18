@@ -21,8 +21,9 @@
  * last, each phone showing its own), Play again (same players, new
  * questions) and New game (an empty room). The game is played set at the
  * host's own company (Example Org, chosen in the lobby's Company setting):
- * no screen ever names Bluegrass Freight. After every reveal, the
- * discussion points show on the host screen and the phones. The host remote
+ * no screen ever names Bluegrass Freight. After every reveal the room stops
+ * to talk it over: the discussion points show on the host remote alone, never
+ * on the host screen or a phone, and with no remote there's no stop. The host remote
  * pairs by its QR code (the key leaves the address, a spent code is refused,
  * a fresh one moves the remote to another phone), follows the host screen
  * through a reload, and runs the game: sound, pause, the answer and the
@@ -786,14 +787,19 @@ try {
     return card
   }
 
-  /** The discussion points after `card`'s reveal, on the host screen and every phone. */
+  /**
+   * Talking `card` over after its reveal: the discussion points are on the
+   * host remote alone. The host screen and the phones only say it's time to talk.
+   */
   async function checkTalk(card: Card) {
     const { id } = card.question
     const points = cardDiscuss(card)
-    await expect(host.getByRole('heading', { name: 'Talk it over' })).toBeVisible()
-    for (const point of points) await expect(host.getByRole('region', { name: 'Discussion points' }).getByText(point, { exact: true })).toBeVisible()
-    for (const phone of [...inGame, remote]) {
-      for (const point of points) await expect(phone.page.getByRole('region', { name: 'Discussion points' }).getByText(point, { exact: true })).toBeVisible()
+    await expect(host.getByText('Talk it over', { exact: true })).toBeVisible()
+    for (const point of points) await expect(remote.page.getByRole('region', { name: 'Discussion points' }).getByText(point, { exact: true })).toBeVisible()
+    for (const phone of inGame) await expect(phone.page.getByText('Talk it over with the room.')).toBeVisible()
+    for (const page of [host, ...inGame.map((p) => p.page)]) {
+      const text = await page.locator('body').innerText()
+      if (points.some((point) => text.includes(point))) problems.push(`A discussion point for ${id} showed on a screen the room can see`)
     }
     await settled(host)
     await fitsWindow(host, `Discussion ${id}`)
@@ -804,7 +810,7 @@ try {
     await shot(host, `host-talk-${id}`)
   }
 
-  /** Space on a reveal shows its discussion points (a question without any goes straight on). */
+  /** Space on a reveal stops to talk it over (a question without discussion points goes straight on). */
   async function talkItOver(card: Card) {
     if (cardDiscuss(card).length === 0) return
     await expect(host.getByRole('button', { name: /^Talk it over/ })).toBeVisible()
@@ -964,7 +970,7 @@ try {
   await shot(ana.page, 'phone-8-reveal-right')
   await shot(twin.page, 'phone-9-reveal-wrong')
 
-  step('The remote has the answer in hand; its “Talk it over” puts the discussion points on the host screen and every phone')
+  step('The remote has the answer in hand; its “Talk it over” shows the discussion points on the remote alone')
   {
     const answerCard = remote.page.getByRole('region', { name: 'The answer' })
     await expect(answerCard.getByText(q1.question.why)).toBeVisible()
@@ -986,9 +992,10 @@ try {
     await expect(hostSwitch).toHaveAttribute('aria-pressed', 'true')
     await host.keyboard.press('d')
     await expect(hostSwitch).toHaveAttribute('aria-pressed', 'false')
-    await expect(host.getByRole('heading', { name: 'Talk it over' })).toHaveCount(0)
+    await expect(host.getByText('Talk it over', { exact: true })).toHaveCount(0)
     await expect(host.getByRole('button', { name: /^Next question/ })).toBeVisible()
-    await expect(ana.page.getByRole('region', { name: 'Discussion points' })).toHaveCount(0)
+    await expect(ana.page.getByText('Talk it over with the room.')).toHaveCount(0)
+    await expect(remote.page.getByRole('region', { name: 'Discussion points' })).toHaveCount(0)
     await expect(remoteSwitch).toHaveAttribute('aria-pressed', 'false')
     await expect(remoteNext('Next question')).toBeEnabled()
     await remoteSwitch.click()
@@ -997,7 +1004,7 @@ try {
     await expect(host.getByRole('button', { name: /^Talk it over/ })).toBeVisible()
     // Its next button follows: talk first, then the next question.
     await remoteNext('Talk it over').click()
-    await expect(host.getByRole('heading', { name: 'Talk it over' })).toBeVisible()
+    await expect(host.getByText('Talk it over', { exact: true })).toBeVisible()
     await remoteNext('Next question').click()
   }
 
@@ -1306,6 +1313,26 @@ try {
   await expect(host.getByRole('button', { name: 'Host remote', exact: true })).toBeVisible()
   await remote.page.reload()
   await expect(remote.page.getByRole('heading', { name: 'Scan the code on the host screen' })).toBeVisible()
+
+  step('With no remote, nobody would see the discussion points: Next on a reveal goes straight on')
+  {
+    await bart.page.getByRole('button', { name: 'Join the game' }).click()
+    await expect(host.getByRole('button', { name: 'Start the game' })).toBeEnabled()
+    await host.keyboard.press('Space')
+    await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+    await host.keyboard.press('Space')
+    await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
+    const { card } = await onScreen(host)
+    if (cardDiscuss(card).length === 0) problems.push(`${card.question.id} has no discussion points to skip`)
+    await answer(bart, card, true)
+    await expect.poll(async () => (await onScreen(host)).phase).toBe('reveal')
+    await expect(host.getByRole('button', { name: /^(Next question|Leaderboard)/ })).toBeVisible()
+    await expect(host.getByRole('button', { name: /^Talk it over/ })).toHaveCount(0)
+    await host.keyboard.press('Space')
+    await expect.poll(async () => (await onScreen(host)).phase).not.toBe('reveal')
+    await expect(host.getByText('Talk it over', { exact: true })).toHaveCount(0)
+    await expect(bart.page.getByText('Talk it over with the room.')).toHaveCount(0)
+  }
 } catch (error) {
   failed = true
   console.error(error)

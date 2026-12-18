@@ -256,7 +256,7 @@ function SettingsPanel({
           <Toggle
             on={settings.discuss}
             label="Discussion points"
-            title={settings.discuss ? 'On: talk it over after each answer' : 'Off: straight on to the next question'}
+            title={settings.discuss ? 'On: talk it over after each answer, with the points on the host remote' : 'Off: straight on to the next question'}
             onChange={(on) => onSettings({ discuss: on })}
             className="text-[0.6rem]"
           />

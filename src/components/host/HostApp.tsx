@@ -22,7 +22,6 @@ import {
   ROUND_LOOKS,
   roundPoints,
   talkComesNext,
-  talkingPoints,
   timeLeft,
 } from '../../state/gameReducer.ts'
 import { Announcer, useAnnouncer } from '../../state/useAnnouncer.tsx'
@@ -431,8 +430,9 @@ export default function HostApp() {
       say(`Time’s up. The answer: ${cardAnswerLabel(card)}.`)
     }
     if (state.phase === 'reveal' && state.talk && !before.talk) {
+      // The points themselves are only on the host remote: the room just hears it's time to talk.
       playWhoosh()
-      say(`Discussion points. ${(talkingPoints(state) ?? []).join(' ')}`)
+      say('Talk it over.')
     }
     // Skipped: a quick sweep away.
     if (before.phase === 'question' && state.history.length > before.history.length && state.history.at(-1)?.skipped) playUndo()
@@ -548,7 +548,8 @@ export default function HostApp() {
       act({ type: 'AWARDS', book: AWARD_BOOK })
       return
     }
-    act({ type: 'NEXT', now: Date.now() })
+    // The discussion points are only on the host remote, so without one connected there's no stop to talk.
+    act({ type: 'NEXT', now: Date.now(), talk: remoteOnline })
   }
   const togglePause = () => {
     if (state.phase !== 'question') return
@@ -678,8 +679,7 @@ export default function HostApp() {
         lastInRound={state.index + 1 >= count}
         finalCatch={isFinalCatch(state)}
         talk={state.phase === 'reveal' && state.talk}
-        talkNext={talkComesNext(state)}
-        discuss={talkingPoints(state) ?? []}
+        talkNext={talkComesNext(state) && remoteOnline}
         onPause={togglePause}
         onResume={togglePause}
         onSkip={skip}
@@ -751,7 +751,7 @@ export default function HostApp() {
             onClick={toggleDiscussion}
             aria-pressed={state.settings.discuss}
             aria-label="Discussion points (D)"
-            title={state.settings.discuss ? 'Discussion points are on (D)' : 'Discussion points are off (D)'}
+            title={state.settings.discuss ? 'Discussion points are on, on the host remote (D)' : 'Discussion points are off (D)'}
             className={`rounded-[0.5rem] border p-[0.4rem] ${state.settings.discuss ? 'border-strong bg-panel text-strong' : 'border-line bg-panel text-dim hover:text-ink'}`}
           >
             <MessagesSquare className="h-[1rem] w-[1rem]" aria-hidden="true" />

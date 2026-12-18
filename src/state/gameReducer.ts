@@ -174,7 +174,15 @@ export type GameAction =
    * the leaderboard), wager → the Final Catch, leaderboard → next round,
    * and in the ceremony, the next award.
    */
-  | { type: 'NEXT'; now: number }
+  | {
+      type: 'NEXT'
+      now: number
+      /**
+       * false: no discussion step after this reveal, even with discussion points on. The points are
+       * only ever shown on the host remote, so with no remote connected there's nobody to read them.
+       */
+      talk?: boolean
+    }
   /** A phone's Final Catch wager, in points (the first one counts; more than allowed is cut down to the most allowed). */
   | { type: 'WAGER'; playerId: string; amount: number }
   /** After the final standings: decide the awards (named as in data/awards.json) and start the ceremony. */
@@ -395,8 +403,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           // "Next" while the timer runs means: stop here and show the answer.
           return reveal(state)
         case 'reveal':
-          // With discussion points on, the room talks the question over first.
-          if (talkComesNext(state)) return { ...state, talk: true }
+          // With discussion points on (and the host remote there to show them), the room talks the question over first.
+          if (action.talk !== false && talkComesNext(state)) return { ...state, talk: true }
           return afterQuestion({ ...state, talk: false }, action.now)
         case 'wager':
           // Wagers close; anyone who hasn't wagered plays the Final Catch for its points alone.

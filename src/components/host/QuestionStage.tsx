@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleCheck, Flag, MessageCircleQuestionMark, MessagesSquare, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
+import { Check, ChevronRight, CircleCheck, Flag, MessagesSquare, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Card } from '../../state/deck.ts'
 import { cardAnswer, cardContent, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
@@ -19,8 +19,9 @@ import { VERDICT_LOOK } from '../ui/Verdict.tsx'
  * the left is busy with an email or a pop-up; after time is up it holds how
  * the room answered, the tells and the why. The left stays put between the
  * two, so the reveal's callouts land on exactly what the room was just
- * looking at. With discussion points on, Next on the reveal swaps the right
- * side for a few questions to talk over, with the lure still in view.
+ * looking at. With discussion points on, Next on the reveal pauses there for
+ * the room to talk it over: the points themselves are only on the host
+ * remote, for whoever runs the game, so the big screen just says so.
  */
 export function QuestionStage(props: {
   card: Card
@@ -44,12 +45,10 @@ export function QuestionStage(props: {
   onNext: () => void
   /** This is the Final Catch, the question everyone wagered on. */
   finalCatch?: boolean
-  /** The discussion points are showing (after the reveal). */
+  /** The room is talking it over (after the reveal; the points are on the host remote). */
   talk?: boolean
-  /** The next Next brings up the discussion points. */
+  /** The next Next stops to talk it over. */
   talkNext?: boolean
-  /** This question's discussion points. */
-  discuss?: readonly string[]
 }) {
   const { card, revealed } = props
   const q = card.question
@@ -90,15 +89,14 @@ export function QuestionStage(props: {
         </section>
 
         <aside className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {revealed && props.talk ? (
-            <DiscussPanel points={props.discuss ?? []} why={q.why} lastInRound={props.lastInRound} onNext={props.onNext} />
-          ) : revealed ? (
+          {revealed ? (
             <RevealPanel
               card={card}
               answers={props.answers}
               playerCount={props.players.length}
               lastInRound={props.lastInRound}
-              talkNext={props.talkNext ?? false}
+              talking={props.talk ?? false}
+              talkNext={!props.talk && (props.talkNext ?? false)}
               onNext={props.onNext}
             />
           ) : (
@@ -300,7 +298,9 @@ function RevealPanel(props: {
   answers: Readonly<Record<string, Answer>>
   playerCount: number
   lastInRound: boolean
-  /** Next brings up the discussion points. */
+  /** The room is talking it over: the points are on the host remote. */
+  talking: boolean
+  /** Next stops to talk it over. */
   talkNext: boolean
   onNext: () => void
 }) {
@@ -317,6 +317,12 @@ function RevealPanel(props: {
       {/* Everything here is sized in em, so a long "why" shrinks it a little instead of pushing Next off the screen. */}
       <FitBox fitKey={`${q.id}:answer`} min={0.75} className="text-[1rem]">
         <div className="flex flex-col gap-[0.55em]">
+          {props.talking && (
+            <p role="status" className="anim-rise-in flex items-center gap-[0.4em] self-start rounded-full border border-strong bg-panel px-[0.75em] py-[0.15em] text-[1.1em] font-black text-strong">
+              <MessagesSquare className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+              Talk it over
+            </p>
+          )}
           {verdict && (
             <p className={`anim-rise-in flex items-center gap-[0.4em] self-start rounded-full px-[0.75em] py-[0.15em] text-[1.25em] font-black ${verdict.fill}`}>
               <verdict.Icon className="h-[1.2em] w-[1.2em]" aria-hidden="true" />
@@ -366,47 +372,6 @@ function RevealPanel(props: {
             <ChevronRight className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
           </>
         )}
-      </Button>
-    </section>
-  )
-}
-
-/**
- * Discussion points: a few open questions for the instructor to put to the
- * room, with the lure and its callouts still on the left to point at. The
- * lesson stays at the bottom, to come back to.
- */
-function DiscussPanel(props: { points: readonly string[]; why: string; lastInRound: boolean; onNext: () => void }) {
-  return (
-    <section aria-label="Discussion points" className="flex min-h-0 flex-1 flex-col gap-[0.5rem] overflow-hidden pt-[0.3rem]">
-      <FitBox fitKey={`talk:${props.points.join('|')}`} min={0.75} className="text-[1rem]">
-        <div className="flex flex-col gap-[0.7em]">
-          <h2 className="anim-rise-in flex items-center gap-[0.4em] text-[1.35em] leading-tight font-black tracking-tight">
-            <MessagesSquare className="h-[1.1em] w-[1.1em] text-strong" aria-hidden="true" />
-            Talk it over
-          </h2>
-          <ul className="flex flex-col gap-[0.55em]">
-            {props.points.map((point, i) => (
-              <li
-                key={i}
-                className="anim-rise-in flex gap-[0.6em] rounded-[0.7em] border border-line bg-panel/90 px-[0.9em] py-[0.7em] text-[1.1em] leading-snug font-semibold"
-                style={{ animationDelay: `${0.15 + i * 0.25}s` }}
-              >
-                <MessageCircleQuestionMark className="mt-[0.1em] h-[1.2em] w-[1.2em] shrink-0 text-strong" aria-hidden="true" />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-[0.8em] leading-snug text-dim">
-            <span className="font-bold text-strong">The lesson: </span>
-            {props.why}
-          </p>
-        </div>
-      </FitBox>
-
-      <Button variant="primary" size="xl" className="h-[2.1rem]! shrink-0 self-end text-[0.95rem]!" onClick={props.onNext}>
-        {props.lastInRound ? 'Leaderboard' : 'Next question'}
-        <ChevronRight className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
       </Button>
     </section>
   )

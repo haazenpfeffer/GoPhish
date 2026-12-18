@@ -86,7 +86,7 @@ export interface RemoteState {
   of: number
   /** Once time is up: the right answer in words, and how the room did. */
   reveal: { answer: string; right: number; answered: number; why: string } | null
-  /** The discussion points, while the host screen shows them. */
+  /** The discussion points, while the room talks it over. Only the host remote ever shows them. */
   discuss: string[] | null
   /** Whether discussion points are switched on. */
   discussOn: boolean

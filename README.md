@@ -118,7 +118,8 @@ how many.
    which categories, and Roast mode (the teasing awards at the end). At the
    top, the **company** button sets the questions at your own organization
    (see [Your own company](#your-own-company)), **Discussion points** (on to
-   start with) adds a moment to talk after each answer, and while there are
+   start with) adds a moment to talk after each answer, with the points on
+   your [host remote](#the-host-remote), and while there are
    generated questions nobody has reviewed yet, **Include beta questions** adds
    them (they’re left out otherwise). To run
    the game from your own phone instead of the laptop, see
@@ -138,12 +139,15 @@ how many.
    text on request, for anyone who can’t read the projector. When time is up
    (or everyone connected has answered, plus two seconds) the reveal shows
    how the room answered, numbered callouts on the question, and the lesson.
-   With discussion points on, the next **Space** shows **Talk it over**: two
-   open questions for the room (on the big screen and every phone), beside
-   the question and its lesson. Talk it through, then **Space** for the next
-   question. For a quicker game, switch discussion points off at any point
-   (**D**, the speech-bubble button at the top right, or the host remote);
-   the game then goes straight from the answer to the next question. A story’s parts
+   With discussion points on and the host remote connected, the next
+   **Space** stops on **Talk it over**: the big screen keeps the answer and
+   the lesson up, phones say it’s time to talk, and the two open questions to
+   put to the room are on the host remote alone, for you to read out. Talk it
+   through, then **Space** for the next question. With no remote connected
+   there’s no stop, since nobody would see the points. For a quicker game,
+   switch discussion points off at any point (**D**, the speech-bubble button
+   at the top right, or the host remote); the game then goes straight from
+   the answer to the next question. A story’s parts
    come one after another, labeled “Part 1 of 3” and so on. After each round
    comes the leaderboard; everyone sees their own place on their phone.
 6. **The Final Catch** is the last question of the game, always a hard one.
@@ -211,7 +215,8 @@ and scan its QR code with your phone’s camera. Your phone becomes the remote:
   Show the answer now, Talk it over, Next question, Next round, First award…)
 - **Pause**/**Resume**, and **Skip** (tap twice, so a stray tap can’t skip)
 - the question and the time left; at the reveal, **the answer** and the
-  lesson; then the discussion points, large, to read out
+  lesson; then the discussion points, large, to read out (only the remote
+  shows them, never the big screen or the players’ phones)
 - **Discussion points** on and off, the host screen’s **sound**, and **End
   game** (with a confirmation)
 - in the lobby, the players, with a way to remove someone (tap twice); after
@@ -352,8 +357,9 @@ npm run test:browser
   every round and every question type (answers, a reload while locked in,
   pause, skip, Look closer, rank-it with Undo, dead wrong answers, a picture
   question, reveals, leaderboards), a two-part story whose last part is the
-  Final Catch, the wagers (won, lost and the 500 minimum), the discussion
-  points after every reveal (and D switching them off), the
+  Final Catch, the wagers (won, lost and the 500 minimum), a stop to talk
+  it over after every reveal (the points on the remote, never on the big
+  screen or a phone; no stop once the remote is gone; D switching them off), the
   whole awards ceremony with each phone’s award, the host’s Ko-fi reminder,
   Play again, and New game. Along the way the host remote pairs by its QR
   code (a spent code is refused, a fresh one moves it to another phone),
@@ -381,7 +387,7 @@ or through Cloudflare’s relay when the network keeps devices apart. Details in
 | Folder | What’s in it |
 | :--- | :--- |
 | `src/components/host/` | The host screen (lobby, round title card, question and reveal, leaderboard, Final Catch wagers, awards) |
-| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result, discussion points, wager, your award) |
+| `src/components/play/` | The phone screens (join form, fish picker, answer buttons, Look closer, result, wager, your award) |
 | `src/components/remote/` | The host remote (`/remote`), the instructor’s phone |
 | `src/components/mockups/` | What a question shows (email, raw headers, pop-up, story card, option tiles, picture answers) and the reveal’s numbered callouts |
 | `src/components/ui/` | Shared pieces: buttons, the fish, the logo, the life in the water and screen transitions (`OceanLife.tsx`) |

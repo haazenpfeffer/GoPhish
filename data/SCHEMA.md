@@ -43,7 +43,7 @@ build runs it too, so a broken question can never reach the live site.
 | `tells` | phish-or-legit and spot-the-tell (any type may have them) | The numbered callouts the reveal draws on the mock-up: `{ "anchor": "replyTo", "text": "Replies go to Gmail…" }`. For a phishing email these are the red flags; for a legit one, the reasons it checks out; for which-url, one per address. |
 | `why` | yes | One or two sentences a non-technical person can repeat to a coworker. No jargon without a plain-English gloss. |
 | `source` | no | An `https://` address for any statistic in `why`, so it can be checked and updated. `null` if there is none. |
-| `discuss` | yes, in practice | One to three **discussion points**, shown after the reveal when the lobby's Discussion points switch is on: short, open questions for the room. See [Discussion points](#discussion-points). |
+| `discuss` | yes, in practice | One to three **discussion points**, shown on the host remote after the reveal when the lobby's Discussion points switch is on (never on the big screen or the phones): short, open questions for the instructor to put to the room. See [Discussion points](#discussion-points). |
 | `reviewed` | generated questions | `false` until a person has checked the question. The game leaves unreviewed questions out unless the lobby says otherwise. Set it to `true` (or delete the field) once checked. |
 | `stages` | no (scenarios only) | Makes the scenario a **story**: one or two more parts after it. See [Stories](#stories-scenarios-in-parts). |
 | `impostor` | no (which-url and multiple-choice) | `true` for a “which one is the fake?” question. It has no `deadWrong`. See [Pick the impostor](#pick-the-impostor). |
@@ -440,7 +440,9 @@ points at its text. People’s names and other companies are left alone.
 ## Discussion points
 
 `discuss` holds one to three short questions (160 characters at most each)
-for the instructor to put to the room after the reveal. Every question in the
+for the instructor to put to the room after the reveal. Only the host remote
+shows them, so the instructor reads them out; the big screen and the phones
+just say it's time to talk. Every question in the
 bank has two; a question without any just goes straight on. They're open
 questions, not quiz questions: nobody scores, and there's no right answer.
 

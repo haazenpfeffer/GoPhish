@@ -62,12 +62,19 @@ describe('discussion points', () => {
     expect(talkComesNext(state)).toBe(true)
   })
 
-  it('reach every phone while they show, and only then', () => {
+  it('are skipped when the host says there is no remote to show them on', () => {
+    const state = gameReducer(onReveal(), { type: 'NEXT', now: T0 + 2000, talk: false })
+    expect(state).toMatchObject({ phase: 'question', talk: false, index: 1 })
+  })
+
+  it('never reach the phones: they only hear it is time to talk', () => {
     const roster: RosterEntry[] = [{ token: 'token-p0-1234', id: 'p0', name: 'Ana', fish: 'koi', online: true, relayed: false }]
     const reveal = onReveal()
-    expect(buildPhoneState({ game: reveal, room: 'BCDF', roster, token: 'token-p0-1234', now: T0 }).discuss).toBeNull()
+    expect(buildPhoneState({ game: reveal, room: 'BCDF', roster, token: 'token-p0-1234', now: T0 }).talking).toBe(false)
     const talking = gameReducer(reveal, { type: 'NEXT', now: T0 })
-    expect(buildPhoneState({ game: talking, room: 'BCDF', roster, token: 'token-p0-1234', now: T0 }).discuss).toEqual(POINTS)
+    const phone = buildPhoneState({ game: talking, room: 'BCDF', roster, token: 'token-p0-1234', now: T0 })
+    expect(phone.talking).toBe(true)
+    for (const point of POINTS) expect(JSON.stringify(phone)).not.toContain(point)
   })
 
   it('come after a story’s last part only', () => {

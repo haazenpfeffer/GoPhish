@@ -18,7 +18,7 @@ import { OPTION_COUNT, OPTION_LETTERS, type QuestionContent, type QuestionType }
 import { type CardOption, cardAnswer, cardContent, cardAnswerLabel, cardOptions, cardPrompt, placedRight } from '../state/deck.ts'
 import { awardShown, ceremonySteps } from '../state/awards.ts'
 import type { GameState } from '../state/gameReducer.ts'
-import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, rankedPlayers, roundPoints, standings, talkingPoints, timeLeft } from '../state/gameReducer.ts'
+import { currentCard, currentRound, isLastRound, lastPlayed, onFinalCatch, rankedPlayers, roundPoints, standings, timeLeft } from '../state/gameReducer.ts'
 import type { Phase, Tier } from '../state/rules.ts'
 import { maxWager } from '../state/scoring.ts'
 import { playerStats } from '../state/stats.ts'
@@ -123,8 +123,8 @@ export interface PhoneState {
   mine: { choice: string; report: boolean } | null
   /** Once time is up: the right answer, the why, and how this phone did. */
   reveal: PhoneReveal | null
-  /** After a reveal, while the host screen shows them: the discussion points, to read up close. */
-  discuss: string[] | null
+  /** After a reveal, while the room talks it over. The points themselves are only for the host remote. */
+  talking: boolean
   /** On the leaderboard: this phone's place. */
   standing: PhoneStanding | null
   /** Before and during the Final Catch: this phone's wager. */
@@ -354,7 +354,7 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
             }
           })()
         : null,
-    discuss: talkingPoints(game),
+    talking: game.phase === 'reveal' && game.talk,
     standing: game.phase === 'leaderboard' ? standingOf(game, you) : null,
     wager:
       catching && me && !me.late
