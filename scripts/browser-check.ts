@@ -19,7 +19,9 @@
  * an answer before the reveal. Then the Final Catch (everyone wagers first,
  * and wins or loses it), the awards ceremony (one award each, the top score
  * last, each phone showing its own), Play again (same players, new
- * questions) and New game (an empty room). After every reveal, the
+ * questions) and New game (an empty room). The game is played set at the
+ * host's own company (Example Org, chosen in the lobby's Company setting):
+ * no screen ever names Bluegrass Freight. After every reveal, the
  * discussion points show on the host screen and the phones. The host remote
  * pairs by its QR code (the key leaves the address, a spent code is refused,
  * a fresh one moves the remote to another phone), follows the host screen
@@ -34,6 +36,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
+import { rebrandQuestion } from '../src/questions/rebrand.ts'
 import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
 import { type Card, cardAnswer, cardDeadWrong, cardDiscuss, cardOptions, cardPrompt, toCards } from '../src/state/deck.ts'
 import { deadWrongPenalty, maxWager, SCORING } from '../src/state/scoring.ts'
@@ -42,6 +45,8 @@ import { MAX_PLAYERS } from '../src/state/rules.ts'
 import { SUPPORT_URL, SUPPORT_WORDS } from '../src/utils/support.ts'
 
 const ROOT = join(import.meta.dirname, '..')
+/** The host's own company, set in the lobby: the game is played with every question set there (a domain reserved for examples). */
+const COMPANY = { domain: 'example.org', name: 'Example Org' }
 const SHOTS = join(ROOT, 'test-results', 'browser-check')
 const PORT = 5198
 const BASE = `http://localhost:${PORT}`
@@ -235,7 +240,8 @@ async function checkReveal(host: Page, card: Card) {
  * The questions this check plays, all eight types, by round (easy, medium,
  * hard), read from the bank's files (generated ones included). Options are
  * shown in a few fixed shuffles, so the letters on screen differ from the
- * bank's. A story becomes one card per part, one after another.
+ * bank's. A story becomes one card per part, one after another. Every one is
+ * set at COMPANY, the company chosen in the lobby.
  */
 function fixedDeal(rounds: string[][]): Card[][] {
   const bank = new Map<string, Question>()
@@ -256,8 +262,10 @@ function fixedDeal(rounds: string[][]): Card[][] {
   const steady = () => 0.4
   return rounds.map((ids) =>
     ids.flatMap((id, i) => {
-      const found = bank.get(id)
-      if (!found) throw new Error(`The check plays ${id}, which isn't in the bank`)
+      const written = bank.get(id)
+      if (!written) throw new Error(`The check plays ${id}, which isn't in the bank`)
+      // Set at the company chosen in the lobby, as the host screen deals them.
+      const found = rebrandQuestion(written, COMPANY)
       if (found.stages) return toCards(found, steady)
       // A dealt card never carries "reviewed" (see toCard).
       const { reviewed: _, ...question } = found
@@ -421,6 +429,36 @@ try {
     await expect(count).toHaveText(before)
     for (let i = 0; i < all - 1; i++) await categories.nth(i).click()
     for (let i = 0; i < all; i++) await expect(categories.nth(i)).toHaveAttribute('aria-pressed', 'true')
+  }
+
+  step('Company: the host’s own email domain (a web address is tidied to it) replaces Bluegrass Freight in the questions')
+  {
+    await settings.getByRole('button', { name: 'Company: Bluegrass Freight' }).click()
+    const dialog = host.getByRole('dialog', { name: 'Your company' })
+    const domain = dialog.getByLabel('Email domain')
+    const use = dialog.getByRole('button', { name: /^Use / })
+    await expect(domain).toBeFocused()
+    await expect(use).toBeDisabled()
+    await domain.fill('not a domain')
+    await expect(dialog.getByText(/^That doesn’t look like a domain/)).toBeVisible()
+    await expect(use).toBeDisabled()
+    await domain.fill(`https://www.${COMPANY.domain.toUpperCase()}/about`)
+    await expect(dialog.getByText(`Using ${COMPANY.domain}.`)).toBeVisible()
+    await expect(dialog.getByText(`you@${COMPANY.domain}`)).toBeVisible()
+    await expect(dialog.getByText(/exampel\[\.\]org/)).toBeVisible()
+    // The name starts from the domain, and can be changed.
+    await expect(use).toHaveText('Use Example')
+    await dialog.getByLabel('Company name').fill(COMPANY.name)
+    await expect(use).toHaveText(`Use ${COMPANY.name}`)
+    // On a projector's 1280×720, all of it shows without scrolling, the preview included.
+    await expect(dialog.getByText(/^They only ever show as text/)).toBeInViewport({ ratio: 1 })
+    await fitsWindow(host, 'Company dialog')
+    await shot(host, 'host-1c-company')
+    await use.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(settings.getByRole('button', { name: `Company: ${COMPANY.name}` })).toBeVisible()
+    await fitsWindow(host, 'Lobby with a company')
+    await cardsFit(host, 'Lobby with a company')
   }
 
   step('Sound: the speaker button and the M key switch the host screen’s sound off and on')
@@ -590,10 +628,11 @@ try {
   await expect(host.getByRole('region', { name: 'Players' }).getByText('Ana B', { exact: true })).toBeVisible()
   await shot(host, 'host-3-lobby')
 
-  step('The host screen reloads in the lobby and keeps its room and players')
+  step('The host screen reloads in the lobby and keeps its room, its players and its company')
   await host.reload()
   await expect(host.getByRole('img', { name: `Room code ${code.split('').join(' ')}` })).toBeVisible()
   for (const name of ['Ana B', 'ana2', 'Bartholomew Jon']) await expect(host.getByRole('region', { name: 'Players' }).getByText(name, { exact: true })).toBeVisible()
+  await expect(settings.getByRole('button', { name: `Company: ${COMPANY.name}` })).toBeVisible()
   // The phones notice the host screen went away and connect again by themselves.
   await expect(host.getByRole('contentinfo').getByText('3 of 24 phones connected')).toBeVisible({ timeout: 45_000 })
   await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
@@ -693,6 +732,12 @@ try {
   step('A phone and then the host screen reload mid-game; both, and the remote, pick up where they were')
   await twin.page.reload()
   await expect(twin.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
+  // The questions the host screen dealt are set at the company chosen in the lobby.
+  {
+    const dealt = await host.evaluate((key) => JSON.stringify((JSON.parse(localStorage.getItem(key) ?? 'null') as { game: { rounds: unknown } }).game.rounds), SAVED_GAME)
+    if (/bluegrass|freigth/i.test(dealt)) problems.push('The dealt questions still name Bluegrass Freight, with the company set to Example Org')
+    console.log(`    the dealt game names ${COMPANY.name} or ${COMPANY.domain} ${dealt.split(COMPANY.name).length + dealt.split(COMPANY.domain).length - 2} times, Bluegrass Freight never`)
+  }
   // Just before the host screen reloads, the check swaps the dealt questions for a fixed set
   // covering every type (the reload then reads them back from the saved game, checks and all).
   // Round 2 has a picture question (pick the impostor); the Final Catch is the last part of a two-part story.
@@ -780,6 +825,8 @@ try {
     // Impostor questions have no dead wrong answer.
     const dead = pick && cardDeadWrong(card) !== null && picks++ % 2 === 0
     await neverNamed([host, ana.page], `Question ${id}`)
+    for (const page of [host, ana.page]) await expect(page.locator('body')).not.toContainText(/bluegrass|freigth/i)
+    if (JSON.stringify(card.question.content).includes(COMPANY.name)) await expect(host.locator('main')).toContainText(COMPANY.name)
     const scale = await mockupFits(host, `Question ${id}`)
     await fitsWindow(host, `Question ${id}`)
     await cardsFit(host, `Question ${id}`)
@@ -1223,6 +1270,11 @@ try {
   await expect(ana.page.getByRole('button', { name: 'Join the game' })).toBeEnabled()
   await shot(ana.page, 'phone-22-room-cleared')
   await expect(host.getByText(/^This game: /)).toBeVisible()
+
+  step('Back to Bluegrass Freight from the Company setting')
+  await settings.getByRole('button', { name: `Company: ${COMPANY.name}` }).click()
+  await host.getByRole('dialog', { name: 'Your company' }).getByRole('button', { name: 'Back to Bluegrass Freight' }).click()
+  await expect(settings.getByRole('button', { name: 'Company: Bluegrass Freight' })).toBeVisible()
 
   step('Ana joins again with one tap; End game from the top corner also goes back to the lobby')
   await ana.page.getByRole('button', { name: 'Join the game' }).click()

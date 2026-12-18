@@ -5,6 +5,7 @@ import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/
 import { buildRemoteState, remoteStep } from '../../net/remote.ts'
 import { type PlayerMessage, type RoomHost, type RoomPace, useRoomHost } from '../../net/useRoomHost.ts'
 import { BANK } from '../../questions/bank.ts'
+import { HOUSE, rebrandBank } from '../../questions/rebrand.ts'
 import { AWARD_BOOK } from '../../state/awardBook.ts'
 import { ceremonySteps } from '../../state/awards.ts'
 import { DRUMROLL_MS } from '../../state/rules.ts'
@@ -63,6 +64,7 @@ import { HostFooter } from './HostFooter.tsx'
 import { LeaderboardScreen } from './LeaderboardScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
 import { QuestionStage } from './QuestionStage.tsx'
+import { CompanyDialog } from './CompanyDialog.tsx'
 import { RemoteDialog } from './RemoteDialog.tsx'
 import { RoundIntro } from './RoundIntro.tsx'
 import { SupportDialog } from './SupportDialog.tsx'
@@ -82,10 +84,16 @@ const IDLE_MS = 30 * 60_000
 /** Once every connected player has answered, the timer stops this long after the last answer. */
 const GRACE_MS = 2000
 
-/** Whether a key press belongs to a text box or button that has the focus (so it isn't a game shortcut). */
-function typingOrPressing(target: EventTarget | null): boolean {
+/**
+ * Whether a key press belongs to a text box or button that has the focus (so it isn't a game shortcut).
+ * `clicked`: the focus got there from a click or tap (a lobby setting, or the button a dialog closed by a
+ * click hands it back to). Such a button leaves Space and Enter to the game, so the instructor's next
+ * Space starts the game rather than pressing that button again; one reached with the keyboard keeps them.
+ */
+function typingOrPressing(target: EventTarget | null, clicked = false): boolean {
   if (!(target instanceof HTMLElement)) return false
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName)
+  if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return true
+  return ['BUTTON', 'A'].includes(target.tagName) && !clicked
 }
 
 /**
@@ -125,6 +133,10 @@ export default function HostApp() {
    * with the key on screen right now.
    */
   const [pairKey, setPairKey] = useState<string | null>(null)
+  /** The lobby's Company setting is open. */
+  const [companyOpen, setCompanyOpen] = useState(false)
+  /** The focused button got the focus from a click or tap, not the keyboard (see `typingOrPressing`). */
+  const clickedFocus = useRef(false)
 
   /** A short message across the top of the screen (someone left), cleared after a few seconds. */
   const [notice, setNotice] = useState<string | null>(null)
@@ -159,8 +171,10 @@ export default function HostApp() {
       const phone = ready.find((p) => p.token === token)
       return phone ? [{ id: phone.id, name: phone.name, fish: phone.fish }] : []
     })
-    // Deal every question of the game now: shuffled, from the settings' categories, no repeats.
-    const deal = dealGame(BANK, latest().settings, Math.random, avoid)
+    // Deal every question of the game now: shuffled, from the settings' categories, no repeats,
+    // and set at the host's own company when one is chosen (the phones get them as dealt).
+    const settings = latest().settings
+    const deal = dealGame(rebrandBank(BANK, settings.company), settings, Math.random, avoid)
     if (deal.plan.length === 0) {
       say('No questions match these settings. Switch on more categories.')
       return
@@ -550,6 +564,21 @@ export default function HostApp() {
   const keys = useRef({ next, togglePause, skip, toggleSound, toggleDiscussion, muted })
   keys.current = { next, togglePause, skip, toggleSound, toggleDiscussion, muted }
   useEffect(() => {
+    // How the focus got where it is: from a click or tap, or from the keyboard (Tab, or a dialog
+    // closed with a key). The browser can't say by the time a key is pressed, so it's noted as it moves.
+    let pointer = false
+    const onPointer = () => {
+      pointer = true
+    }
+    const onAnyKey = () => {
+      pointer = false
+    }
+    const onFocus = () => {
+      clickedFocus.current = pointer
+    }
+    window.addEventListener('pointerdown', onPointer, true)
+    window.addEventListener('keydown', onAnyKey, true)
+    window.addEventListener('focusin', onFocus, true)
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       // An open dialog keeps its keys to itself.
@@ -561,9 +590,11 @@ export default function HostApp() {
         toggleFullscreen()
         return
       }
-      // Space and Enter on a focused button already press that button; only otherwise are they "next".
-      if ((e.key === ' ' || e.key === 'Enter') && !typingOrPressing(e.target)) {
+      // Space and Enter on a button reached with the keyboard press that button; otherwise they are "next".
+      if ((e.key === ' ' || e.key === 'Enter') && !typingOrPressing(e.target, clickedFocus.current)) {
         e.preventDefault()
+        // A clicked button still has the focus: let it go, so it isn't pressed as the key comes up.
+        if (e.target instanceof HTMLElement && e.target !== document.body) e.target.blur()
         keys.current.next()
         return
       }
@@ -587,7 +618,12 @@ export default function HostApp() {
       }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onPointer, true)
+      window.removeEventListener('keydown', onAnyKey, true)
+      window.removeEventListener('focusin', onFocus, true)
+    }
   }, [toggleFullscreen])
 
   // ---- what's on screen ------------------------------------------------------------------
@@ -618,6 +654,7 @@ export default function HostApp() {
         dealt={dealt}
         unreviewed={UNREVIEWED}
         onSettings={(change) => act({ type: 'CONFIGURE', settings: change })}
+        onCompany={() => setCompanyOpen(true)}
         onRemove={(id) => removePlayer(id, true)}
         onStart={() => startGame()}
       />
@@ -788,6 +825,17 @@ export default function HostApp() {
       )}
 
       {support && state.phase === 'awards' && <SupportDialog onClose={() => setSupport(false)} />}
+
+      {companyOpen && state.phase === 'lobby' && (
+        <CompanyDialog
+          company={state.settings.company}
+          onSave={(company) => {
+            act({ type: 'CONFIGURE', settings: { company } })
+            say(company ? `Questions set at ${company.name}.` : `Questions set at ${HOUSE.name} again.`)
+          }}
+          onClose={() => setCompanyOpen(false)}
+        />
+      )}
 
       {pairKey !== null && (
         <RemoteDialog

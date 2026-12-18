@@ -6,12 +6,14 @@
  *
  *   npm run validate
  *
- * The checks themselves are in src/questions/validate.ts; the fields are
- * explained in data/SCHEMA.md.
+ * The checks themselves are in src/questions/validate.ts (and, for setting the
+ * questions at your own company, rebrandCheck.ts); the fields are explained in
+ * data/SCHEMA.md.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { rebrandProblems } from '../src/questions/rebrandCheck.ts'
 import { validateBank, type BankFile } from '../src/questions/validate.ts'
 import { checkAwardBook } from '../src/state/awards.ts'
 
@@ -42,6 +44,8 @@ for (const path of jsonFiles(QUESTIONS)) {
   }
 }
 problems.push(...validateBank(files))
+// And every question still works when set at someone's own company (the lobby's Company setting).
+problems.push(...rebrandProblems(files))
 
 // The awards' names and descriptions (data/awards.json) are checked here too.
 const AWARDS = join(ROOT, 'data', 'awards.json')

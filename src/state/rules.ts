@@ -3,6 +3,7 @@
  * categories and the lobby settings. Holds no question data, so the phone
  * uses it too (its download must never contain questions or answers).
  */
+import { type Company, readCompany } from '../questions/company.ts'
 
 /** The most phones a room takes. The 25th is turned away with a friendly message. */
 export const MAX_PLAYERS = 24
@@ -112,6 +113,12 @@ export interface GameSettings {
    * switched on and off at any point, mid-game too.
    */
   discuss: boolean
+  /**
+   * The host's own company, to set the questions at instead of the made-up
+   * Bluegrass Freight (its name, its domain and lookalikes of it). Null:
+   * Bluegrass Freight. Applied as a game is dealt (questions/rebrand.ts).
+   */
+  company: Company | null
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
@@ -122,6 +129,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   roast: true,
   unreviewed: false,
   discuss: true,
+  company: null,
 }
 
 const isIn = <T>(list: readonly T[], value: unknown): value is T => (list as readonly unknown[]).includes(value)
@@ -138,6 +146,7 @@ export function readSettings(value: unknown): GameSettings {
     roast: typeof s.roast === 'boolean' ? s.roast : DEFAULT_GAME_SETTINGS.roast,
     unreviewed: typeof s.unreviewed === 'boolean' ? s.unreviewed : DEFAULT_GAME_SETTINGS.unreviewed,
     discuss: typeof s.discuss === 'boolean' ? s.discuss : DEFAULT_GAME_SETTINGS.discuss,
+    company: readCompany(s.company),
   }
 }
 

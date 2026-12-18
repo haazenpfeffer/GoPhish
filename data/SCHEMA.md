@@ -414,6 +414,29 @@ A written-out question and five answers. When `prompt` is left out, the question
 }
 ```
 
+## Your own company
+
+Questions are set at a made-up company, **Bluegrass Freight**
+(`bluegrassfreight.com`), and a host can set them at their own company in the
+lobby. The game then rewrites every question as it's dealt, so Bluegrass
+Freight may only appear in these forms (each one has a counterpart for any
+company):
+
+| Write | At the host’s company (say yourcompany.com, “Your Company”) |
+| --- | --- |
+| `Bluegrass Freight` (or `Bluegrass Freight Co.`) | the company’s name |
+| `bluegrassfreight.com`, also defanged `bluegrassfreight[.]com` | its domain |
+| `bluegrassfreight.co` / `bluegrassfreight.net` (a lookalike ending) | another ending: `.co` for a `.com` company (otherwise `.com`), and `.net` (`.org` for a `.net` company) |
+| anything else around the name: `bluegrassfreight-portal.com`, `mfa-setup-bluegrassfreight.com`, `bluegrassfreight.sharepoint.com` | the same around the company’s name |
+| `bluegrassfreigth` (the h and t swapped), and `“freigth”` on its own | the company’s name with its last two different letters swapped; write “the h and the t are swapped” to name them |
+| `Bluegrass2026` (a password made from the name) | the name’s first word, then the digits |
+| “ends in .co, not .com”, in a question with a `.co` lookalike | its two endings |
+
+Anything else (`BluegrassFreight`, `Bluegrass` on its own, “the t and the h”)
+is refused by `npm run validate`, which tries every question at two test
+companies and checks nothing still says Bluegrass and every callout still
+points at its text. People’s names and other companies are left alone.
+
 ## Discussion points
 
 `discuss` holds one to three short questions (160 characters at most each)

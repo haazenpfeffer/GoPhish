@@ -1,4 +1,4 @@
-import { Clock, Flame, Layers, ListOrdered, WifiOff, X } from 'lucide-react'
+import { Building2, Clock, Flame, Layers, ListOrdered, WifiOff, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { ReactNode } from 'react'
 import type { RosterEntry } from '../../net/protocol.ts'
@@ -13,6 +13,7 @@ import {
   ROUND_PLANS,
   TIMER_CHOICES,
 } from '../../state/rules.ts'
+import { HOUSE, isOwnCompany } from '../../questions/rebrand.ts'
 import { ORG_NAME } from '../../utils/branding.ts'
 import type { JoinAddress } from '../../utils/joinAddress.ts'
 import { Button } from '../ui/Button.tsx'
@@ -47,6 +48,8 @@ export function LobbyScreen(props: {
   /** How many questions in the bank are new and not yet checked by a person (data/questions/generated). */
   unreviewed: number
   onSettings: (change: Partial<GameSettings>) => void
+  /** Open the Company setting (the host's own domain for the questions). */
+  onCompany: () => void
   onRemove: (id: string) => void
   onStart: () => void
 }) {
@@ -115,7 +118,7 @@ export function LobbyScreen(props: {
       {/* Right: who is here, the settings, and Start */}
       <div className="flex min-w-0 flex-1 flex-col gap-[0.7rem]">
         <PlayerGrid roster={roster} onRemove={props.onRemove} />
-        <SettingsPanel settings={settings} unreviewed={props.unreviewed} onSettings={props.onSettings} />
+        <SettingsPanel settings={settings} unreviewed={props.unreviewed} onSettings={props.onSettings} onCompany={props.onCompany} />
         <div className="flex items-center justify-end gap-[1rem]">
           <div className="text-right text-[0.7rem] leading-snug text-dim">
             <p>{questionNote(props.dealt, settings.perRound)}</p>
@@ -208,17 +211,22 @@ const ICON = 'h-[1.05em] w-[1.05em] shrink-0'
 
 /**
  * The instructor's settings: rounds, questions per round, answer time, Roast
- * mode, discussion points, categories, and whether to use beta (unreviewed) questions.
+ * mode, discussion points, categories, whether to use beta (unreviewed)
+ * questions, and the company the questions are set at.
  */
 function SettingsPanel({
   settings,
   unreviewed,
   onSettings,
+  onCompany,
 }: {
   settings: GameSettings
   unreviewed: number
   onSettings: (change: Partial<GameSettings>) => void
+  onCompany: () => void
 }) {
+  const own = isOwnCompany(settings.company)
+  const company = settings.company ?? HOUSE
   const plan = ROUND_PLANS[settings.rounds].map((tier) => ROUND_LOOKS[tier].label).join(' → ')
   const toggleCategory = (id: CategoryId, on: boolean) => {
     const next = on ? [...settings.categories, id] : settings.categories.filter((c) => c !== id)
@@ -230,7 +238,20 @@ function SettingsPanel({
     <section aria-label="Game settings" className="flex flex-col gap-[0.45rem] rounded-[1.2rem] border border-line bg-panel/90 p-[0.85rem]">
       <div className="flex items-center justify-between gap-[0.8rem]">
         <p className="eyebrow text-[0.75rem]">Game settings</p>
-        <div className="flex items-center gap-[0.4rem]">
+        <div className="flex min-w-0 items-center gap-[0.4rem]">
+          {/* The company the questions are set at: Bluegrass Freight, or the host's own (CompanyDialog). */}
+          <button
+            type="button"
+            onClick={onCompany}
+            aria-label={`Company: ${company.name}`}
+            title={own ? `Questions set at ${company.name} (${company.domain})` : 'Set the questions at your own company'}
+            className={`inline-flex max-w-[10rem] min-w-0 items-center gap-[0.35em] rounded-full border px-[0.8em] py-[0.35em] text-[0.6rem] font-semibold transition-colors ${
+              own ? 'border-strong bg-raised text-ink' : 'border-line bg-raised text-dim hover:border-edge hover:text-ink'
+            }`}
+          >
+            <Building2 className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
+            <span className="truncate">{company.name}</span>
+          </button>
           {/* Talk it over after each answer. Can also be switched mid-game: the D key, the button at the top right, or the host remote. */}
           <Toggle
             on={settings.discuss}

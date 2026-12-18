@@ -116,9 +116,11 @@ how many.
    and type the four-letter room code). They pick a name and a fish.
 3. Choose the settings on the right: rounds, questions per round, answer time,
    which categories, and Roast mode (the teasing awards at the end). At the
-   top, **Discussion points** (on to start with) adds a moment to talk after
-   each answer, and while there are generated questions nobody has reviewed
-   yet, **Include beta questions** adds them (they’re left out otherwise). To run
+   top, the **company** button sets the questions at your own organization
+   (see [Your own company](#your-own-company)), **Discussion points** (on to
+   start with) adds a moment to talk after each answer, and while there are
+   generated questions nobody has reviewed yet, **Include beta questions** adds
+   them (they’re left out otherwise). To run
    the game from your own phone instead of the laptop, see
    [The host remote](#the-host-remote).
 4. Press **Start the game** (or **Space**). Latecomers can still join (the
@@ -195,6 +197,10 @@ leaderboard). Phish-or-legit, rank-it and impostor questions have none.
 | F | Fullscreen on and off |
 | M | Sound on and off (also the speaker button, top right) |
 
+The keys work after you’ve clicked a button or a setting too: Space still means
+Next. Only a button you’ve reached with the Tab key takes Space and Enter for
+itself, as usual.
+
 ### The host remote
 
 Your own phone can run the game, so you can walk the room instead of standing
@@ -220,6 +226,31 @@ code with another phone moves the remote there, and the first phone is told.
 signs it out. The remote reconnects by itself if the host screen reloads or
 the Wi-Fi drops for a moment. The remote is never a player, and the laptop
 keeps working as usual alongside it.
+
+### Your own company
+
+The questions are set at a made-up company, Bluegrass Freight
+(bluegrassfreight.com). To set them at yours instead, click the **company**
+button at the top of the lobby’s settings (it says Bluegrass Freight), put in
+your email domain (the part after the @ in your work address; a pasted web
+address is tidied to it) and, if you like, the company’s name as people say
+it. The window shows your address and a few of the lookalikes before you use
+it. From the next game, every question uses them:
+
+- the company’s **name**, wherever Bluegrass Freight was (“Your Company
+  ServiceDesk”, a badge, a caller who names the company)
+- your **domain** for the real addresses (you@, helpdesk@, your SharePoint)
+- **lookalikes** made from it for the phishing: your name with a word added
+  (yourcompany-portal.com), another ending (.co for .com), and your name with
+  two letters swapped, with each lesson rewritten to match (“the n and the y
+  are swapped”, “It ends in .co, not .com”)
+- a weak password made from the name’s first word in the password questions
+  (Bluegrass2026! becomes Acme2026! for “Acme Corp”)
+
+Lookalike addresses only ever show as text, never as links, as everywhere in
+the game. The setting stays on this computer for the next game; **Back to
+Bluegrass Freight** in the same window undoes it. People’s names (Dana
+Whitlock, Marcus Reed) and other companies in the questions stay as they are.
 
 ### Sound
 
