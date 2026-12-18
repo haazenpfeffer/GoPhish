@@ -548,7 +548,7 @@ export default function HostApp() {
       ? 'No questions match these settings. Switch on more categories on the host screen.'
       : online < MIN_PLAYERS
         ? 'Start unlocks when the first phone joins.'
-        : `${questionCount} questions in ${dealt.length} ${dealt.length === 1 ? 'round' : 'rounds'}.`
+        : `${questionCount} ${state.settings.mode === 'phish-or-legit' ? 'phishing-or-legit questions' : 'questions'} in ${dealt.length} ${dealt.length === 1 ? 'round' : 'rounds'}.`
   useEffect(() => {
     if (!roomCode || !remoteOnline) return
     const view = buildRemoteState({ game: state, room: roomCode, roster: room.roster, now: Date.now(), muted, canStart, note: lobbyNote })

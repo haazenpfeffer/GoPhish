@@ -113,9 +113,14 @@ export interface QuestionContent {
   /**
    * An example of the thing the question is about, drawn with it so nobody
    * has to picture it: the browser window for "the padlock in the address
-   * bar", the incoming call for "caller ID". Multiple-choice and rank-it only.
+   * bar", the incoming call for "caller ID". Multiple-choice and rank-it.
    * A multiple-choice question with a screen lists its options beside the
    * timer, like a pop-up question.
+   *
+   * Phish-or-legit too, in place of an email: the text message, chat
+   * request, sign-in page, approval or prompt to judge (never a call: caller
+   * ID alone can't settle it). Its tells point at the parts by name
+   * ("screen:link"; see `SCREEN_PARTS`), and it rings nothing (`point`).
    */
   screen?: Screen
 }
@@ -135,16 +140,38 @@ export type ScreenPoint = (typeof SCREEN_POINTS)[keyof typeof SCREEN_POINTS][num
 /** A question's example screen: one picture, and the part of it to ring. */
 export type Screen = Picture & { point?: ScreenPoint }
 
+/**
+ * The parts of a screen a callout can point at, by look: a tell anchored
+ * "screen:link" rings a text message's link. (A part the screen leaves
+ * out, like a sign-in page with no note, can't be pointed at.)
+ */
+export const SCREEN_PARTS = {
+  text: ['from', 'text', 'link'],
+  inbox: ['from', 'subject', 'preview'],
+  signin: ['address', 'title', 'note'],
+  chat: ['name', 'org', 'external', 'text', 'link'],
+  call: ['caller', 'label'],
+  approval: ['title', 'account', 'note'],
+  prompt: ['address', 'title', 'note', 'lines', 'buttons'],
+} as const satisfies Record<PictureLook, readonly string[]>
+
+/** The looks a phish-or-legit question can show in place of an email. */
+export const VERDICT_LOOKS = ['text', 'inbox', 'signin', 'chat', 'approval', 'prompt'] as const satisfies readonly PictureLook[]
+
 /** A picture answer, drawn as a small mock-up (never a screenshot, never a real logo). */
 export type Picture =
-  /** A text message on a phone: who it's from (a name or a short code) and what it says. */
-  | { look: 'text'; from: string; text: string }
+  /**
+   * A text message on a phone: who it's from (a name, a short code or a
+   * made-up 555-01xx number), what it says, and a link under it (written
+   * defanged; shown as text, never a real link).
+   */
+  | { look: 'text'; from: string; text: string; link?: string }
   /** One row of an inbox: the sender's name, the subject, a line of the message, and when it came. */
   | { look: 'inbox'; from: string; subject: string; preview?: string; time?: string }
   /** A browser window on a sign-in page: its address (written defanged), its heading, and a line under it. */
   | { look: 'signin'; address: string; title: string; note?: string }
-  /** A chat request (as in Teams): who sent it, their organization, the "External" label, and the first message. */
-  | { look: 'chat'; name: string; org?: string; external?: boolean; text: string }
+  /** A chat request (as in Teams): who sent it, their organization, the "External" label, the first message, and a link in it (written defanged). */
+  | { look: 'chat'; name: string; org?: string; external?: boolean; text: string; link?: string }
   /** An incoming call on a phone: the name and number caller ID shows, and a line above them ("Mobile", "Incoming call"). */
   | { look: 'call'; name: string; number: string; label?: string }
   /** A sign-in approval on a phone: its heading, the account, and a line under it. Deny and Approve are drawn under them. */

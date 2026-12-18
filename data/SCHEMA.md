@@ -12,6 +12,8 @@ Every question lives in one file per category in `data/questions/`:
 | `mfa.json` | MFA & passwords |
 | `physical.json` | Physical & workplace |
 | `ai.json` | AI-era scams |
+| `smishing.json` | Texts & smishing |
+| `ransomware.json` | Ransomware & malware |
 
 Each file is a list: `[ {question}, {question}, … ]`. An empty file is just `[]`.
 Questions written by a script (or an AI) go in `data/questions/generated/`, in a file
@@ -88,7 +90,7 @@ ctrl-clicking one in an editor would land on a lookalike site).
 
 - **Write every real-looking web address "defanged"**: `hxxps://docusign-esign-portal[.]com/view/8812`,
   with `hxxp` for `http` and `[.]` for each dot. That means link `href`s, a
-  pop-up's `address`, and every which-url option (`login[.]microsoftonline[.]com`).
+  pop-up's `address`, a picture's `address` or `link`, and every which-url option (`login[.]microsoftonline[.]com`).
   The game turns it back into the normal address, as plain text only.
 - **Email addresses are written as they are** (`fromAddress`, `replyTo`, header
   lines): an editor doesn't turn them into links you could open by accident.
@@ -120,7 +122,8 @@ ctrl-clicking one in an editor would land on a lookalike site).
 | `popup` | The pop-up (pop-up questions) |
 | `scenario` | The story card (scenario questions) |
 | `question` | The written-out question (multiple-choice) |
-| `screen` | A multiple-choice or rank-it question's example screen (needs `content.screen`) |
+| `screen` | The question's screen, all of it (needs `content.screen`) |
+| `screen:link`, `screen:from` … | One part of the screen: see [Phish-or-legit on a screen](#phish-or-legit-on-a-screen) for the parts of each look |
 | `option:a` … `option:e` | One of the options (which-url gives each address a callout) |
 | `line:1` … | A line of a pop-up, counted from 1 |
 | `address` | A pop-up's address bar (needs `address` in the pop-up) |
@@ -152,7 +155,7 @@ All eight are played. Each example below is a real question from the bank.
 
 ### phish-or-legit (usually 30 s)
 
-An email; the phones show **Phishing** and **Legit** (plus "Report it anyway"). No options, no dead wrong answer.
+An email (or a text, a chat, a sign-in page…: see [Phish-or-legit on a screen](#phish-or-legit-on-a-screen)); the phones show **Phishing** and **Legit** (plus "Report it anyway"). No options, no dead wrong answer.
 
 ```json
 {
@@ -517,16 +520,18 @@ picture has a `look` and that look's fields:
 
 | `look` | Fields | Drawn as |
 | --- | --- | --- |
-| `text` | `from`, `text` | A text message on a phone |
+| `text` | `from` (a name, or a made-up number ending 555-0100 to 555-0199), `text`, `link` (optional, defanged; with or without `hxxps://` in front) | A text message on a phone; `link` is drawn underlined under the message, as text only |
 | `inbox` | `from`, `subject`, `preview` (optional), `time` (optional) | One row of an inbox |
 | `signin` | `address` (defanged, like `hxxps://login[.]microsoftonline[.]com/`), `title`, `note` (optional) | A sign-in page in a browser window |
-| `chat` | `name`, `org` (optional), `external` (optional, `true` or `false`), `text` | A Teams chat request; `external: true` adds the External label |
+| `chat` | `name`, `org` (optional), `external` (optional, `true` or `false`), `text`, `link` (optional, defanged) | A Teams chat request; `external: true` adds the External label |
 | `call` | `name`, `number` (made up: it must end 555-0100 to 555-0199), `label` (optional, “Incoming call” if left out) | An incoming call on a phone, with Decline and Accept |
 | `approval` | `title`, `account`, `note` (optional) | A sign-in approval on a phone, with Deny and Approve |
 | `prompt` | `address` (optional, defanged), `title`, `note` (optional), `lines` (one to four), `buttons` (optional) | A box in a browser asking for something: a permission, an add-on, an app's access. `lines` are what it asks for, as a list |
 
 A callout points at a picture with `option:` and its letter (`"option:c"`).
 Picture questions usually get 30 seconds rather than 20, for the reading.
+A phone number written anywhere in a picture must be a made-up one (ending
+555-0100 to 555-0199): `npm run validate` refuses any other.
 
 ### Example screens: show what the question is about
 
@@ -544,7 +549,8 @@ means, with a gentle pulse, while the question is up:
 | `call` | `"caller"` | The name and number caller ID shows |
 | `prompt` | `"lines"` | The list of what it asks for |
 
-A screen goes on multiple-choice and rank-it questions (not with `pictures`).
+A screen goes on multiple-choice and rank-it questions (not with `pictures`),
+and on phish-or-legit in place of the email (below).
 A multiple-choice question with a screen lists its five options beside the
 timer, like a pop-up question; a rank-it keeps its four items under it. The
 company in a screen is rewritten for your own company like everywhere else.
@@ -562,6 +568,55 @@ page” with nothing on screen to look at.
     "note": "Use your email and password",
     "point": "padlock"
   }
+}
+```
+
+### Phish-or-legit on a screen
+
+Phishing doesn't only come by email. A phish-or-legit question can show a
+screen in place of the email: a text message, a Teams chat, a sign-in page,
+a sign-in approval, an inbox row or a permissions prompt (any look but `call`:
+caller ID alone can't show whether a call is phishing). It has `content.screen`
+and no `content.email`, and its screen rings nothing (no `point`: that would
+point at the answer before anyone gives it). A `setup` line above it often
+does the work: “You aren’t signing in to anything.”
+
+Its tells point at the parts of the screen, `screen:` and the part's name:
+
+| `look` | Parts a tell can point at |
+| --- | --- |
+| `text` | `screen:from`, `screen:text`, `screen:link` |
+| `chat` | `screen:name`, `screen:org`, `screen:external`, `screen:text`, `screen:link` |
+| `signin` | `screen:address`, `screen:title`, `screen:note` |
+| `approval` | `screen:title`, `screen:account`, `screen:note` |
+| `inbox` | `screen:from`, `screen:subject`, `screen:preview` |
+| `prompt` | `screen:address`, `screen:title`, `screen:note`, `screen:lines`, `screen:buttons` |
+
+A part the screen leaves out (a text with no `link`, a chat that isn't
+External) can't be pointed at. (`screen:caller` and `screen:label` exist for a
+call on a multiple-choice question.)
+
+```json
+{
+  "id": "SM-P12",
+  "type": "phish-or-legit",
+  "difficulty": "medium",
+  "category": "smishing",
+  "timerSeconds": 30,
+  "content": {
+    "screen": {
+      "look": "text",
+      "from": "Bluegrass Freight HR",
+      "text": "Open enrollment closes TONIGHT. Pick your 2027 benefits now or you’ll be left with no coverage:",
+      "link": "hxxps://bluegrassfreight[.]co/benefits"
+    }
+  },
+  "answer": "phishing",
+  "tells": [
+    { "anchor": "screen:link", "text": "It ends in .co, not .com." },
+    { "anchor": "screen:text", "text": "A deadline and a scary result, to hurry you." }
+  ],
+  "why": "One missing letter is easy to miss on a phone, where links are small. Go to benefits the way you always do, not through a text."
 }
 ```
 

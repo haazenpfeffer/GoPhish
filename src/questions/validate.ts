@@ -16,7 +16,7 @@
  * Plain TypeScript with no imports of data, so `node scripts/validate.ts` can run it directly.
  */
 import { CATEGORY_IDS, TIERS } from '../state/rules.ts'
-import { DISCUSS_LENGTH, isQuestionType, lettersFor, MAX_DISCUSS, MAX_STORY_PARTS, OPTION_LETTERS, type OptionLetter, PICTURE_LOOKS, type PictureLook, SCREEN_POINTS, TYPE_INFO, VERDICTS } from './schema.ts'
+import { DISCUSS_LENGTH, isQuestionType, lettersFor, MAX_DISCUSS, MAX_STORY_PARTS, OPTION_LETTERS, type OptionLetter, PICTURE_LOOKS, type PictureLook, SCREEN_PARTS, SCREEN_POINTS, TYPE_INFO, VERDICT_LOOKS, VERDICTS } from './schema.ts'
 
 type Json = Record<string, unknown>
 
@@ -31,10 +31,10 @@ const PART_ID = /-p\d+$/
 const CONTENT_FIELDS = ['setup', 'email', 'headers', 'popup', 'scenario', 'question', 'pictures', 'screen']
 /** Each picture look's fields: the ones it must have, then the ones it may have. */
 const PICTURE_FIELDS: Record<PictureLook, { needs: string[]; may: string[] }> = {
-  text: { needs: ['from', 'text'], may: [] },
+  text: { needs: ['from', 'text'], may: ['link'] },
   inbox: { needs: ['from', 'subject'], may: ['preview', 'time'] },
   signin: { needs: ['address', 'title'], may: ['note'] },
-  chat: { needs: ['name', 'text'], may: ['org', 'external'] },
+  chat: { needs: ['name', 'text'], may: ['org', 'external', 'link'] },
   call: { needs: ['name', 'number'], may: ['label'] },
   approval: { needs: ['title', 'account'], may: ['note'] },
   prompt: { needs: ['title', 'lines'], may: ['address', 'note', 'buttons'] },
@@ -194,6 +194,13 @@ function anchorExists(anchor: string, q: Json): boolean {
   }
   const option = /^option:([a-e])$/.exec(anchor)
   if (option) return Array.isArray(q.options) && OPTION_LETTERS.indexOf(option[1] as OptionLetter) < q.options.length
+  const part = /^screen:([a-z]+)$/.exec(anchor)?.[1]
+  if (part) {
+    const screen = isRecord(content.screen) && isPictureLook(content.screen.look) ? content.screen : null
+    if (!screen || !(SCREEN_PARTS[screen.look as PictureLook] as readonly string[]).includes(part)) return false
+    if (part === 'caller') return true
+    return part === 'external' ? screen.external === true : screen[part] !== undefined
+  }
   switch (anchor) {
     case 'from':
     case 'subject':
@@ -253,6 +260,10 @@ export function validateQuestion(raw: unknown, file: string, category: string | 
     if (content.setup !== undefined && !isText(content.setup)) problems.push(`${where}: "setup" should be text.`)
     switch (q.type) {
       case 'phish-or-legit':
+        // An email, or a screen in its place (a text, a chat, a sign-in page…): one of the two.
+        if (content.screen === undefined) checkEmail(content.email, `${where} email`, problems)
+        else if (content.email !== undefined) problems.push(`${where}: a phish-or-legit question shows an email or a screen, not both. Remove one.`)
+        break
       case 'spot-the-tell':
         checkEmail(content.email, `${where} email`, problems)
         break
@@ -358,12 +369,26 @@ function checkPicture(picture: unknown, at: string, problems: string[], extra: r
     else if (!kind && !isText(value)) problems.push(`${at}: "${field}" should be text.`)
   }
   if ((picture.look === 'signin' || picture.look === 'prompt') && picture.address !== undefined) checkAddress(picture.address, `${at} address`, problems)
+  // A link in a text or chat: an address, with or without https:// in front, and never a live one.
+  if (picture.link !== undefined && isText(picture.link)) {
+    checkAddress(picture.link, `${at} link`, problems)
+    if (!/^[a-z]+:/i.test(picture.link)) checkOptionAddress(picture.link, `${at} link`, problems)
+  }
   // A real number could ring someone: 555-0100 to 555-0199 are set aside for made-up ones.
   if (picture.look === 'call' && isText(picture.number) && !/555-01\d\d$/.test(picture.number.trim())) {
     problems.push(`${at}: "${picture.number}" could be someone's real number. Use a made-up one ending 555-0100 to 555-0199, like "(859) 555-0100".`)
   }
+  for (const [field, value] of Object.entries(picture)) {
+    if (field === 'number' || !isText(value)) continue
+    for (const number of value.match(PHONE_NUMBER) ?? []) {
+      if (!/555[ .-]?01\d\d$/.test(number)) problems.push(`${at}: "${number}" in "${field}" could be someone's real number. Use a made-up one ending 555-0100 to 555-0199.`)
+    }
+  }
   return true
 }
+
+/** A phone number written out in text (ten digits, with or without a 1 in front). */
+const PHONE_NUMBER = /(?:\+?1[ .-]?)?\(?\b\d{3}\)?[ .-]?\d{3}[ .-]\d{4}\b/g
 
 const isPictureLook = (value: unknown): value is PictureLook => (PICTURE_LOOKS as readonly unknown[]).includes(value)
 
@@ -372,13 +397,21 @@ const isPictureLook = (value: unknown): value is PictureLook => (PICTURE_LOOKS a
  * the thing the question is about, and if it says so, the part of it to ring.
  */
 function checkScreen(content: Json, type: unknown, where: string, problems: string[]) {
-  if (type !== 'multiple-choice' && type !== 'rank-it') {
-    problems.push(`${where}: only a multiple-choice or rank-it question can have a "screen". Remove the field.`)
+  if (type !== 'multiple-choice' && type !== 'rank-it' && type !== 'phish-or-legit') {
+    problems.push(`${where}: only a multiple-choice, rank-it or phish-or-legit question can have a "screen". Remove the field.`)
     return
   }
   if (content.pictures !== undefined) problems.push(`${where}: a question with picture answers has no "screen" too (the pictures are what the room looks at). Remove one.`)
   const screen = content.screen
   if (!checkPicture(screen, where, problems, ['point'])) return
+  if (type === 'phish-or-legit') {
+    if (!(VERDICT_LOOKS as readonly unknown[]).includes(screen.look)) {
+      problems.push(`${where}: a phish-or-legit screen should be one of ${VERDICT_LOOKS.join(', ')} (a call's caller ID alone can't show whether it's phishing).`)
+    }
+    // Ringing a part would point at the tell before anyone answers.
+    if (screen.point !== undefined) problems.push(`${where}: a phish-or-legit screen rings nothing ("point" would give the answer away). Remove the field.`)
+    return
+  }
   if (screen.point === undefined) return
   const points: readonly string[] = SCREEN_POINTS[screen.look as keyof typeof SCREEN_POINTS] ?? []
   if (!points.includes(String(screen.point))) {

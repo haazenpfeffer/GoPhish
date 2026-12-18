@@ -407,5 +407,46 @@
     ],
     "source": null,
     "reviewed": false
+  },
+  {
+    "id": "CF-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "clickfix",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You opened a link to a shipping document.",
+      "screen": {
+        "look": "prompt",
+        "address": "hxxps://shipping-docs-viewer[.]com/",
+        "title": "Verify you are human",
+        "lines": [
+          "Press Windows + R",
+          "Press Ctrl + V",
+          "Press Enter"
+        ],
+        "buttons": [
+          "Verify"
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:lines",
+        "text": "Those keys open Run and paste in a command the page copied for you."
+      },
+      {
+        "anchor": "screen:title",
+        "text": "A real “human check” never needs your keyboard shortcuts."
+      }
+    ],
+    "why": "This “check” makes you run the attacker’s command yourself. No real website ever asks you to press Windows + R.",
+    "discuss": [
+      "What would you do if you’d already pressed Enter?",
+      "Have you seen a check like this before?"
+    ],
+    "source": null,
+    "reviewed": false
   }
 ]

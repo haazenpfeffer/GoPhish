@@ -338,8 +338,14 @@
         "address": "hxxps://login[.]microsoftonline[.]com/",
         "title": "Permissions requested",
         "note": "Mail Archiver Pro would like to:",
-        "lines": ["Read your mail", "Keep access to data you’ve given it"],
-        "buttons": ["Cancel", "Accept"],
+        "lines": [
+          "Read your mail",
+          "Keep access to data you’ve given it"
+        ],
+        "buttons": [
+          "Cancel",
+          "Accept"
+        ],
         "point": "lines"
       }
     },
@@ -356,6 +362,140 @@
     "discuss": [
       "Have you ever seen an app ask for permission to read your mail? What did you do?",
       "How would you check which apps already have access to your account?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "headers-urls",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You clicked a link in an email about a shared file.",
+      "screen": {
+        "look": "signin",
+        "address": "hxxps://bluegrassfreight-sso[.]com/login",
+        "title": "Sign in to Bluegrass Freight",
+        "note": "Your session expired. Sign in again to keep working."
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:address",
+        "text": "bluegrassfreight-sso.com isn’t our domain."
+      },
+      {
+        "anchor": "setup",
+        "text": "A sign-in page you reached from an email link."
+      }
+    ],
+    "why": "The page can copy our name and look perfectly. The address bar can’t lie: this isn’t bluegrassfreight.com.",
+    "discuss": [
+      "How do you usually get to our sign-in page?",
+      "Where do you look first on a sign-in page?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-P02",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "headers-urls",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You typed outlook.office.com into the address bar yourself.",
+      "screen": {
+        "look": "signin",
+        "address": "hxxps://login[.]microsoftonline[.]com/",
+        "title": "Sign in",
+        "note": "you@bluegrassfreight.com"
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You went there yourself, not through a link."
+      },
+      {
+        "anchor": "screen:address",
+        "text": "login.microsoftonline.com is Microsoft’s real sign-in page."
+      }
+    ],
+    "why": "Going to a site yourself, then landing on Microsoft’s real sign-in address, is the safe way to sign in.",
+    "discuss": [
+      "Which sites do you have bookmarked so you never need a link?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-P03",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "headers-urls",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "A “shared file” email sent you here.",
+      "screen": {
+        "look": "signin",
+        "address": "hxxps://login[.]microsoftonline[.]com-secure-session[.]help/",
+        "title": "Sign in",
+        "note": "you@bluegrassfreight.com"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:address",
+        "text": "The real domain is the part just before the first single slash: com-secure-session.help."
+      },
+      {
+        "anchor": "setup",
+        "text": "It came from an email link."
+      }
+    ],
+    "why": "The address starts with the real one, then keeps going. Read up to the first single slash: the site is com-secure-session.help, not Microsoft.",
+    "discuss": [
+      "Where does the real domain end in an address?",
+      "How would you check an address like this on a phone?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "HU-P04",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "headers-urls",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You opened the Operations site from the intranet’s links page.",
+      "screen": {
+        "look": "signin",
+        "address": "hxxps://bluegrassfreight[.]sharepoint[.]com/sites/Operations",
+        "title": "Sign in to continue to Operations",
+        "note": "Bluegrass Freight"
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You got there from our own intranet."
+      },
+      {
+        "anchor": "screen:address",
+        "text": "Our SharePoint lives at bluegrassfreight.sharepoint.com: our name, then sharepoint.com."
+      }
+    ],
+    "why": "Company SharePoint sites live at our name, then sharepoint.com. You came from our intranet, and the address is right.",
+    "discuss": [
+      "Could an attacker get a sharepoint.com address too? What would give it away?"
     ],
     "source": null,
     "reviewed": false

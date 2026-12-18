@@ -123,7 +123,7 @@ export function LobbyScreen(props: {
         <SettingsPanel settings={settings} unreviewed={props.unreviewed} onSettings={props.onSettings} onCompany={props.onCompany} logo={props.logo ?? null} />
         <div className="flex items-center justify-end gap-[1rem]">
           <div className="text-right text-[0.7rem] leading-snug text-dim">
-            <p>{questionNote(props.dealt, settings.perRound)}</p>
+            <p>{questionNote(props.dealt, settings, props.unreviewed)}</p>
             {noQuestions ? null : (
               <p>{props.canStart ? 'Late arrivals can join after the start and play along, without a score.' : 'Start unlocks when the first phone joins.'}</p>
             )}
@@ -137,12 +137,17 @@ export function LobbyScreen(props: {
   )
 }
 
-/** "This game: 6 + 6 + 6 questions", or why there are fewer (or none). */
-function questionNote(dealt: readonly number[], perRound: number): string {
-  if (dealt.length === 0) return 'No questions match these settings yet. Switch on more categories.'
+/**
+ * "This game: 6 + 6 + 6 questions", or why there are fewer (or none). When the
+ * bank runs short and beta questions would help, it says so.
+ */
+export function questionNote(dealt: readonly number[], settings: GameSettings, unreviewed: number): string {
+  const beta = unreviewed > 0 && !settings.unreviewed ? ' Include beta questions for more.' : ''
+  if (dealt.length === 0) return `No questions match these settings yet. Switch on more categories.${beta}`
   const total = dealt.reduce((sum, n) => sum + n, 0)
-  const short = dealt.some((n) => n < perRound)
-  return `This game: ${dealt.join(' + ')} = ${total} questions${short ? ' (the bank is still small for some rounds)' : ''}.`
+  const short = dealt.some((n) => n < settings.perRound)
+  const kind = settings.mode === 'phish-or-legit' ? 'phishing-or-legit questions' : 'questions'
+  return `This game: ${dealt.join(' + ')} = ${total} ${kind}${short ? ` (the bank is still small for some rounds).${beta}` : '.'}`
 }
 
 /**
@@ -212,8 +217,8 @@ function Setting({ icon, label, note, children }: { icon: ReactNode; label: stri
 const ICON = 'h-[1.05em] w-[1.05em] shrink-0'
 
 /**
- * The instructor's settings: rounds, questions per round, answer time, Roast
- * mode, discussion points, categories, whether to use beta (unreviewed)
+ * The instructor's settings: all question types or phishing-or-legit only,
+ * rounds, questions per round, answer time, Roast mode, discussion points, categories, whether to use beta (unreviewed)
  * questions, and the company the questions are set at.
  */
 function SettingsPanel({
@@ -241,7 +246,17 @@ function SettingsPanel({
   return (
     <section aria-label="Game settings" className="flex flex-col gap-[0.45rem] rounded-[1.2rem] border border-line bg-panel/90 p-[0.85rem]">
       <div className="flex items-center justify-between gap-[0.8rem]">
-        <p className="eyebrow text-[0.75rem]">Game settings</p>
+        {/* Every type of question, or only "phishing or legit?" ones (the Final Catch too). */}
+        <Segmented
+          compact
+          label="Game"
+          value={settings.mode}
+          onChange={(mode) => onSettings({ mode })}
+          options={[
+            ['mix', 'All types'],
+            ['phish-or-legit', 'Phishing or legit only'],
+          ]}
+        />
         <div className="flex min-w-0 items-center gap-[0.4rem]">
           {/* The company the questions are set at: Bluegrass Freight, or the host's own (CompanyDialog). */}
           <button

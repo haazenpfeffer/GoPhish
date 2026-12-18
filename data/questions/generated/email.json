@@ -269,5 +269,306 @@
         "why": "IT can pull the email from every inbox at once and lock Rachel’s account, while a reply-all only spreads the link. Her Sent folder is evidence, so it stays."
       }
     ]
+  },
+  {
+    "id": "EM-M01",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 20,
+    "content": {
+      "question": "An email asks you to scan a QR code to keep using MFA. Why do attackers use QR codes?"
+    },
+    "options": [
+      "Phones skip the company’s filters",
+      "QR codes can’t be faked or changed",
+      "It’s faster than typing an address",
+      "QR codes install apps on their own",
+      "Email filters block every link"
+    ],
+    "answer": "a",
+    "deadWrong": "b",
+    "why": "Scanning moves you to your phone, outside the company’s filters, where the full address is easy to miss. Treat a QR code like any other link.",
+    "discuss": [
+      "Have you scanned a QR code from an email? Did you check where it went?",
+      "Where else do you see QR codes you might not trust?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-P03",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Marcus Reed via File Share",
+        "fromAddress": "no-reply@fileshare-notify.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 10:12 AM",
+        "subject": "Marcus Reed shared “Q4 Bonus List.xlsx” with you",
+        "external": true,
+        "body": [
+          "Marcus Reed shared a file with you.",
+          "Sign in with your work email to view it."
+        ],
+        "links": [
+          {
+            "text": "Open file",
+            "href": "hxxps://fileshare-notify[.]com/view/q4-bonus",
+            "style": "button"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "An outside sharing service, not our SharePoint."
+      },
+      {
+        "anchor": "subject",
+        "text": "A bonus list: made to make you curious."
+      },
+      {
+        "anchor": "link:1",
+        "text": "It goes to the same outside site, which wants your work sign-in."
+      }
+    ],
+    "why": "A tempting file name and a sign-in page on an outside site: the file is bait for your password. Ask Marcus if he really shared it.",
+    "discuss": [
+      "Which file names would make you click without thinking?",
+      "How do files usually get shared with you here?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-P04",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight IT",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Monday 8:00 AM",
+        "subject": "Your password expires in 7 days",
+        "body": [
+          "Your password expires in 7 days.",
+          "To change it, press Ctrl + Alt + Delete and choose Change a password. We will never email you a link to change it."
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Our own help desk."
+      },
+      {
+        "anchor": "body:2",
+        "text": "No link: it tells you to change it yourself, the safe way."
+      }
+    ],
+    "why": "A reminder that sends you to change your password the usual way, with no link, is exactly what IT should send.",
+    "discuss": [
+      "How would a fake version of this email be different?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-P05",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight IT",
+        "fromAddress": "helpdesk@bluegrassfreight.co",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 7:30 AM",
+        "subject": "Your password expires today",
+        "external": true,
+        "body": [
+          "Your password expires today.",
+          "To keep your current password, confirm it below."
+        ],
+        "links": [
+          {
+            "text": "Keep my password",
+            "href": "hxxps://bluegrassfreight[.]co/keep-password",
+            "style": "button"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "It ends in .co, not .com."
+      },
+      {
+        "anchor": "body:2",
+        "text": "“Keep your current password” isn’t a real thing: it’s a way to ask for it."
+      },
+      {
+        "anchor": "banner",
+        "text": "The outside-sender banner on “IT”."
+      }
+    ],
+    "why": "Real IT never asks you to type your current password to keep it. One missing letter in the domain gives it away.",
+    "discuss": [
+      "How does IT really remind you about passwords here?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-P06",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You and Elena at Harborline Foods have emailed about the rate sheet all week.",
+      "email": {
+        "fromName": "Elena Ortiz",
+        "fromAddress": "elena.ortiz@harborlinefoods.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 3:18 PM",
+        "subject": "RE: Q4 rate sheet",
+        "external": true,
+        "body": [
+          "Here’s the updated rate sheet as discussed. Sign in to view it."
+        ],
+        "links": [
+          {
+            "text": "View rate sheet",
+            "href": "hxxps://harborline-docs-share[.]com/view",
+            "style": "button"
+          }
+        ],
+        "quote": {
+          "from": "You",
+          "sent": "Wednesday 11:02 AM",
+          "text": "Thanks Elena, can you send the final version when it’s ready?"
+        }
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "link:1",
+        "text": "A sharing site that isn’t Harborline’s, and wants you to sign in."
+      },
+      {
+        "anchor": "body:1",
+        "text": "Short and vague, unlike her other emails."
+      },
+      {
+        "anchor": "quote",
+        "text": "The real thread, stolen: her mailbox has been broken into."
+      }
+    ],
+    "why": "When a real contact’s mailbox is hacked, the attacker replies inside your real conversation. The link and the sign-in give it away: call Elena to check.",
+    "discuss": [
+      "How would you check with Elena without replying to this email?",
+      "What makes a hacked real contact so convincing?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-P07",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Voice Mail",
+        "fromAddress": "voicemail@bluegrassfreight-voice.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 1:06 PM",
+        "subject": "New voicemail (0:42) from (859) 555-0137",
+        "external": true,
+        "body": [
+          "You have a new voicemail. Open the attachment to listen."
+        ],
+        "attachments": [
+          {
+            "name": "Play_Voicemail.html",
+            "size": "4 KB"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "bluegrassfreight-voice.com isn’t our domain."
+      },
+      {
+        "anchor": "attachment:1",
+        "text": "A voicemail is a sound file. An .html file opens a web page, often a fake sign-in."
+      },
+      {
+        "anchor": "banner",
+        "text": "It came from outside."
+      }
+    ],
+    "why": "Fake voicemail emails get you to open a web page that asks for your password. Check voicemails in Teams or on your phone.",
+    "discuss": [
+      "Where do your real voicemails show up?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "EM-P08",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "email",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight Facilities",
+        "fromAddress": "facilities@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Monday 9:40 AM",
+        "subject": "Lunch and learn Thursday: safe lifting",
+        "body": [
+          "Join us Thursday at noon in the break room for a short talk on safe lifting. Pizza provided.",
+          "No sign-up needed."
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Our own facilities team."
+      },
+      {
+        "anchor": "body:2",
+        "text": "Nothing to click, sign in to or download."
+      }
+    ],
+    "why": "An invitation that asks for nothing but your appetite. Not every email is a trap.",
+    "discuss": [
+      "What’s the easiest kind of company email to fake?"
+    ],
+    "source": null,
+    "reviewed": false
   }
 ]

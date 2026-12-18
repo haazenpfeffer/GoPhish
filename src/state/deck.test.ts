@@ -66,6 +66,16 @@ describe('dealing a game', () => {
     expect(questionsAvailable(bank, settings({ unreviewed: true })).easy).toBe(1)
   })
 
+  it('deals only phishing-or-legit questions in that mode, the Final Catch too', () => {
+    const bank = [...tinyBank(10), ...tinyBank(10).map((q) => ({ ...q, id: `${q.id}-mc`, type: 'multiple-choice' as const }))]
+    const mixed = dealGame(bank, defaults).rounds.flat()
+    expect(mixed.some((c) => c.question.type === 'multiple-choice')).toBe(true)
+    const deal = dealGame(bank, settings({ mode: 'phish-or-legit' }))
+    expect(deal.rounds.map((r) => r.length)).toEqual([6, 6, 6])
+    expect(deal.rounds.flat().every((c) => c.question.type === 'phish-or-legit')).toBe(true)
+    expect(deal.finalCatch).toBe(true)
+  })
+
   it('ends on the Final Catch: a hard question, even when the last round isn’t hard', () => {
     const three = dealGame(tinyBank(10), defaults)
     expect(three.finalCatch).toBe(true)

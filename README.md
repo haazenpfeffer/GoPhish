@@ -10,11 +10,14 @@ the phish before it hooks you.
   the build order: [docs/PLAN.md](docs/PLAN.md). Putting it online:
   [DEPLOY.md](DEPLOY.md).
 
-> **Status: all five build steps done, and the bank has grown to 120
-> questions** (15 per category). 37 are the reviewed seed questions; the other
-> 83 were generated and are waiting for a person to review them (see
-> [Reviewing generated questions](#reviewing-generated-questions)). A game
-> deals across the eight question types, each with its reveal and callouts,
+> **Status: all five build steps done, and the bank has grown to 177
+> questions** in ten categories. 37 are the reviewed seed questions; the other
+> 140 were generated and are waiting for a person to review them (see
+> [Reviewing generated questions](#reviewing-generated-questions)), among them
+> 41 new “phishing or legit?” questions on texts, Teams chats, sign-in pages,
+> sign-in approvals and app permissions as well as emails. A game can play
+> **phishing or legit only**, or
+> deal across the eight question types, each with its reveal and callouts,
 > with multi-part stories, picture answers and “pick the impostor” questions
 > among them, **discussion points** after each answer, a leaderboard after
 > each round, the **Final Catch** wager and an **awards ceremony**, all of it
@@ -86,6 +89,9 @@ URL, pop-up, scenario, rank-it and multiple choice), a question can be:
   answer, since no wrong pick does more harm than another.
 - **Order of operations** (rank-it): put four steps in the right order,
   “First to last”, or four choices “Best to worst”, by changing the prompt.
+- **Phishing or legit, on a screen**: not just emails. A text message (with
+  its link), a Teams chat, a sign-in page, a sign-in approval or an app's
+  permission box to judge, its red flags pointed out on it at the reveal.
 - **With an example screen** (multiple choice or rank-it): a question about
   something you'd see on a screen shows it, so nobody has to picture it.
   “The padlock in the address bar means:” comes with a browser window, its
@@ -122,7 +128,11 @@ how many.
    and type the four-letter room code). They pick a name and a fish.
 3. Choose the settings on the right: rounds, questions per round, answer time,
    which categories, and Roast mode (the teasing awards at the end). At the
-   top, the **company** button sets the questions at your own organization
+   top left, **All types** or **Phishing or legit only**: a game of nothing
+   but “phishing or legit?” questions (emails, texts, chats, sign-in pages),
+   the Final Catch included. The line under the settings says how many
+   questions the game will have, and if the bank runs short for these
+   settings, that beta questions would add more. Next to it, the **company** button sets the questions at your own organization
    (see [Your own company](#your-own-company)), **Discussion points** (on to
    start with) adds a moment to talk after each answer, with the points on
    your [host remote](#the-host-remote), and while there are
@@ -393,13 +403,13 @@ npm run test:browser
   sets the questions at a company of its own with a logo (the logo shows
   beside that company's senders on the big screen, never on a phone),
   reloads phones and the host mid-game, checks each device stores only its
-  own screen’s files and that a phone opens with no connection, switches the
-  beta questions on and off, shows the Ko-fi reminder to a repeat
+  own screen’s files and that a phone opens with no connection, switches
+  phishing-or-legit only and the beta questions on and off, shows the Ko-fi reminder to a repeat
   visitor’s phone (once), then plays
   every round and every question type (answers, a reload while locked in,
   pause, skip, Look closer, big view, rank-it with Undo, dead wrong answers, a picture
   question, the padlock's browser window and a phone call with the part they
-  mean ringed, reveals, leaderboards), a two-part story whose last part is the
+  mean ringed, a text message to judge with its link pointed out, reveals, leaderboards), a two-part story whose last part is the
   Final Catch, the wagers (won, lost and the 500 minimum), a stop to talk
   it over after every reveal (the points on the remote, never on the big
   screen or a phone; no stop once the remote is gone; D switching them off), the

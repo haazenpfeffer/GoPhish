@@ -39,7 +39,7 @@ import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
 import { speaksForCompany } from '../src/questions/company.ts'
 import { rebrandQuestion } from '../src/questions/rebrand.ts'
-import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
+import { type OptionLetter, type Question, refang, TYPE_INFO } from '../src/questions/schema.ts'
 import { type Card, cardAnswer, cardDeadWrong, cardDiscuss, cardOptions, cardPrompt, toCards } from '../src/state/deck.ts'
 import { deadWrongPenalty, maxWager, SCORING } from '../src/state/scoring.ts'
 import { formatChange, formatPoints } from '../src/components/ui/points.ts'
@@ -435,17 +435,35 @@ try {
     await expect(discussion).toHaveAttribute('aria-pressed', 'true')
   }
 
+  step('Game: all question types, or phishing or legit only (the note under the settings says which)')
+  {
+    const game = settings.getByRole('group', { name: 'Game' })
+    const count = host.getByText(/^This game: /)
+    await expect(game.getByRole('button', { name: 'All types' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(count).not.toContainText('phishing-or-legit')
+    await game.getByRole('button', { name: 'Phishing or legit only' }).click()
+    await expect(game.getByRole('button', { name: 'Phishing or legit only' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(count).toContainText('phishing-or-legit questions')
+    console.log(`    ${await count.innerText()}`)
+    await fitsWindow(host, 'Lobby, phishing or legit only')
+    await shot(host, 'host-1c-lobby-phish-or-legit')
+    await game.getByRole('button', { name: 'All types' }).click()
+    await expect(count).not.toContainText('phishing-or-legit')
+  }
+
   step('Generated questions stay out until “Include beta questions” is switched on')
   {
     const unreviewed = settings.getByRole('button', { name: 'Include beta questions' })
     await expect(unreviewed).toHaveAttribute('aria-pressed', 'false')
-    // Down to one category, where the reviewed questions alone run short.
+    // Down to one category (the first, email), where the reviewed questions alone run short.
     const categories = settings.getByRole('group', { name: 'Categories' }).getByRole('button')
     const all = await categories.count()
-    for (let i = 0; i < all - 1; i++) await categories.nth(i).click()
-    await expect(categories.last()).toBeDisabled()
+    for (let i = 1; i < all; i++) await categories.nth(i).click()
+    await expect(categories.first()).toBeDisabled()
     const count = host.getByText(/^This game: /)
     const before = await count.innerText()
+    // A short game says where more questions are.
+    if (before.includes('still small')) await expect(count).toContainText('Include beta questions for more.')
     await unreviewed.click()
     await expect(unreviewed).toHaveAttribute('aria-pressed', 'true')
     console.log(`    ${before}`)
@@ -456,7 +474,7 @@ try {
     await shot(host, 'host-1b-lobby-beta')
     await unreviewed.click()
     await expect(count).toHaveText(before)
-    for (let i = 0; i < all - 1; i++) await categories.nth(i).click()
+    for (let i = 1; i < all; i++) await categories.nth(i).click()
     for (let i = 0; i < all; i++) await expect(categories.nth(i)).toHaveAttribute('aria-pressed', 'true')
   }
 
@@ -782,11 +800,12 @@ try {
   }
   // Just before the host screen reloads, the check swaps the dealt questions for a fixed set
   // covering every type (the reload then reads them back from the saved game, checks and all).
-  // Round 2 has a picture question (pick the impostor); the padlock question (M01) and the phone call (VI-M02)
+  // Round 2 has a picture question (pick the impostor) and ends on a text message to judge, phishing or
+  // legit (SM-P12, a screen in place of an email); the padlock question (M01) and the phone call (VI-M02)
   // come with example screens; the Final Catch is the last part of a two-part story.
   const deal = fixedDeal([
     ['P02', 'S01', 'C01', 'R02', 'M01'],
-    ['H02', 'C02', 'VI-I02', 'R01', 'N04', 'U02', 'C03'],
+    ['H02', 'C02', 'VI-I02', 'R01', 'N04', 'U02', 'SM-P12'],
     ['U03', 'C04', 'H03', 'N06', 'P08', 'S03', 'VI-M02', 'PH-ST1'],
   ])
   await host.evaluate(
@@ -883,7 +902,9 @@ try {
     const drawn = host.locator('main [data-anchor="screen"]')
     await expect(drawn).toBeVisible()
     await expect(drawn.locator('.screen-point')).toHaveCount(screen.point ? 1 : 0)
-    await expect(host.getByRole('list', { name: 'The options' }).getByRole('listitem')).toHaveCount(cardOptions(card).length)
+    // Phishing or legit has its two buttons on the phones only; a multiple-choice question lists its options beside the timer.
+    if (card.question.type !== 'phish-or-legit') await expect(host.getByRole('list', { name: 'The options' }).getByRole('listitem')).toHaveCount(cardOptions(card).length)
+    if (screen.look === 'text' && screen.link) await expect(drawn.locator('[data-anchor="screen:link"]')).toHaveText(refang(screen.link))
     if (screen.look === 'signin') await expect(drawn.getByRole('img', { name: 'Padlock' })).toBeVisible()
     await ana.page.getByRole('button', { name: 'Look closer' }).click()
     const sheet = ana.page.getByRole('dialog', { name: 'Look closer' })

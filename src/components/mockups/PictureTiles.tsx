@@ -61,7 +61,8 @@ export function PictureTiles(props: {
 /**
  * One picture, drawn by its look. `point` rings one part of it (a question's
  * example screen: see QuestionView), so the room knows what the question
- * means by "the padlock" or "the External label".
+ * means by "the padlock" or "the External label". Each part is a callout's
+ * anchor ("screen:link": see SCREEN_PARTS), for a phish-or-legit question's tells.
  */
 export function PictureView({ picture, point }: { picture: Picture; point?: ScreenPoint | undefined }) {
   const ring = (part: ScreenPoint) => (point === part ? 'screen-point' : '')
@@ -69,11 +70,16 @@ export function PictureView({ picture, point }: { picture: Picture; point?: Scre
     case 'text':
       return (
         <div className="mail rounded-[0.5em] px-[0.7em] py-[0.55em] text-[0.85em] shadow-md">
-          <p className="mail-muted flex items-center gap-[0.35em] text-[0.82em] font-semibold">
+          <Mark anchor="screen:from" as="p" className="mail-muted flex items-center gap-[0.35em] text-[0.82em] font-semibold">
             <MessageSquare className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
             Text from {picture.from}
-          </p>
-          <p className="sms-bubble mt-[0.35em] rounded-[0.9em] rounded-bl-[0.2em] px-[0.7em] py-[0.45em] leading-snug [overflow-wrap:anywhere]">{picture.text}</p>
+          </Mark>
+          <div className="sms-bubble mt-[0.35em] rounded-[0.9em] rounded-bl-[0.2em] px-[0.7em] py-[0.45em] leading-snug [overflow-wrap:anywhere]">
+            <Mark anchor="screen:text" as="p">
+              {picture.text}
+            </Mark>
+            {picture.link && <LinkText address={picture.link} />}
+          </div>
         </div>
       )
     case 'inbox': {
@@ -82,11 +88,19 @@ export function PictureView({ picture, point }: { picture: Picture; point?: Scre
           <SenderPicture sender={{ name: picture.from }} className="h-[2em] w-[2em]" />
           <div className="min-w-0 flex-1 leading-snug">
             <p className="flex items-baseline justify-between gap-[0.5em]">
-              <span className="truncate font-bold">{picture.from}</span>
+              <Mark anchor="screen:from" as="span" className="truncate font-bold">
+                {picture.from}
+              </Mark>
               {picture.time && <span className="mail-muted shrink-0 text-[0.85em]">{picture.time}</span>}
             </p>
-            <p className="truncate font-semibold">{picture.subject}</p>
-            {picture.preview && <p className="mail-muted line-clamp-2 text-[0.92em]">{picture.preview}</p>}
+            <Mark anchor="screen:subject" as="p" className="truncate font-semibold">
+              {picture.subject}
+            </Mark>
+            {picture.preview && (
+              <Mark anchor="screen:preview" as="p" className="mail-muted line-clamp-2 text-[0.92em]">
+                {picture.preview}
+              </Mark>
+            )}
           </div>
         </div>
       )
@@ -97,8 +111,14 @@ export function PictureView({ picture, point }: { picture: Picture; point?: Scre
           <BrowserBar address={picture.address} padlock={ring('padlock')} />
           <div className="popup-page px-[0.8em] py-[0.55em]">
             <PageLogo title={picture.title} address={picture.address} />
-            <p className="font-bold leading-tight">{picture.title}</p>
-            {picture.note && <p className="mail-muted mt-[0.15em] text-[0.88em] leading-snug">{picture.note}</p>}
+            <Mark anchor="screen:title" as="p" className="font-bold leading-tight">
+              {picture.title}
+            </Mark>
+            {picture.note && (
+              <Mark anchor="screen:note" as="p" className="mail-muted mt-[0.15em] text-[0.88em] leading-snug">
+                {picture.note}
+              </Mark>
+            )}
             <span aria-hidden="true" className="popup-field mt-[0.4em] block h-[1.4em] rounded-[0.3em] border" />
             <span aria-hidden="true" className="popup-button mt-[0.35em] block h-[1.4em] w-[45%] rounded-[0.3em]" />
           </div>
@@ -112,31 +132,48 @@ export function PictureView({ picture, point }: { picture: Picture; point?: Scre
             <SenderPicture sender={{ name: picture.name, ...(picture.org ? { org: picture.org } : {}) }} className="h-[2em] w-[2em]" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="flex flex-wrap items-center gap-x-[0.4em] font-bold">
-                {picture.name}
+                <Mark anchor="screen:name" as="span">
+                  {picture.name}
+                </Mark>
                 {picture.external && (
-                  <span className={`mail-banner inline-flex items-center gap-[0.2em] rounded-[0.3em] px-[0.35em] text-[0.75em] font-bold ${ring('external')}`}>
+                  <Mark
+                    anchor="screen:external"
+                    as="span"
+                    className={`mail-banner inline-flex items-center gap-[0.2em] rounded-[0.3em] px-[0.35em] text-[0.75em] font-bold ${ring('external')}`}
+                  >
                     <TriangleAlert className="h-[1em] w-[1em]" aria-hidden="true" />
                     External
-                  </span>
+                  </Mark>
                 )}
               </p>
-              {picture.org && <p className="mail-muted truncate text-[0.88em]">{picture.org}</p>}
+              {picture.org && (
+                <Mark anchor="screen:org" as="p" className="mail-muted truncate text-[0.88em]">
+                  {picture.org}
+                </Mark>
+              )}
             </div>
           </div>
           <p className="mail-muted mt-[0.3em] text-[0.8em] font-semibold">Wants to chat with you</p>
-          <p className="sms-bubble mt-[0.2em] rounded-[0.6em] px-[0.6em] py-[0.35em] leading-snug [overflow-wrap:anywhere]">{picture.text}</p>
+          <div className="sms-bubble mt-[0.2em] rounded-[0.6em] px-[0.6em] py-[0.35em] leading-snug [overflow-wrap:anywhere]">
+            <Mark anchor="screen:text" as="p">
+              {picture.text}
+            </Mark>
+            {picture.link && <LinkText address={picture.link} />}
+          </div>
         </div>
       )
     }
     case 'call': {
       return (
         <div className="phone-screen flex flex-col items-center rounded-[0.9em] px-[0.9em] pt-[0.8em] pb-[0.9em] text-center text-[0.85em] shadow-md">
-          <p className="phone-muted text-[0.85em] font-semibold">{picture.label ?? 'Incoming call'}</p>
+          <Mark anchor="screen:label" as="p" className="phone-muted text-[0.85em] font-semibold">
+            {picture.label ?? 'Incoming call'}
+          </Mark>
           <SenderPicture sender={{ name: picture.name }} className="mt-[0.5em] h-[3em] w-[3em] text-[1.1em]" />
-          <div className={`mt-[0.45em] px-[0.4em] leading-tight ${ring('caller')}`}>
+          <Mark anchor="screen:caller" className={`mt-[0.45em] px-[0.4em] leading-tight ${ring('caller')}`}>
             <p className="text-[1.2em] font-bold [overflow-wrap:anywhere]">{picture.name}</p>
             <p className="phone-muted mt-[0.1em] font-mono">{picture.number}</p>
-          </div>
+          </Mark>
           <div aria-hidden="true" className="mt-[0.9em] flex gap-[3em] text-[0.8em] font-semibold">
             <span className="flex flex-col items-center gap-[0.25em]">
               <span className="phone-decline flex h-[2.6em] w-[2.6em] items-center justify-center rounded-full">
@@ -161,9 +198,17 @@ export function PictureView({ picture, point }: { picture: Picture; point?: Scre
             <ShieldCheck className="h-[1.1em] w-[1.1em] shrink-0" aria-hidden="true" />
             Sign-in request
           </p>
-          <p className="mt-[0.45em] text-[1.2em] leading-tight font-bold">{picture.title}</p>
-          <p className="mt-[0.2em] font-mono text-[0.92em] [overflow-wrap:anywhere]">{picture.account}</p>
-          {picture.note && <p className="phone-muted mt-[0.15em] text-[0.92em] leading-snug">{picture.note}</p>}
+          <Mark anchor="screen:title" as="p" className="mt-[0.45em] text-[1.2em] leading-tight font-bold">
+            {picture.title}
+          </Mark>
+          <Mark anchor="screen:account" as="p" className="mt-[0.2em] font-mono text-[0.92em] [overflow-wrap:anywhere]">
+            {picture.account}
+          </Mark>
+          {picture.note && (
+            <Mark anchor="screen:note" as="p" className="phone-muted mt-[0.15em] text-[0.92em] leading-snug">
+              {picture.note}
+            </Mark>
+          )}
           <div className="mt-[0.75em] grid grid-cols-2 gap-[0.5em] text-center font-bold">
             <span className="phone-button rounded-[0.45em] py-[0.35em]">Deny</span>
             <span className="phone-button rounded-[0.45em] py-[0.35em]">Approve</span>
@@ -178,24 +223,32 @@ export function PictureView({ picture, point }: { picture: Picture; point?: Scre
           <BrowserBar address={picture.address} />
           <div className="popup-page px-[0.8em] py-[0.7em]">
             <div className="popup-card rounded-[0.45em] px-[0.9em] py-[0.7em]">
-              <p className="leading-tight font-bold [overflow-wrap:anywhere]">{picture.title}</p>
-              {picture.note && <p className="mail-muted mt-[0.2em] text-[0.92em] leading-snug">{picture.note}</p>}
-              <ul className={`mt-[0.4em] flex flex-col gap-[0.15em] px-[0.2em] leading-snug ${ring('lines')}`}>
-                {picture.lines.map((line, i) => (
-                  <li key={i} className="flex gap-[0.45em]">
-                    <span aria-hidden="true">•</span>
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{line}</span>
-                  </li>
-                ))}
-              </ul>
+              <Mark anchor="screen:title" as="p" className="leading-tight font-bold [overflow-wrap:anywhere]">
+                {picture.title}
+              </Mark>
+              {picture.note && (
+                <Mark anchor="screen:note" as="p" className="mail-muted mt-[0.2em] text-[0.92em] leading-snug">
+                  {picture.note}
+                </Mark>
+              )}
+              <Mark anchor="screen:lines" className={`mt-[0.4em] px-[0.2em] ${ring('lines')}`}>
+                <ul className="flex flex-col gap-[0.15em] leading-snug">
+                  {picture.lines.map((line, i) => (
+                    <li key={i} className="flex gap-[0.45em]">
+                      <span aria-hidden="true">•</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Mark>
               {buttons.length > 0 && (
-                <div className="mt-[0.65em] flex flex-wrap justify-end gap-[0.4em] text-[0.92em] font-bold">
+                <Mark anchor="screen:buttons" className="mt-[0.65em] flex flex-wrap justify-end gap-[0.4em] text-[0.92em] font-bold">
                   {buttons.map((label, i) => (
                     <span key={i} className={`rounded-[0.3em] px-[0.8em] py-[0.25em] ${i === buttons.length - 1 ? 'popup-button' : 'popup-ghost border'}`}>
                       {label}
                     </span>
                   ))}
-                </div>
+                </Mark>
               )}
             </div>
           </div>
@@ -219,7 +272,11 @@ function BrowserBar({ address, padlock = '' }: { address?: string | undefined; p
       {shown === null ? (
         <span aria-hidden="true" className="browser-address h-[1.4em] flex-1 rounded-full" />
       ) : (
-        <span className="browser-address flex min-w-0 flex-1 items-center gap-[0.3em] rounded-full px-[0.6em] py-[0.15em] font-mono text-[0.85em] leading-tight [overflow-wrap:anywhere]">
+        <Mark
+          anchor="screen:address"
+          as="span"
+          className="browser-address flex min-w-0 flex-1 items-center gap-[0.3em] rounded-full px-[0.6em] py-[0.15em] font-mono text-[0.85em] leading-tight [overflow-wrap:anywhere]"
+        >
           {secure ? (
             <span className={`flex shrink-0 rounded-[0.25em] ${padlock ? `${padlock} p-[0.15em]` : ''}`}>
               <Lock className={padlock ? 'h-[1.15em] w-[1.15em]' : 'h-[0.9em] w-[0.9em]'} aria-label="Padlock" role="img" />
@@ -230,8 +287,20 @@ function BrowserBar({ address, padlock = '' }: { address?: string | undefined; p
           <span className="min-w-0">
             <UrlText text={shown} />
           </span>
-        </span>
+        </Mark>
       )}
     </div>
+  )
+}
+
+/**
+ * A link in a text message or chat, underlined like one but only ever text
+ * (never something to click). Written defanged in the bank; shown normally.
+ */
+function LinkText({ address }: { address: string }) {
+  return (
+    <Mark anchor="screen:link" as="p" className="mail-link mt-[0.2em] font-medium underline [overflow-wrap:anywhere]">
+      <UrlText text={refang(address)} />
+    </Mark>
   )
 }

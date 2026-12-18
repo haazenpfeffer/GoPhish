@@ -59,7 +59,7 @@ export function QuestionView(props: {
           {content.question}
         </Mark>
       )}
-      {content.screen && <ScreenCard screen={content.screen} />}
+      {content.screen && <ScreenCard screen={content.screen} judged={type === 'phish-or-legit'} />}
       {content.pictures ? (
         <PictureTiles pictures={content.pictures} options={props.options} written={props.written} right={typeof props.right === 'string' ? props.right : null} />
       ) : optionsInView(type, content) && (
@@ -72,11 +72,13 @@ export function QuestionView(props: {
 /**
  * A question's example screen: the browser window, call or prompt the
  * question is about, drawn big enough to read across the room, with the
- * part the question means ringed. Callout: `screen`.
+ * part the question means ringed. Callout: `screen` (and its parts:
+ * `screen:link` and so on). `judged`: the screen is the whole question (a
+ * phish-or-legit text or sign-in page), so it's drawn bigger still.
  */
-function ScreenCard({ screen }: { screen: Screen }) {
+function ScreenCard({ screen, judged }: { screen: Screen; judged: boolean }) {
   return (
-    <Mark anchor="screen" className="mx-auto w-full max-w-[24em] text-[1.2em] sm:text-[1.45em]">
+    <Mark anchor="screen" className={`mx-auto w-full ${judged ? 'max-w-[26em] text-[1.25em] sm:text-[1.75em]' : 'max-w-[24em] text-[1.2em] sm:text-[1.45em]'}`}>
       <PictureView picture={screen} point={screen.point} />
     </Mark>
   )

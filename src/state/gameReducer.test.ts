@@ -14,7 +14,7 @@ import {
   standings,
   timeLeft,
 } from './gameReducer.ts'
-import type { Tier } from './rules.ts'
+import { CATEGORY_IDS, readSettings, type Tier } from './rules.ts'
 import { ROOM_EXPIRY_MS, upgradeSavedGame } from './savedGame.ts'
 import { deadWrongPenalty, fairWager, maxWager, onConsolation, partialPoints, pointsFor, questionValue, SCORING, streakBonus, wagerResult } from './scoring.ts'
 import { AWARD_BOOK } from './awardBook.ts'
@@ -27,8 +27,27 @@ const started = startedGame
 describe('lobby settings', () => {
   it('starts with the spec’s defaults: 3 rounds of 6, 30 seconds, every category, Roast mode on', () => {
     const { settings } = createInitialState()
-    expect(settings).toMatchObject({ rounds: 3, perRound: 6, timer: 30, roast: true })
-    expect(settings.categories).toHaveLength(8)
+    expect(settings).toMatchObject({ mode: 'mix', rounds: 3, perRound: 6, timer: 30, roast: true })
+    expect(settings.categories).toEqual([...CATEGORY_IDS])
+  })
+
+  it('switches between every question type and phishing-or-legit only', () => {
+    let state = gameReducer(createInitialState(), { type: 'CONFIGURE', settings: { mode: 'phish-or-legit' } })
+    expect(state.settings.mode).toBe('phish-or-legit')
+    state = gameReducer(state, { type: 'CONFIGURE', settings: { mode: 'speed-round' as never } })
+    expect(state.settings.mode).toBe('mix')
+  })
+
+  it('switches on a category added since the settings were saved, but not one the host switched off', () => {
+    // Saved before the game knew which categories there were: the new ones come on, the host's choice stays.
+    const old = readSettings({ categories: ['email', 'bec'] })
+    expect(old.categories).toEqual(['email', 'bec', 'smishing', 'ransomware'])
+    expect(old.mode).toBe('mix')
+    // Saved since: a category the host switched off stays off.
+    const off = gameReducer(createInitialState(), { type: 'CONFIGURE', settings: { categories: CATEGORY_IDS.filter((c) => c !== 'smishing') } }).settings
+    expect(readSettings(JSON.parse(JSON.stringify(off))).categories).not.toContain('smishing')
+    // A category the game doesn't know (yet, or any more) is dropped.
+    expect(readSettings({ categories: ['email', 'fax'], known: [...CATEGORY_IDS, 'fax'] }).categories).toEqual(['email'])
   })
 
   it('changes settings, ignoring values that are not on offer', () => {

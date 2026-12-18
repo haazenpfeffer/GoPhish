@@ -138,12 +138,37 @@ describe('the question checker', () => {
     expect(check({ ...padlock, address: 'hxxp://account[.]lookalike[.]com/' })).toContain('only drawn for an https address')
     expect(check({ look: 'chat', name: 'Help Desk', text: 'Hi', point: 'external' })).toContain('needs "external": true')
     // Only where the options can be listed beside it, and never with picture answers too.
-    expect(check(padlock, { type: 'which-url' })).toContain('only a multiple-choice or rank-it question can have a "screen"')
+    expect(check(padlock, { type: 'which-url' })).toContain('only a multiple-choice, rank-it or phish-or-legit question can have a "screen"')
     const pictures = pictureQuestion('PIC8').content.pictures
     expect(validateQuestion({ ...base, category: 'email', content: { question: 'Pick one.', pictures, screen: padlock } }, 'email.json', 'email').join(' ')).toContain('has no "screen" too')
     // A tell can point at the screen.
     expect(check(padlock, { tells: [{ anchor: 'screen', text: 'The padlock.' }] })).toBe('')
     expect(validateQuestion({ ...base, category: 'email', tells: [{ anchor: 'screen', text: 'x' }] }, 'email.json', 'email').join(' ')).toContain('doesn\'t point at anything')
+  })
+
+  it('lets a phish-or-legit question show a text, chat, sign-in page or prompt instead of an email', () => {
+    const { content: _, ...base } = sampleQuestion('P97')
+    const text = { look: 'text', from: '(859) 555-0142', text: 'Your package is on hold. Pay the fee:', link: 'hxxps://parcel-help[.]co/pay' }
+    const check = (content: Record<string, unknown>, tells: unknown[] = [{ anchor: 'screen:link', text: 'Not the courier’s site.' }]) => problems({ ...base, content, tells }).join(' ')
+    expect(check({ screen: text })).toBe('')
+    expect(check({ setup: 'On your phone at lunch.', screen: { look: 'signin', address: 'hxxps://bluegrassfreight-login[.]com/', title: 'Sign in' } }, [{ anchor: 'screen:address', text: 'x' }])).toBe('')
+    // Each part a tell can point at, if the screen draws it.
+    expect(check({ screen: text }, [{ anchor: 'screen:from', text: 'x' }, { anchor: 'screen:text', text: 'y' }])).toBe('')
+    expect(check({ screen: { ...text, link: undefined } })).toContain('doesn\'t point at anything')
+    expect(check({ screen: { look: 'chat', name: 'IT', text: 'hi' } }, [{ anchor: 'screen:external', text: 'x' }])).toContain('doesn\'t point at anything')
+    expect(check({ screen: { look: 'chat', name: 'IT', text: 'hi', external: true } }, [{ anchor: 'screen:external', text: 'x' }])).toBe('')
+    expect(check({ screen: text }, [{ anchor: 'screen:subject', text: 'x' }])).toContain('doesn\'t point at anything')
+    // One of an email or a screen; no call; nothing ringed before the answer.
+    expect(check({})).toContain('needs "content.email"')
+    expect(check({ screen: text, email: sampleQuestion('P96').content.email })).toContain('not both')
+    expect(check({ screen: { look: 'call', name: 'IT', number: '(859) 555-0100' } }, [{ anchor: 'screen:caller', text: 'x' }])).toContain('can\'t show whether it\'s phishing')
+    expect(check({ screen: { look: 'chat', name: 'IT', text: 'hi', external: true, point: 'external' } }, [{ anchor: 'screen:name', text: 'x' }])).toContain('rings nothing')
+    // A link is never live, with or without https:// in front; a number in it is a made-up one.
+    expect(check({ screen: { ...text, link: 'https://parcel-help.co/pay' } })).toContain('defanged')
+    expect(check({ screen: { ...text, link: 'parcel-help.co/pay' } })).toContain('defanged')
+    expect(check({ screen: { ...text, link: 'parcel.example.com/pay' } })).toBe('')
+    expect(check({ screen: { ...text, text: 'Call us at 1-859-252-2368 today.' } })).toContain('could be someone\'s real number')
+    expect(check({ screen: { ...text, from: '859.555.0199' } })).toBe('')
   })
 
   it('lets a question that asks for the impostor go without a dead wrong pick, and only then', () => {

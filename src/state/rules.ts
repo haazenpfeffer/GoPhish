@@ -82,9 +82,18 @@ export const CATEGORIES = [
   { id: 'mfa', label: 'MFA & passwords' },
   { id: 'physical', label: 'Physical & workplace' },
   { id: 'ai', label: 'AI-era scams' },
+  { id: 'smishing', label: 'Texts & smishing' },
+  { id: 'ransomware', label: 'Ransomware & malware' },
 ] as const
 export type CategoryId = (typeof CATEGORIES)[number]['id']
 export const CATEGORY_IDS: readonly CategoryId[] = CATEGORIES.map((c) => c.id)
+
+/**
+ * The categories there were before settings remembered which ones they knew
+ * (`GameSettings.known`): settings saved then get any category added since
+ * switched on.
+ */
+const FIRST_CATEGORIES: readonly CategoryId[] = ['email', 'headers-urls', 'clickfix', 'bec', 'vishing', 'mfa', 'physical', 'ai']
 
 export function isCategoryId(value: unknown): value is CategoryId {
   return (CATEGORY_IDS as readonly unknown[]).includes(value)
@@ -96,13 +105,25 @@ export function categoryLabel(id: CategoryId): string {
 
 // ---- Lobby settings ---------------------------------------------------------
 
+/** Which questions a game plays: every type, or only "phishing or legit?" ones (Final Catch included). */
+export const GAME_MODES = ['mix', 'phish-or-legit'] as const
+export type GameMode = (typeof GAME_MODES)[number]
+
 export interface GameSettings {
+  /** Every type of question, or phishing-or-legit only. */
+  mode: GameMode
   rounds: RoundCount
   perRound: number
   /** See TIMER_CHOICES. */
   timer: number
   /** The categories questions are drawn from (at least one). */
   categories: CategoryId[]
+  /**
+   * Every category there was when these settings were saved, so a category
+   * added to the game later starts switched on (it isn't one the host chose
+   * to leave out).
+   */
+  known: CategoryId[]
   /** Hand out the teasing awards (Hook, Line & Sinker; Coin Flip ...) at the end. */
   roast: boolean
   /** Also use generated questions nobody has reviewed yet (data/questions/generated/). */
@@ -122,10 +143,12 @@ export interface GameSettings {
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
+  mode: 'mix',
   rounds: 3,
   perRound: 6,
   timer: BASE_TIMER,
   categories: [...CATEGORY_IDS],
+  known: [...CATEGORY_IDS],
   roast: true,
   unreviewed: false,
   discuss: true,
@@ -137,12 +160,17 @@ const isIn = <T>(list: readonly T[], value: unknown): value is T => (list as rea
 /** Settings from a save or a request: anything missing or odd becomes the default. */
 export function readSettings(value: unknown): GameSettings {
   const s = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
-  const categories = Array.isArray(s.categories) ? CATEGORY_IDS.filter((c) => (s.categories as unknown[]).includes(c)) : []
+  // A category these settings didn't know about yet starts on.
+  const known: readonly unknown[] = Array.isArray(s.known) ? s.known : FIRST_CATEGORIES
+  const chosen: readonly unknown[] = Array.isArray(s.categories) ? s.categories : []
+  const categories = CATEGORY_IDS.filter((c) => chosen.includes(c) || (chosen.length > 0 && !known.includes(c)))
   return {
+    mode: isIn(GAME_MODES, s.mode) ? s.mode : DEFAULT_GAME_SETTINGS.mode,
     rounds: isIn(ROUND_CHOICES, s.rounds) ? s.rounds : DEFAULT_GAME_SETTINGS.rounds,
     perRound: isIn(PER_ROUND_CHOICES, s.perRound) ? s.perRound : DEFAULT_GAME_SETTINGS.perRound,
     timer: isIn(TIMER_CHOICES, s.timer) ? s.timer : DEFAULT_GAME_SETTINGS.timer,
     categories: categories.length > 0 ? categories : [...DEFAULT_GAME_SETTINGS.categories],
+    known: [...CATEGORY_IDS],
     roast: typeof s.roast === 'boolean' ? s.roast : DEFAULT_GAME_SETTINGS.roast,
     unreviewed: typeof s.unreviewed === 'boolean' ? s.unreviewed : DEFAULT_GAME_SETTINGS.unreviewed,
     discuss: typeof s.discuss === 'boolean' ? s.discuss : DEFAULT_GAME_SETTINGS.discuss,

@@ -1,0 +1,583 @@
+[
+  {
+    "id": "SM-P01",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "text",
+        "from": "(859) 555-0142",
+        "text": "Bluegrass Freight Payroll: your direct deposit is on hold. Confirm your bank details today to be paid Friday.",
+        "link": "hxxps://bluegrassfreight-payroll[.]com/verify"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:from",
+        "text": "A stranger’s number, not how payroll reaches you."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "Bank details by text, with a payday deadline."
+      },
+      {
+        "anchor": "screen:link",
+        "text": "bluegrassfreight-payroll.com isn’t our domain."
+      }
+    ],
+    "why": "Payroll never asks for bank details by text. The deadline is there to rush you, and the link goes to a lookalike of our domain.",
+    "discuss": [
+      "Where would you change your direct deposit for real?",
+      "Who would you tell about a text like this?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P02",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "text",
+        "from": "(606) 555-0117",
+        "text": "Unpaid toll notice: you owe $6.85. Pay today to avoid a $50 late fee and a hold on your driver’s license.",
+        "link": "hxxps://toll-balance-notice[.]com/pay"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:text",
+        "text": "A tiny amount, then a big threat: classic pressure."
+      },
+      {
+        "anchor": "screen:link",
+        "text": "Not a state toll agency’s site."
+      },
+      {
+        "anchor": "screen:from",
+        "text": "Sent from an ordinary phone number."
+      }
+    ],
+    "why": "Fake toll texts are among the most common scams. A small fee makes paying feel harmless; the real goal is your card number.",
+    "discuss": [
+      "How do you check a toll bill for real?",
+      "Why would a scammer ask for only $6.85?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P03",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "Last winter you signed up for the company’s weather alerts by text.",
+      "screen": {
+        "look": "text",
+        "from": "Bluegrass Freight Alerts",
+        "text": "Bluegrass Freight: the Lexington warehouse is closed today for snow. Day shift, stay home. Updates on the intranet."
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You signed up for exactly these alerts."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "No link, no reply needed, nothing to hand over."
+      }
+    ],
+    "why": "It tells you something and asks for nothing: no link, no code, no money. And it’s the alert you signed up for.",
+    "discuss": [
+      "What makes a text that asks for nothing safer?",
+      "Where do you check for closings here?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P04",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You’re expecting a package this week.",
+      "screen": {
+        "look": "text",
+        "from": "(502) 555-0163",
+        "text": "We couldn’t deliver your package: the address is incomplete. Update it within 12 hours or it goes back to the sender.",
+        "link": "hxxps://parcel-redelivery-center[.]com/track"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "Scammers send these to everyone: some are always expecting a package."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "It never says which package, or from where."
+      },
+      {
+        "anchor": "screen:link",
+        "text": "Not the shipper’s own site."
+      }
+    ],
+    "why": "Expecting a package makes this feel real, and that’s the trick. Check the tracking number in the shipper’s app or the store’s order page instead.",
+    "discuss": [
+      "Where do you track a package without using a link from a text?",
+      "Has a fake delivery text ever almost fooled you?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P05",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You just clicked Sign in on the benefits site, and it said it would text you a code.",
+      "screen": {
+        "look": "text",
+        "from": "Bluegrass Freight",
+        "text": "Your Bluegrass Freight benefits code is 481 293. It expires in 10 minutes. We will never call or text to ask for this code."
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You asked for this code a moment ago."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "It warns you never to share the code, and asks for nothing."
+      }
+    ],
+    "why": "A code you just asked for, which you type on the page you’re already on, is how sign-in codes work. Giving a code to someone else is what makes one dangerous.",
+    "discuss": [
+      "What would make this same text dangerous?",
+      "Has anyone ever asked you to read them a code?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P06",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You aren’t signing in to anything.",
+      "screen": {
+        "look": "text",
+        "from": "Bluegrass Freight",
+        "text": "Your Bluegrass Freight verification code is 593 802. If you didn’t ask for this, reply with the code to cancel the request."
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "A code you didn’t ask for means someone else is trying your account."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "No real service asks you to send a code back. That hands them your account."
+      }
+    ],
+    "why": "Someone has your password and is trying to sign in. Sending the code back finishes the job for them. Don’t reply; change your password and tell IT.",
+    "discuss": [
+      "What does a code you didn’t ask for tell you?",
+      "Who would you tell, and how fast?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P07",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "text",
+        "from": "(859) 555-0188",
+        "text": "Hi, it’s Dana Whitlock. New number, my phone broke. I’m stuck in a board meeting. Can you get four $100 gift cards for client thank-yous? Text me photos of the backs."
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:from",
+        "text": "“New number” means you can’t check it’s really her."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "Gift cards, and photos of the codes: that’s cash to a scammer."
+      }
+    ],
+    "why": "No manager pays for anything with gift cards. Check with Dana at the number you already have, or in Teams, before doing anything.",
+    "discuss": [
+      "How would you check with a manager who “can’t talk”?",
+      "Why are gift cards a scammer’s favorite?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P08",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "The help desk’s number on the intranet is (859) 555-0100. This morning you opened ticket #51402 for a new laptop.",
+      "screen": {
+        "look": "text",
+        "from": "(859) 555-0100",
+        "text": "Bluegrass Freight IT: a tech is on the way to your desk for ticket #51402 (new laptop). Nothing for you to do."
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "It matches the ticket you opened today."
+      },
+      {
+        "anchor": "screen:from",
+        "text": "The help desk’s published number."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "No link, no code, no ask."
+      }
+    ],
+    "why": "It matches something you started and asks for nothing. Even if you’re unsure, nothing here can hurt you: you’ll meet the tech in person.",
+    "discuss": [
+      "What would the tech need to ask for to make you stop?",
+      "How do you know a visitor at your desk is really IT?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P09",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "text",
+        "from": "(270) 555-0131",
+        "text": "Hi Karen, is this still your number? It’s Melissa from the yoga studio. We should get lunch soon!"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:from",
+        "text": "A number you don’t know."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "A friendly “wrong number” is how long scams start: no link yet, just a chat."
+      }
+    ],
+    "why": "These “wrong number” texts start a slow friendship that ends in a fake investment or a request for money. Don’t reply, not even to say wrong number.",
+    "discuss": [
+      "Why would a scammer start with no link at all?",
+      "What’s the kind thing to do with a wrong-number text?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P10",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "text",
+        "from": "(859) 555-0176",
+        "text": "Fraud alert: your debit card is locked after a $1,249.00 charge. Call our fraud team now at (888) 555-0147 to unlock it."
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:text",
+        "text": "It gives you a number to call. Use the one on the back of your card."
+      },
+      {
+        "anchor": "screen:from",
+        "text": "An ordinary phone number, not your bank’s usual alerts."
+      }
+    ],
+    "why": "The number in the text goes to the scammer, who will “verify” you by asking for your card and codes. Call the number on the back of your card instead.",
+    "discuss": [
+      "Where do you find your bank’s real number?",
+      "What would a real bank never ask you on the phone?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P11",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You booked a dentist cleaning for Tuesday.",
+      "screen": {
+        "look": "text",
+        "from": "Bright Smile Dental",
+        "text": "Reminder: your cleaning is Tue at 10:30 AM. Reply C to confirm, or call (859) 555-0124 to reschedule."
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You booked this appointment."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "It asks for nothing more than a C, and no link."
+      }
+    ],
+    "why": "A reminder for something you booked, with no link and nothing to hand over. Replying C costs you nothing.",
+    "discuss": [
+      "What would turn a reminder like this into a scam?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-P12",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "text",
+        "from": "Bluegrass Freight HR",
+        "text": "Open enrollment closes TONIGHT. Pick your 2027 benefits now or you’ll be left with no coverage:",
+        "link": "hxxps://bluegrassfreight[.]co/benefits"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:link",
+        "text": "It ends in .co, not .com."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "A deadline and a scary result, to hurry you."
+      }
+    ],
+    "why": "One missing letter is easy to miss on a phone, where links are small. Go to benefits the way you always do, not through a text.",
+    "discuss": [
+      "How does HR here really remind you about enrollment?",
+      "Why are links harder to check on a phone?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A text says your package is on hold for a $1.99 fee. What’s the safest way to check?"
+    },
+    "options": [
+      "Open the shipper’s app yourself",
+      "Tap the link but don’t enter a card",
+      "Reply to ask which package it is",
+      "Call the number in the text",
+      "Pay the fee, since it’s so small"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "why": "Go to the shipper yourself, in its app or by typing its address. The real goal is your card number, not $1.99, and even a tap or a reply tells them your number is live.",
+    "discuss": [
+      "How do you track packages without using links from texts?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-M02",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "question": "Five texts on your phone. Which one is safe to act on?",
+      "pictures": [
+        {
+          "look": "text",
+          "from": "(859) 555-0161",
+          "text": "Your Bluegrass Freight mailbox is full. Sign in to keep getting mail:",
+          "link": "hxxps://bluegrassfreight-mail[.]com/login"
+        },
+        {
+          "look": "text",
+          "from": "Bright Smile Dental",
+          "text": "Reminder: your cleaning is Tue at 10:30 AM. Reply C to confirm."
+        },
+        {
+          "look": "text",
+          "from": "(502) 555-0129",
+          "text": "Your verification code is 220 418. Reply with it to stop the sign-in."
+        },
+        {
+          "look": "text",
+          "from": "(270) 555-0108",
+          "text": "You have an unpaid toll of $3.95. Pay today to avoid a $40 fee:",
+          "link": "hxxps://toll-balance-notice[.]com/pay"
+        },
+        {
+          "look": "text",
+          "from": "(606) 555-0155",
+          "text": "Congrats! You won a $500 gift card from Bluegrass Freight. Claim it:",
+          "link": "hxxps://bluegrassfreight-rewards[.]com/claim"
+        }
+      ]
+    },
+    "options": [
+      "Mailbox full",
+      "Dentist: reply C",
+      "Code: reply with it",
+      "Toll: $3.95",
+      "Gift card prize"
+    ],
+    "answer": "b",
+    "deadWrong": "c",
+    "tells": [
+      {
+        "anchor": "option:b",
+        "text": "Something you booked, and it asks only for a C."
+      },
+      {
+        "anchor": "option:c",
+        "text": "Sending a code back hands over your account."
+      }
+    ],
+    "why": "Only the dentist reminder asks for nothing risky. The others want a sign-in, a payment, or your code, all through a text you didn’t expect.",
+    "discuss": [
+      "Which of these have you seen on your own phone?",
+      "Why is sending a code back the worst of them?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-N01",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "smishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "You tapped the link in a “package on hold” text and typed your work email and password before you realized it was fake."
+    },
+    "options": [
+      "Change your password, tell IT",
+      "Block the number and move on",
+      "Wait to see if anything happens",
+      "Change your phone’s passcode",
+      "Restart your phone to be safe"
+    ],
+    "answer": "a",
+    "deadWrong": "c",
+    "why": "Your password is now theirs. Changing it fast and telling IT shuts the door before they use it, and IT can check for sign-ins you didn’t make.",
+    "discuss": [
+      "Would you feel embarrassed to report this? What would help?",
+      "How fast do you think attackers use a stolen password?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-M03",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "smishing",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A spam text from an unknown number ends with “Reply STOP to opt out.” What’s best?"
+    },
+    "options": [
+      "Report it as junk, then delete it",
+      "Reply STOP so the texts stop",
+      "Reply to ask who they are",
+      "Tap the link to unsubscribe",
+      "Forward it to coworkers as a warning"
+    ],
+    "answer": "a",
+    "deadWrong": "d",
+    "why": "Any reply, even STOP, tells a scammer your number is real and read. Report it as junk in your messages app (in the US, you can also forward it to 7726) and delete it.",
+    "discuss": [
+      "Did you know replying STOP can backfire with scammers?",
+      "Where do you report a scam text on your phone?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-R01",
+    "type": "rank-it",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 45,
+    "prompt": "Safest to riskiest",
+    "content": {
+      "question": "A text says your bank account is locked. Rank these from safest to riskiest."
+    },
+    "options": [
+      "Tap the link and sign in",
+      "Call the number in the text",
+      "Open your bank’s app yourself",
+      "Reply to ask if it’s real"
+    ],
+    "answer": [
+      "c",
+      "d",
+      "b",
+      "a"
+    ],
+    "why": "Going to the bank yourself is the only safe check. A reply tells them you’re there, a call reaches the scammer, and signing in hands over your account.",
+    "discuss": [
+      "How do you contact your bank when something seems off?"
+    ],
+    "source": null,
+    "reviewed": false
+  }
+]

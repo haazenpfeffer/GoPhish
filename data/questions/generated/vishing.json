@@ -505,5 +505,298 @@
     ],
     "source": null,
     "reviewed": false
+  },
+  {
+    "id": "VI-N07",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your manager calls from her usual number. It sounds just like her. She’s at a client’s site and needs you to send $9,800 to a new supplier before 3 PM."
+    },
+    "options": [
+      "Send it; it’s her number and voice",
+      "Call her back on the number you have",
+      "Ask something only she would know",
+      "Send half now, the rest after checking",
+      "Email her to confirm it in writing"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Caller ID can be faked, and a voice can be copied from a few seconds of audio. Calling back on a number you already have reaches the real person.",
+    "discuss": [
+      "Would you feel comfortable calling your manager back to check?",
+      "How does our company check a new supplier’s payment details?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-M04",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 20,
+    "content": {
+      "question": "A caller from “your bank’s fraud team” asks you to read back the code they just texted you, to confirm it’s you. What’s going on?"
+    },
+    "options": [
+      "They’re signing in as you right now",
+      "The bank is checking your number",
+      "It’s a normal step to stop fraud",
+      "They’re testing if you’ll fall for it",
+      "Your account is locked and needs it"
+    ],
+    "answer": "a",
+    "deadWrong": "c",
+    "why": "A code texted to you is for you to type, never to read to anyone. The caller is signing in as you, and the code is the last thing they need.",
+    "discuss": [
+      "What would you say to hang up politely?",
+      "Has a caller ever asked you for a code?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-N08",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "A caller says, “This is Microsoft support. Your computer is sending us virus alerts.” He asks you to open Quick Assist and read him the code it shows."
+    },
+    "options": [
+      "Hang up and tell IT",
+      "Open it, but watch what he does",
+      "Read the code so he can fix it",
+      "Ask for his employee number first",
+      "Restart your PC while he waits"
+    ],
+    "answer": "a",
+    "deadWrong": "c",
+    "why": "Microsoft doesn’t call about viruses. A remote-help code gives the caller control of your computer, and that’s how many ransomware attacks begin.",
+    "discuss": [
+      "How does IT here really help you remotely?",
+      "Has anyone you know had a “tech support” call?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P03",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "chat",
+        "name": "IT Help Desk",
+        "org": "IT Support Services",
+        "external": true,
+        "text": "Hi, this is the help desk. We’re seeing errors on your mailbox. I’ll call you here on Teams in 2 minutes to fix it, please accept."
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:external",
+        "text": "Our help desk is inside the company, never External."
+      },
+      {
+        "anchor": "screen:org",
+        "text": "Not our organization."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "An unasked-for fix, with a call coming fast."
+      }
+    ],
+    "why": "Attackers set up outside Teams accounts named “Help Desk”, then call to “fix” things by taking over your computer. Our help desk is never External.",
+    "discuss": [
+      "How would you reach the real help desk to check?",
+      "Did you know outsiders can message you in Teams?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P04",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "Marcus sits two desks over and owns the customer rate sheets.",
+      "screen": {
+        "look": "chat",
+        "name": "Marcus Reed",
+        "org": "Bluegrass Freight",
+        "text": "Hey, can you send me the final Q4 rate sheet? The one in the Sales channel is still the draft."
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "screen:org",
+        "text": "Inside our company: no External label."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "An ordinary request about his own work, with no rush and no link."
+      }
+    ],
+    "why": "A coworker asking about his own work, inside our Teams, with no pressure. If you’re ever unsure, he sits two desks over.",
+    "discuss": [
+      "What would Marcus have to ask for to make you check first?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P05",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "Dana Whitlock is the CEO. She has never messaged you before.",
+      "screen": {
+        "look": "chat",
+        "name": "Dana Whitlock",
+        "org": "Bluegrass Freight",
+        "text": "Are you at your desk? I need a quick favor handled today. Please keep this between us for now."
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "The CEO, out of the blue."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "A favor with no details, today, and kept secret."
+      }
+    ],
+    "why": "Even a message from inside can come from a stolen account. Secrecy plus urgency from a boss is the pattern of gift-card and payment scams: check by phone or in person.",
+    "discuss": [
+      "How would you check this with the CEO without being rude?",
+      "Why would an attacker ask you to keep it secret?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P06",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "chat",
+        "name": "Bluegrass Freight HR",
+        "org": "HR Benefits Team",
+        "external": true,
+        "text": "Your 2027 benefits summary is ready. Sign in to view it before Friday:",
+        "link": "hxxps://bluegrassfreight-benefits[.]com/login"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:external",
+        "text": "Our HR is inside the company, never External."
+      },
+      {
+        "anchor": "screen:link",
+        "text": "bluegrassfreight-benefits.com isn’t our domain."
+      },
+      {
+        "anchor": "screen:name",
+        "text": "Anyone can name their account “Bluegrass Freight HR”."
+      }
+    ],
+    "why": "A display name is just a label anyone can type. The External label and the lookalike link show this came from outside.",
+    "discuss": [
+      "Where does HR here really post benefits info?",
+      "What does the External label in Teams mean to you?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P07",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "Harborline Foods is a customer. Last week you and Elena agreed to use Teams chat for shipping changes.",
+      "screen": {
+        "look": "chat",
+        "name": "Elena Ortiz",
+        "org": "Harborline Foods",
+        "external": true,
+        "text": "Morning! Our dock is closed Friday for inventory. Can we move the pickup to Monday at 8 AM?"
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You expected Elena to chat you here."
+      },
+      {
+        "anchor": "screen:external",
+        "text": "External is right for a customer: she works somewhere else."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "A schedule change: no link, no money, no secrecy."
+      }
+    ],
+    "why": "External doesn’t mean bad, it means “not from here”. A customer you work with, asking about the schedule you share, is ordinary business.",
+    "discuss": [
+      "What would Elena have to ask for to make you call her first?",
+      "Which outside people do you chat with in Teams?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "VI-P08",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "vishing",
+    "timerSeconds": 30,
+    "content": {
+      "screen": {
+        "look": "chat",
+        "name": "Marcus Reed",
+        "org": "Bluegrass Freight",
+        "text": "Running 5 minutes late to the 2:00. Start without me!"
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "screen:org",
+        "text": "A coworker, inside our company."
+      },
+      {
+        "anchor": "screen:text",
+        "text": "It asks for nothing at all."
+      }
+    ],
+    "why": "Most messages are just messages. This one asks for nothing, so there’s nothing to steal.",
+    "discuss": [
+      "What makes it easy to trust a message like this?"
+    ],
+    "source": null,
+    "reviewed": false
   }
 ]

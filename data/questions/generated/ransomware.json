@@ -1,0 +1,406 @@
+[
+  {
+    "id": "RW-N01",
+    "type": "scenario",
+    "difficulty": "medium",
+    "category": "ransomware",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Your screen goes dark, then a note appears: your files are locked, and you must pay to get them back. The files on your desktop now end in .locked."
+    },
+    "options": [
+      "Unplug from the network, call IT",
+      "Restart the computer to clear it",
+      "Copy your files to a USB drive",
+      "Follow the note’s steps to unlock",
+      "Close the note and keep working"
+    ],
+    "answer": "a",
+    "deadWrong": "d",
+    "why": "Cutting the network stops it spreading to shared drives and other computers. Leave the computer on unless IT says otherwise: they may need what’s in it.",
+    "discuss": [
+      "Do you know how to take your computer off the network quickly?",
+      "Who would you call first, and is the number handy?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-M01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "ransomware",
+    "timerSeconds": 20,
+    "content": {
+      "question": "What does ransomware do?"
+    },
+    "options": [
+      "Locks your files for a ransom",
+      "Shows ads until you buy a product",
+      "Slows the computer to make money",
+      "Sends spam from your email account",
+      "Shows a pop-up you can just close"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "why": "Ransomware scrambles your files, and often steals copies first, then demands payment. It’s an emergency, not a pop-up to close.",
+    "discuss": [
+      "Have you heard of a ransomware attack on a business near you?",
+      "Which files at your desk would hurt most to lose?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-M02",
+    "type": "multiple-choice",
+    "difficulty": "medium",
+    "category": "ransomware",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Which backup is most likely to survive a ransomware attack?"
+    },
+    "options": [
+      "An offline copy, off the network",
+      "A second folder on the same PC",
+      "A USB drive that stays plugged in",
+      "A shared drive everyone can edit",
+      "None: just pay if it ever happens"
+    ],
+    "answer": "a",
+    "deadWrong": "e",
+    "why": "Ransomware locks everything it can reach, plugged-in drives and shared folders included. A copy it can’t reach is the one that saves you.",
+    "discuss": [
+      "Where do your important work files live? Are they backed up?",
+      "Do you keep a backup at home that isn’t always plugged in?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-R01",
+    "type": "rank-it",
+    "difficulty": "medium",
+    "category": "ransomware",
+    "timerSeconds": 45,
+    "prompt": "First to last",
+    "content": {
+      "question": "A ransom note is on your screen. Put these steps in order."
+    },
+    "options": [
+      "Disconnect from the network",
+      "Call IT right away",
+      "Leave the PC on and wait for IT",
+      "Restore files from backup with IT"
+    ],
+    "answer": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "why": "Stop the spread first, then get help fast. Leave the computer for IT to look at, and restore only once they say it’s clean.",
+    "discuss": [
+      "What would slow you down in the first five minutes?",
+      "Do you know where IT’s emergency number is?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-N02",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "ransomware",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "Friday, 5 PM. A coworker says files on the shared drive won’t open, and a new file called HOW_TO_RECOVER.txt is in the folder."
+    },
+    "options": [
+      "Tell IT now, even though it’s Friday",
+      "Open the text file to see what it says",
+      "Wait until Monday to see if it’s fixed",
+      "Delete the text file and broken files",
+      "Copy the folder somewhere safe first"
+    ],
+    "answer": "a",
+    "deadWrong": "c",
+    "why": "Attackers like to strike before weekends, when fewer people are watching. A recovery note is an alarm: report it now and leave the files for IT.",
+    "discuss": [
+      "Who would you call about IT trouble on a Friday evening?",
+      "How would IT really reach you in an emergency?"
+    ],
+    "source": null,
+    "reviewed": false,
+    "stages": [
+      {
+        "scenario": "IT asks everyone to stay off the shared drive. That night a text from an unknown number says: “IT here. Install this tool tonight to protect your laptop.”",
+        "options": [
+          "Delete it and report it to IT",
+          "Install the tool to be safe",
+          "Reply to ask which tool it is",
+          "Call the number in the text",
+          "Forward it to your team"
+        ],
+        "answer": "a",
+        "deadWrong": "b",
+        "why": "Attackers watch for a crisis and pretend to help. Real instructions come from IT the way they always do, not from an unknown number."
+      }
+    ]
+  },
+  {
+    "id": "RW-M03",
+    "type": "multiple-choice",
+    "difficulty": "hard",
+    "category": "ransomware",
+    "timerSeconds": 20,
+    "content": {
+      "question": "Attackers copied files before locking them. Why doesn’t a good backup solve everything?"
+    },
+    "options": [
+      "They can publish what they stole",
+      "Backups can’t restore locked files",
+      "Restoring takes longer than paying",
+      "Paying is always the cheaper fix",
+      "Backups always hold the ransomware"
+    ],
+    "answer": "a",
+    "deadWrong": "d",
+    "why": "Today’s gangs steal data first, then threaten to publish it. Backups bring your files back; only keeping attackers out protects the data itself.",
+    "discuss": [
+      "What data here would hurt most if it were published?",
+      "Should a company ever pay? What would you weigh?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-P01",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "ransomware",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You opened a link to a document preview.",
+      "screen": {
+        "look": "prompt",
+        "address": "hxxps://docs-preview-online[.]com/",
+        "title": "Browser update required",
+        "lines": [
+          "Your browser is out of date",
+          "Download the update to view this file"
+        ],
+        "buttons": [
+          "Later",
+          "Update now"
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:address",
+        "text": "A document site, not your browser’s maker."
+      },
+      {
+        "anchor": "screen:lines",
+        "text": "Browsers update themselves. A web page can’t tell you yours is old."
+      }
+    ],
+    "why": "Fake browser updates are a common first step toward ransomware. Real updates come from the browser itself, or from IT.",
+    "discuss": [
+      "How do updates reach your computer here?",
+      "What would you do if you had clicked Update now?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-P02",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "ransomware",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Accounts Payable",
+        "fromAddress": "ap@harbor-pallet-supply.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 8:03 AM",
+        "subject": "Overdue invoice 7741: payment needed",
+        "external": true,
+        "body": [
+          "Please see the overdue invoice attached. Payment is needed today to avoid late fees.",
+          "Open the zip file to view it."
+        ],
+        "attachments": [
+          {
+            "name": "Invoice_7741.zip",
+            "size": "18 KB"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "A supplier we don’t use."
+      },
+      {
+        "anchor": "attachment:1",
+        "text": "Invoices are PDFs. A zip can hide a program."
+      },
+      {
+        "anchor": "body:1",
+        "text": "Pay today or else: pressure."
+      }
+    ],
+    "why": "A zip from a stranger can hold a program that starts ransomware the moment you open it. Real invoices from our suppliers come as PDFs we expect.",
+    "discuss": [
+      "What do you do with an invoice you don’t recognize?",
+      "Who handles supplier invoices here?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-P03",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "ransomware",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Summit Pallet Billing",
+        "fromAddress": "billing@summitpallet-docs.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Yesterday 4:41 PM",
+        "subject": "Remittance advice for your records",
+        "external": true,
+        "body": [
+          "Your remittance advice is attached.",
+          "The document is protected. Click Enable Editing, then Enable Content, to view it."
+        ],
+        "attachments": [
+          {
+            "name": "Remittance_0412.docm",
+            "size": "96 KB"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "summitpallet-docs.com isn’t Summit Pallet’s address."
+      },
+      {
+        "anchor": "body:2",
+        "text": "“Enable Content” runs the hidden code inside the document."
+      },
+      {
+        "anchor": "attachment:1",
+        "text": "The m in .docm means it can carry that code."
+      }
+    ],
+    "why": "Asking you to switch on content is asking you to run its code. That code can install ransomware.",
+    "discuss": [
+      "Would you have noticed .docm instead of .docx?",
+      "Has a document ever asked you to enable content?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-P04",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "ransomware",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Bluegrass Freight IT",
+        "fromAddress": "helpdesk@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 9:15 AM",
+        "subject": "Updates install tonight at 8 PM",
+        "body": [
+          "This month’s Windows updates install tonight at 8 PM.",
+          "Save your work and leave your PC on and plugged in. There’s nothing to click or download.",
+          "Questions? Call the help desk at extension 4357."
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "Our own help desk, with no outside-sender banner."
+      },
+      {
+        "anchor": "body:2",
+        "text": "It asks you to do nothing risky: no link, no file."
+      },
+      {
+        "anchor": "body:3",
+        "text": "It points you to the number you already know."
+      }
+    ],
+    "why": "An IT notice that asks for nothing but “leave your PC on” can’t hurt you. Updates are one of the best defenses against ransomware.",
+    "discuss": [
+      "Why do updates matter so much against ransomware?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "RW-P05",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "ransomware",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "IT Security",
+        "fromAddress": "security@bluegrassfreigth.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 7:52 AM",
+        "subject": "URGENT: ransomware found on our network",
+        "body": [
+          "We found ransomware on several company computers.",
+          "Run the attached cleanup tool on your PC right away. Don’t restart until it finishes."
+        ],
+        "attachments": [
+          {
+            "name": "Cleanup_Tool.zip",
+            "size": "2.1 MB"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "bluegrassfreigth.com: the h and the t are swapped."
+      },
+      {
+        "anchor": "attachment:1",
+        "text": "IT doesn’t email programs to run."
+      },
+      {
+        "anchor": "body:1",
+        "text": "Fear of ransomware is the bait."
+      }
+    ],
+    "why": "Scammers use the fear of an attack to make you start one. Real IT fixes come from IT, not as a program in an email.",
+    "discuss": [
+      "How would IT really tell everyone about an attack?",
+      "Did you spot the misspelling at first?"
+    ],
+    "source": null,
+    "reviewed": false
+  }
+]

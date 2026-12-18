@@ -481,5 +481,91 @@
     ],
     "source": null,
     "reviewed": false
+  },
+  {
+    "id": "BEC-P04",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Tom Garza",
+        "fromAddress": "tom.garza@summitpallet.co",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 2:47 PM",
+        "subject": "Updated payment details",
+        "external": true,
+        "body": [
+          "We’ve changed banks. Starting today, please send all payments to our new account. The old account is closed.",
+          "The new account details are in the attached form. Please update your records today."
+        ],
+        "attachments": [
+          {
+            "name": "New_Bank_Details.pdf",
+            "size": "88 KB"
+          }
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "summitpallet.co, not Tom’s usual summitpallet.com."
+      },
+      {
+        "anchor": "body:1",
+        "text": "A sudden bank change, starting today."
+      },
+      {
+        "anchor": "attachment:1",
+        "text": "New account details in an email: always check by phone."
+      }
+    ],
+    "why": "Fake bank-change emails are among the costliest scams there are. Call the supplier at a number you already have before changing anything.",
+    "discuss": [
+      "Who here checks bank changes, and how?",
+      "Why is an email the wrong place to change bank details?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "BEC-P05",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "bec",
+    "timerSeconds": 30,
+    "content": {
+      "email": {
+        "fromName": "Marcus Reed",
+        "fromAddress": "marcus.reed@bluegrassfreight.com",
+        "to": "you@bluegrassfreight.com",
+        "sent": "Today 4:55 PM",
+        "subject": "URGENT: truck 14 is down",
+        "body": [
+          "Truck 14 broke down. Can you move tomorrow’s 7 AM Harborline pickup to truck 9?",
+          "The dispatch board is already updated. Thanks!"
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "from",
+        "text": "A coworker, from our own domain, no outside banner."
+      },
+      {
+        "anchor": "body:1",
+        "text": "Urgent, but it asks for nothing risky: no money, no password, no link."
+      }
+    ],
+    "why": "Urgent doesn’t always mean phishing. Look at what it asks: moving a truck between our own schedules can’t be cashed out.",
+    "discuss": [
+      "Which urgent requests should always get a second check?"
+    ],
+    "source": null,
+    "reviewed": false
   }
 ]

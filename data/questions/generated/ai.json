@@ -11,8 +11,13 @@
         "look": "prompt",
         "title": "Add “Free AI Writer”?",
         "note": "It can:",
-        "lines": ["Read and change all your data on all websites"],
-        "buttons": ["Cancel", "Add extension"],
+        "lines": [
+          "Read and change all your data on all websites"
+        ],
+        "buttons": [
+          "Cancel",
+          "Add extension"
+        ],
         "point": "lines"
       }
     },
@@ -427,6 +432,123 @@
     "discuss": [
       "Which tasks do you let an AI assistant do for you, and which do you always check?",
       "Who is responsible when an AI assistant sends something it shouldn’t?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-N06",
+    "type": "scenario",
+    "difficulty": "hard",
+    "category": "ai",
+    "timerSeconds": 40,
+    "content": {
+      "scenario": "You’re pulled into a video call with the CFO and two coworkers you recognize. Faces and voices look right. The CFO asks you to send a confidential payment today and not to discuss it."
+    },
+    "options": [
+      "Send it; you saw them all on video",
+      "Hang up and call the CFO yourself",
+      "Ask everyone to turn their heads",
+      "Send it if the amount seems normal",
+      "Ask for the request by email too"
+    ],
+    "answer": "b",
+    "deadWrong": "a",
+    "why": "Every face on a video call can be faked. A secret, urgent payment is the warning sign; a call you place yourself, to a number you know, is the check.",
+    "discuss": [
+      "Would you feel able to hang up on a CFO to check?",
+      "What would make a payment request “normal” here?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-P03",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "ai",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "An email from someone you don’t know said “Try our free AI meeting notes.”",
+      "screen": {
+        "look": "prompt",
+        "address": "hxxps://login[.]microsoftonline[.]com/",
+        "title": "Permissions requested: Meeting Notes AI",
+        "note": "Unverified app",
+        "lines": [
+          "Read and send mail as you",
+          "Read all files you can access",
+          "Keep access to data you’ve given it"
+        ],
+        "buttons": [
+          "Cancel",
+          "Accept"
+        ]
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "screen:lines",
+        "text": "Sending mail as you and reading every file is far more than notes need."
+      },
+      {
+        "anchor": "screen:note",
+        "text": "Nobody has verified who made this app."
+      },
+      {
+        "anchor": "setup",
+        "text": "A stranger’s email led here."
+      }
+    ],
+    "why": "This is the real Microsoft page, but the app is the trap. Accepting gives it your mail and files, even after you change your password.",
+    "discuss": [
+      "What would a meeting notes app really need?",
+      "Who here decides which apps are approved?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "AI-P04",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "ai",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "The intranet announced the new expenses app this week. You opened it from there.",
+      "screen": {
+        "look": "prompt",
+        "address": "hxxps://login[.]microsoftonline[.]com/",
+        "title": "Permissions requested: Bluegrass Freight Expenses",
+        "note": "Approved by your organization",
+        "lines": [
+          "Sign you in and read your profile"
+        ],
+        "buttons": [
+          "Cancel",
+          "Accept"
+        ]
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You came from our own announcement."
+      },
+      {
+        "anchor": "screen:lines",
+        "text": "It asks only to sign you in: nothing else."
+      },
+      {
+        "anchor": "screen:note",
+        "text": "Your organization approved it."
+      }
+    ],
+    "why": "An app your company announced, asking only to sign you in, and already approved. Permission prompts are normal; it’s what they ask for that matters.",
+    "discuss": [
+      "Which permissions would make you stop and ask IT?"
     ],
     "source": null,
     "reviewed": false

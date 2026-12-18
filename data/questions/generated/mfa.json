@@ -364,5 +364,106 @@
     ],
     "source": null,
     "reviewed": false
+  },
+  {
+    "id": "MFA-P04",
+    "type": "phish-or-legit",
+    "difficulty": "easy",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "It’s 11:40 PM. You’re watching TV, not signing in to anything.",
+      "screen": {
+        "look": "approval",
+        "title": "Are you trying to sign in?",
+        "account": "you@bluegrassfreight.com",
+        "note": "Just now"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You aren’t signing in, so someone else is."
+      },
+      {
+        "anchor": "screen:title",
+        "text": "Approve it and they’re in with your password."
+      }
+    ],
+    "why": "An approval you didn’t start means someone has your password. Deny it, then change your password and tell IT.",
+    "discuss": [
+      "What would you do after tapping Deny?",
+      "What if it keeps asking, again and again?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-P05",
+    "type": "phish-or-legit",
+    "difficulty": "medium",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You just typed your password into Outlook on your new laptop, and the screen shows the number 47.",
+      "screen": {
+        "look": "approval",
+        "title": "Enter the number shown to sign in",
+        "account": "you@bluegrassfreight.com",
+        "note": "App: Outlook · Lexington, KY"
+      }
+    },
+    "answer": "legit",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You started this sign-in a moment ago."
+      },
+      {
+        "anchor": "screen:note",
+        "text": "The app and the place match what you’re doing."
+      }
+    ],
+    "why": "You started it, the app and place match, and the number comes from your own screen. That’s an approval doing its job.",
+    "discuss": [
+      "Why does typing the number make approvals safer?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "MFA-P06",
+    "type": "phish-or-legit",
+    "difficulty": "hard",
+    "category": "mfa",
+    "timerSeconds": 30,
+    "content": {
+      "setup": "You clicked an email link to see a shared file, and you’re signing in from Lexington.",
+      "screen": {
+        "look": "approval",
+        "title": "Enter the number shown to sign in",
+        "account": "you@bluegrassfreight.com",
+        "note": "App: Office 365 · Amsterdam, Netherlands"
+      }
+    },
+    "answer": "phishing",
+    "tells": [
+      {
+        "anchor": "setup",
+        "text": "You reached the sign-in through an email link."
+      },
+      {
+        "anchor": "screen:note",
+        "text": "The sign-in is coming from somewhere you aren’t."
+      }
+    ],
+    "why": "A fake page can pass your password and number on to the real one. The approval shows where the sign-in really comes from: not you.",
+    "discuss": [
+      "What does the location on an approval tell you?",
+      "Would you have read the small print in a hurry?"
+    ],
+    "source": null,
+    "reviewed": false
   }
 ]

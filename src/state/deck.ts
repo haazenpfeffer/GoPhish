@@ -54,7 +54,12 @@ type Dealable = Question & { reviewed?: boolean }
 
 /** Whether a question may be dealt under these lobby settings. */
 function usable(q: Dealable, settings: GameSettings): boolean {
-  return PLAYABLE_TYPES.includes(q.type) && settings.categories.includes(q.category) && (q.reviewed !== false || settings.unreviewed)
+  return (
+    PLAYABLE_TYPES.includes(q.type) &&
+    (settings.mode !== 'phish-or-legit' || q.type === 'phish-or-legit') &&
+    settings.categories.includes(q.category) &&
+    (q.reviewed !== false || settings.unreviewed)
+  )
 }
 
 /** How many questions of each difficulty these settings can draw from (the lobby shows this). */
