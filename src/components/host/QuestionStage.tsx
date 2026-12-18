@@ -1,5 +1,5 @@
 import { Check, ChevronRight, CircleCheck, Flag, MessagesSquare, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
-import { type ReactNode, useLayoutEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
 import type { Card } from '../../state/deck.ts'
 import { cardAnswer, cardContent, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
 import type { Answer, Player } from '../../state/gameReducer.ts'
@@ -49,6 +49,12 @@ export function QuestionStage(props: {
   talk?: boolean
   /** The next Next stops to talk it over. */
   talkNext?: boolean
+  /**
+   * Big view (V): while the question is up, the left gets most of the screen
+   * and is drawn larger, and the answers are a small list beside the timer.
+   * The reveal is drawn as usual, so the lesson has room.
+   */
+  big?: boolean
 }) {
   const { card, revealed } = props
   const q = card.question
@@ -57,6 +63,11 @@ export function QuestionStage(props: {
   const options = cardOptions(card)
   // Five options that aren't on the left already are listed beside the timer.
   const listedBeside = TYPE_INFO[q.type].options === 'pick' && !optionsInView(q.type, q.content)
+  const big = (props.big ?? false) && !revealed
+  // Big view starts the left larger; either way it never shrinks below what the usual view allows
+  // (five pictures take more room than one mock-up, so they may be drawn a little smaller).
+  const base = big ? BIG_TEXT : USUAL_TEXT
+  const smallest = ((q.content.pictures ? 0.72 : 0.875) * USUAL_TEXT) / base
 
   return (
     <main className="flex h-full flex-col px-[1.4rem] pt-[0.8rem] pb-[0.5rem]">
@@ -70,10 +81,9 @@ export function QuestionStage(props: {
       </header>
 
       <div className="mt-[0.5rem] flex min-h-0 flex-1 gap-[1.2rem]">
-        <section aria-label={TYPE_INFO[q.type].label} className="flex min-h-0 w-[36rem] shrink-0 flex-col">
+        <section aria-label={TYPE_INFO[q.type].label} data-big-view={big ? '' : undefined} className={`flex min-h-0 flex-col ${big ? 'min-w-0 flex-1' : 'w-[36rem] shrink-0'}`}>
           {/* Room above and to the left for the callouts' number badges. */}
-          {/* Five pictures take more room than one mock-up, so they may be drawn a little smaller. */}
-          <FitBox fitKey={`${q.id}:${revealed}`} min={q.content.pictures ? 0.72 : undefined} className="pt-[0.9rem] pl-[1.2rem] text-[0.95rem]">
+          <FitBox fitKey={`${q.id}:${revealed}:${big}`} min={smallest} className="pt-[0.9rem] pl-[1.2rem]" style={{ fontSize: `${base}rem` }}>
             <Callouts marks={marks}>
               <QuestionView
                 type={q.type}
@@ -88,7 +98,7 @@ export function QuestionStage(props: {
           </FitBox>
         </section>
 
-        <aside className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <aside className={`flex min-h-0 flex-col ${big ? 'w-[15rem] shrink-0' : 'min-w-0 flex-1'}`}>
           {revealed ? (
             <RevealPanel
               card={card}
@@ -100,9 +110,10 @@ export function QuestionStage(props: {
               onNext={props.onNext}
             />
           ) : (
-            <TimerPanel {...props} compact={listedBeside} fitKey={`${q.id}:options`}>
+            <TimerPanel {...props} compact={listedBeside || big} narrow={big} fitKey={`${q.id}:options:${big}`}>
               {listedBeside && (
-                <div className="w-full text-[0.9em]">
+                // In big view the answers are small: everyone has them on their phone.
+                <div className={`w-full ${big ? 'text-[0.72em]' : 'text-[0.9em]'}`}>
                   <OptionTiles options={options} />
                 </div>
               )}
@@ -114,12 +125,16 @@ export function QuestionStage(props: {
   )
 }
 
+/** The left's font size in rem: as usual, and in big view (about half as large again). */
+const USUAL_TEXT = 0.95
+const BIG_TEXT = 1.45
+
 /**
  * A box that shrinks what's inside (a little, never below `min` of its size)
  * when it would otherwise run off the bottom: a long email still fits the
  * projector. Everything inside is sized in em, so one font size scales it all.
  */
-function FitBox({ fitKey, min = 0.875, className = '', children }: { fitKey: string; min?: number; className?: string; children: ReactNode }) {
+function FitBox({ fitKey, min = 0.875, className = '', style, children }: { fitKey: string; min?: number; className?: string; style?: CSSProperties; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -152,7 +167,7 @@ function FitBox({ fitKey, min = 0.875, className = '', children }: { fitKey: str
     }
   }, [fitKey, min])
   return (
-    <div ref={box} data-fit-box={fitKey} className={`min-h-0 flex-1 overflow-hidden ${className}`}>
+    <div ref={box} data-fit-box={fitKey} className={`min-h-0 flex-1 overflow-hidden ${className}`} style={style}>
       <div ref={inner} data-fit-inner="">
         {children}
       </div>
@@ -174,6 +189,8 @@ function TimerPanel(props: {
   limit: number
   paused: boolean
   compact?: boolean
+  /** Big view's narrow column: fewer fish to a row. */
+  narrow?: boolean
   /** Changes with each question, so the listed options are fitted again. */
   fitKey: string
   children?: ReactNode
@@ -184,6 +201,7 @@ function TimerPanel(props: {
 }) {
   const answered = props.players.filter((p) => props.answers[p.id]).length
   const compact = props.compact ?? false
+  const narrow = props.narrow ?? false
   const count = (
     <p aria-live="polite" className="text-[1.1rem] font-bold">
       {answered} of {props.players.length} answered
@@ -203,7 +221,7 @@ function TimerPanel(props: {
         </>
       )}
 
-      <ul aria-label="Players" className={`grid ${compact ? 'grid-cols-12 gap-[0.2rem]' : 'grid-cols-6 gap-[0.35rem]'}`}>
+      <ul aria-label="Players" className={`grid ${narrow ? 'grid-cols-8 gap-[0.2rem]' : compact ? 'grid-cols-12 gap-[0.2rem]' : 'grid-cols-6 gap-[0.35rem]'}`}>
         {props.players.map((p) => {
           const done = Boolean(props.answers[p.id])
           const away = props.offline.has(p.id)

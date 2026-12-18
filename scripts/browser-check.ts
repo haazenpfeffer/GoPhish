@@ -1212,6 +1212,25 @@ try {
     return expected
   }
 
+  /**
+   * V switches the host screen's big view: while a question is up, the mock-up gets most of the
+   * screen, drawn larger, and the answers are a small list beside the timer. This computer remembers it.
+   */
+  async function bigView(on: boolean, card: Card) {
+    await host.keyboard.press('v')
+    await expect(host.getByRole('button', { name: 'Big view (V)' })).toHaveAttribute('aria-pressed', String(on))
+    await expect(host.locator('main [data-big-view]')).toHaveCount(on ? 1 : 0)
+    const saved = await host.evaluate(() => (JSON.parse(localStorage.getItem('gone-phishin:settings:v1') ?? '{}') as { bigView?: boolean }).bigView)
+    if (saved !== on) problems.push(`Big view ${on ? 'on' : 'off'}, but this computer saved it as ${String(saved)}`)
+    if (on) {
+      // The answers are still there, small, beside the timer.
+      await expect(host.getByRole('complementary').getByRole('list', { name: 'The options' })).toBeVisible()
+      await settled(host)
+      await shot(host, `host-big-view-${card.question.id}`)
+    }
+    console.log(`    big view ${on ? 'on' : 'off'} (V)`)
+  }
+
   step('The next rounds: every type, every question answered on every phone, every reveal checked')
   let wagers: Record<string, number> | null = null
   for (const name of ['Open Ocean', 'Deep Sea']) {
@@ -1239,6 +1258,9 @@ try {
         await talkItOver(card)
       } else {
         const card = await nextQuestion()
+        // Big view (V) for part of round 2: a pop-up, the picture question, a rank-it and a story.
+        if (card.question.id === 'C02') await bigView(true, card)
+        if (card.question.id === 'U02') await bigView(false, card)
         await playQuestion(card)
         await talkItOver(card)
       }

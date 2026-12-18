@@ -59,7 +59,7 @@ export function HostFooter(props: { code: string | null; join: JoinAddress; phas
         {/* Between games only: a click mid-game would pull the instructor away from the room. */}
         {(props.phase === 'lobby' || props.phase === 'awards') && <SupportLink />}
         <span className="text-faint" aria-hidden="true">
-          {props.phase === 'lobby' ? 'Space: start · F: fullscreen · M: sound' : 'Space: next · Esc: pause · S: skip · D: discussion · F: fullscreen · M: sound'}
+          {props.phase === 'lobby' ? 'Space: start · V: big view · F: fullscreen · M: sound' : 'Space: next · Esc: pause · S: skip · D: discussion · V: big view · F: fullscreen · M: sound'}
         </span>
       </span>
     </footer>

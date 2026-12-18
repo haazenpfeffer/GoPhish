@@ -204,12 +204,20 @@ leaderboard). Phish-or-legit, rank-it and impostor questions have none.
 | Esc | Pause the timer (and again to carry on) |
 | S | Skip the question: it counts for nobody, and nobody’s streak breaks |
 | D | Discussion points on and off (also the speech-bubble button, top right) |
+| V | Big view on and off (also the magnifier button, top right): see below |
 | F | Fullscreen on and off |
 | M | Sound on and off (also the speaker button, top right) |
 
 The keys work after you’ve clicked a button or a setting too: Space still means
 Next. Only a button you’ve reached with the Tab key takes Space and Enter for
 itself, as usual.
+
+**Big view.** Everyone has the answers on their phone, so the big screen can
+give them less room. With big view on, while a question is up the email,
+pop-up, story or picture takes most of the screen and is drawn about half as
+large again, and the answers become a small list beside the timer. The reveal
+looks as usual, so the lesson has room. The computer remembers the choice for
+the next game.
 
 ### The host remote
 
@@ -389,7 +397,7 @@ npm run test:browser
   beta questions on and off, shows the Ko-fi reminder to a repeat
   visitor’s phone (once), then plays
   every round and every question type (answers, a reload while locked in,
-  pause, skip, Look closer, rank-it with Undo, dead wrong answers, a picture
+  pause, skip, Look closer, big view, rank-it with Undo, dead wrong answers, a picture
   question, the padlock's browser window and a phone call with the part they
   mean ringed, reveals, leaderboards), a two-part story whose last part is the
   Final Catch, the wagers (won, lost and the 500 minimum), a stop to talk

@@ -67,6 +67,13 @@ export interface Settings {
    * only; `relay` sends every phone through the site relay (for testing).
    */
   reach: RoomReach
+  /**
+   * The host screen's big view: while a question is up, what the room looks
+   * at (the email, the pop-up, the story) gets most of the screen and is drawn
+   * larger, and the answers are a small list beside the timer (everyone has
+   * them on their phone). The reveal is drawn as usual.
+   */
+  bigView: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -74,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   phoneMuted: true,
   volume: 'medium',
   reach: 'far',
+  bigView: false,
 }
 
 export function loadSettings(): Settings {
@@ -85,6 +93,7 @@ export function loadSettings(): Settings {
     phoneMuted: typeof s.phoneMuted === 'boolean' ? s.phoneMuted : DEFAULT_SETTINGS.phoneMuted,
     volume: isVolume(s.volume) ? s.volume : DEFAULT_SETTINGS.volume,
     reach: isRoomReach(s.reach) ? s.reach : DEFAULT_SETTINGS.reach,
+    bigView: typeof s.bigView === 'boolean' ? s.bigView : DEFAULT_SETTINGS.bigView,
   }
 }
 

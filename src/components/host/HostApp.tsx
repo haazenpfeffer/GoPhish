@@ -1,4 +1,4 @@
-import { Maximize2, MessagesSquare, Minimize2, RefreshCw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react'
+import { Maximize2, MessagesSquare, Minimize2, RefreshCw, Smartphone, Square, Volume2, VolumeX, ZoomIn } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { randomId } from '../../net/peer.ts'
 import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
@@ -124,6 +124,8 @@ export default function HostApp() {
     setMuted(muted)
     updateSettings({ muted })
   }, [settings.muted, updateSettings])
+  // Big view on or off for this computer (V, or the button in the top corner).
+  const toggleBigView = useCallback(() => updateSettings({ bigView: !settings.bigView }), [settings.bigView, updateSettings])
   const soundLocked = useSoundLocked()
   const { said, say } = useAnnouncer()
   const lastActivity = useRef(Date.now())
@@ -578,8 +580,8 @@ export default function HostApp() {
   const toggleDiscussion = () => setDiscussion(!state.settings.discuss)
 
   // Read through a ref, so the key listener below (and the host remote) is set up once and still sees the newest screen.
-  const keys = useRef({ next, togglePause, skip, toggleSound, toggleDiscussion, muted })
-  keys.current = { next, togglePause, skip, toggleSound, toggleDiscussion, muted }
+  const keys = useRef({ next, togglePause, skip, toggleSound, toggleDiscussion, toggleBigView, muted })
+  keys.current = { next, togglePause, skip, toggleSound, toggleDiscussion, toggleBigView, muted }
   useEffect(() => {
     // How the focus got where it is: from a click or tap, or from the keyboard (Tab, or a dialog
     // closed with a key). The browser can't say by the time a key is pressed, so it's noted as it moves.
@@ -632,6 +634,11 @@ export default function HostApp() {
       if ((e.key === 'd' || e.key === 'D') && !(typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON')) {
         e.preventDefault()
         keys.current.toggleDiscussion()
+        return
+      }
+      if ((e.key === 'v' || e.key === 'V') && !(typingOrPressing(e.target) && (e.target as HTMLElement).tagName !== 'BUTTON')) {
+        e.preventDefault()
+        keys.current.toggleBigView()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -701,6 +708,7 @@ export default function HostApp() {
         finalCatch={isFinalCatch(state)}
         talk={state.phase === 'reveal' && state.talk}
         talkNext={talkComesNext(state) && remoteOnline}
+        big={settings.bigView}
         onPause={togglePause}
         onResume={togglePause}
         onSkip={skip}
@@ -778,6 +786,16 @@ export default function HostApp() {
             <MessagesSquare className="h-[1rem] w-[1rem]" aria-hidden="true" />
           </button>
         )}
+        <button
+          type="button"
+          onClick={toggleBigView}
+          aria-pressed={settings.bigView}
+          aria-label="Big view (V)"
+          title={settings.bigView ? 'Big view is on: the question large, the answers small (they’re on the phones) (V)' : 'Big view: draw the question large and the answers small (V)'}
+          className={`rounded-[0.5rem] border p-[0.4rem] ${settings.bigView ? 'border-strong bg-panel text-strong' : 'border-line bg-panel text-dim hover:text-ink'}`}
+        >
+          <ZoomIn className="h-[1rem] w-[1rem]" aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={() => setPairKey(randomId(24))}
