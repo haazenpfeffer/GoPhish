@@ -576,17 +576,17 @@ try {
     await context.close()
   }
 
-  step('A phone that reloads goes straight back to its own place, with its own sound setting kept')
+  step('A phone that reloads goes straight back to its own place, with its own sound setting kept (phones start quiet)')
   const phoneSound = ana.page.getByRole('button', { name: 'Sound', exact: true })
-  await expect(phoneSound).toHaveAttribute('aria-pressed', 'true')
-  await phoneSound.click()
   await expect(phoneSound).toHaveAttribute('aria-pressed', 'false')
+  await phoneSound.click()
+  await expect(phoneSound).toHaveAttribute('aria-pressed', 'true')
   const before = await gridNames(host)
   await ana.page.reload()
   await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana!' })).toBeVisible()
-  await expect(phoneSound).toHaveAttribute('aria-pressed', 'false')
-  await phoneSound.click()
   await expect(phoneSound).toHaveAttribute('aria-pressed', 'true')
+  await phoneSound.click()
+  await expect(phoneSound).toHaveAttribute('aria-pressed', 'false')
   const after = await gridNames(host)
   if (after.join('|') !== before.join('|')) problems.push(`The lobby changed when Ana reloaded: ${after.join(', ')}`)
 
@@ -1170,6 +1170,13 @@ try {
   await shot(host, 'host-9-final')
   await shot(ana.page, 'phone-11-final')
   const firstGame = new Set((await savedGame()).history.map((h) => h.id))
+  {
+    // The host screen noted each question as it came up (a story once, by its own id), skipped ones too,
+    // so later games deal the rest of the bank before any of these come back.
+    const played = await host.evaluate(() => JSON.parse(localStorage.getItem('gone-phishin:played:v1') ?? '[]') as string[])
+    const shown = [...new Set(deal.flat().map((c) => c.question.id.replace(/-p\d+$/, '')))]
+    if (played.join('|') !== shown.join('|')) problems.push(`The host screen's history should list ${shown.join(', ')}, not ${played.join(', ')}`)
+  }
   await host.getByRole('button', { name: 'On to the awards' }).click()
   await expect(host.getByRole('heading', { name: 'The awards' })).toBeVisible()
   for (const phone of inGame) await expect(phone.page.getByRole('heading', { name: 'The awards' })).toBeVisible()
@@ -1241,7 +1248,7 @@ try {
     await expect(host.getByRole('contentinfo').getByRole('link', { name: 'Support Gone Phishin’ on Ko-fi' })).toBeVisible()
   }
 
-  step('Play again: the same players, straight into a new game with new questions')
+  step('Play again: the same players, straight into a new game with questions this screen hasn’t shown')
   await host.getByRole('button', { name: 'Play again' }).click()
   await expect(host.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()
   for (const phone of inGame) await expect(phone.page.getByRole('heading', { name: 'Shallow Water' })).toBeVisible()

@@ -10,6 +10,7 @@ import { AWARD_BOOK } from '../../state/awardBook.ts'
 import { ceremonySteps } from '../../state/awards.ts'
 import { DRUMROLL_MS } from '../../state/rules.ts'
 import { cardAnswerLabel, cardPrompt, dealGame } from '../../state/deck.ts'
+import { loadPlayed, rememberPlayed } from '../../state/savedGame.ts'
 import {
   currentCard,
   currentRound,
@@ -154,8 +155,14 @@ export default function HostApp() {
 
   // ---- starting, removing, and the phones' requests ---------------------------------
 
-  /** Start a game with everyone connected. `avoid`: questions to use only if there aren't enough others (Play again's last game). */
-  const startGame = (avoid?: ReadonlySet<string>) => {
+  /**
+   * Start a game with everyone connected. Questions this host screen has
+   * shown before only come back once the bank has no new ones (see
+   * `loadPlayed`); `alsoPlayed` adds any of the last game's that the
+   * history lacks (say, if the browser couldn't save it), so Play again
+   * never deals them straight back.
+   */
+  const startGame = (alsoPlayed: readonly string[] = []) => {
     const room = roomView.current
     if (!room || latest().phase !== 'lobby') return
     const ready = room.roster.filter((p) => p.online)
@@ -173,7 +180,9 @@ export default function HostApp() {
     // Deal every question of the game now: shuffled, from the settings' categories, no repeats,
     // and set at the host's own company when one is chosen (the phones get them as dealt).
     const settings = latest().settings
-    const deal = dealGame(rebrandBank(BANK, settings.company), settings, Math.random, avoid)
+    const history = loadPlayed()
+    const played = [...history, ...alsoPlayed.filter((id) => !history.includes(id))]
+    const deal = dealGame(rebrandBank(BANK, settings.company), settings, Math.random, played)
     if (deal.plan.length === 0) {
       say('No questions match these settings. Switch on more categories.')
       return
@@ -184,7 +193,7 @@ export default function HostApp() {
 
   /** After the awards: the same players (everyone still connected) straight into a new game, with new questions where the bank has them. */
   const playAgain = () => {
-    const played = new Set(latest().history.map((h) => h.id))
+    const played = latest().history.map((h) => h.id)
     act({ type: 'LOBBY' })
     startGame(played)
   }
@@ -414,6 +423,9 @@ export default function HostApp() {
     }
     const card = currentCard(state)
     if (state.phase === 'question' && card && before.asked !== state.asked) {
+      // This host screen has now shown this question (a story, from its first part): it won't be dealt
+      // again until every other question has been.
+      if ((card.part?.number ?? 1) === 1) rememberPlayed([card.question.id])
       playClue()
       say(`Question ${state.index + 1} of ${state.rounds[state.round]?.length ?? 0}. ${cardPrompt(card)}`)
     }

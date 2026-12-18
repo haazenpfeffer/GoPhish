@@ -152,41 +152,62 @@ export function toCards(question: Question, random: () => number): Card[] {
   return [first, ...later].map((q, i) => ({ ...toCard(q, random), part: { number: i + 1, of } }))
 }
 
+/** What this host screen has shown before (see `dealGame`'s `played`). */
+interface Seen {
+  /** How many times the question has been shown. */
+  shown: (q: Question) => number
+  /** For sorting: the least shown first, then the one shown longest ago. */
+  staleFirst: (a: Question, b: Question) => number
+}
+
+function seenFrom(played: readonly string[]): Seen {
+  const times = new Map<string, number>()
+  const lastPlace = new Map<string, number>()
+  played.forEach((id, place) => {
+    times.set(id, (times.get(id) ?? 0) + 1)
+    lastPlace.set(id, place)
+  })
+  const shown = (q: Question) => times.get(q.id) ?? 0
+  return { shown, staleFirst: (a, b) => shown(a) - shown(b) || (lastPlace.get(a.id) ?? -1) - (lastPlace.get(b.id) ?? -1) }
+}
+
 /**
- * Pick questions for `count` places as `pickSpread` does, preferring ones not
- * in `avoid` (the last game's, for Play again): those already played are
- * only used when there aren't enough new ones.
+ * Pick questions for `count` places: those never shown first, as
+ * `pickSpread` does; only when there aren't enough of them, the rest from
+ * those shown before, the least shown first and then the longest ago.
  */
-function pickFresh(pool: readonly Dealable[], count: number, random: () => number, avoid: ReadonlySet<string>, story = false): Dealable[] {
+function pickFresh(pool: readonly Dealable[], count: number, random: () => number, seen: Seen, story = false): Dealable[] {
   const picked = pickSpread(
-    pool.filter((q) => !avoid.has(q.id)),
+    pool.filter((q) => seen.shown(q) === 0),
     count,
     random,
     story,
   )
-  const places = placesOf(picked)
-  if (places < count) {
-    picked.push(
-      ...pickSpread(
-        pool.filter((q) => avoid.has(q.id)),
-        count - places,
-        random,
-        story || picked.some((q) => partsOf(q) > 1),
-      ),
-    )
+  let places = placesOf(picked)
+  let hasStory = story || picked.some((q) => partsOf(q) > 1)
+  for (const q of pool.filter((q) => seen.shown(q) > 0).sort(seen.staleFirst)) {
+    if (places >= count) break
+    // A story takes a place per part, only if they all fit, and only if the round has no story yet.
+    const parts = partsOf(q)
+    if (parts > 1 && (hasStory || parts > count - places)) continue
+    picked.push(q)
+    places += parts
+    if (parts > 1) hasStory = true
   }
   return picked
 }
 
 /**
  * The Final Catch: a hard story when there is a new one to be had (its parts
- * build up to the wager), otherwise any hard question, new ones first.
+ * build up to the wager), otherwise any new hard question, and once every
+ * hard question has been shown, the least shown and then the longest ago.
  */
-function pickFinalCatch(pool: readonly Dealable[], random: () => number, avoid: ReadonlySet<string>): Dealable | undefined {
-  const stories = pool.filter((q) => partsOf(q) > 1 && !avoid.has(q.id))
-  const from = stories.length > 0 ? stories : pool
-  const fresh = from.filter((q) => !avoid.has(q.id))
-  return shuffle(fresh.length > 0 ? fresh : from, random)[0]
+function pickFinalCatch(pool: readonly Dealable[], random: () => number, seen: Seen): Dealable | undefined {
+  const fresh = pool.filter((q) => seen.shown(q) === 0)
+  const stories = fresh.filter((q) => partsOf(q) > 1)
+  if (stories.length > 0) return shuffle(stories, random)[0]
+  if (fresh.length > 0) return shuffle(fresh, random)[0]
+  return [...pool].sort(seen.staleFirst)[0]
 }
 
 /**
@@ -218,15 +239,20 @@ export interface Deal {
  * It is picked first, so no round deals it twice. With no hard question to be
  * had, the game has no Final Catch.
  *
- * `avoid`: questions to deal only if there aren't enough others (Play again
- * passes the last game's, so the next one is new where the bank allows).
+ * `played`: this host screen's history of the questions it has shown, the
+ * longest ago first (a question shown twice is listed twice; see
+ * `loadPlayed`). Questions never shown are dealt first; only when a round
+ * runs out of them does it take ones shown before, the least shown and then
+ * the longest ago first. So nobody sees a repeat until every question these
+ * settings allow has come up.
  */
-export function dealGame(bank: readonly Dealable[], settings: GameSettings, random: () => number = Math.random, avoid: ReadonlySet<string> = new Set()): Deal {
+export function dealGame(bank: readonly Dealable[], settings: GameSettings, random: () => number = Math.random, played: readonly string[] = []): Deal {
   const tiers = ROUND_PLANS[settings.rounds]
+  const seen = seenFrom(played)
   const finalCatch = pickFinalCatch(
     bank.filter((q) => usable(q, settings) && canBeFinalCatch(q)),
     random,
-    avoid,
+    seen,
   )
   const finalParts = finalCatch ? partsOf(finalCatch) : 0
   const plan: Tier[] = []
@@ -236,7 +262,7 @@ export function dealGame(bank: readonly Dealable[], settings: GameSettings, rand
     // The last round keeps its last places for the Final Catch (and, for a story, the parts before it).
     const last = i === tiers.length - 1
     const count = last ? Math.max(0, settings.perRound - finalParts) : settings.perRound
-    const cards = pickFresh(pool, count, random, avoid, last && finalParts > 1).flatMap((q) => toCards(q, random))
+    const cards = pickFresh(pool, count, random, seen, last && finalParts > 1).flatMap((q) => toCards(q, random))
     if (cards.length === 0) return
     plan.push(tier)
     rounds.push(cards)

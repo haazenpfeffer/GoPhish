@@ -22,12 +22,32 @@ import { type Answer, createInitialState, GAME_VERSION, type GameState, type Pla
 import { isPhase, MAX_PLAYERS, readSettings, TIERS, type Tier } from './rules.ts'
 
 const GAME_KEY = 'gone-phishin:game:v1'
+const PLAYED_KEY = 'gone-phishin:played:v1'
+/** The most of the history kept: far more than the bank, so it never forgets a question it has shown. */
+const PLAYED_LIMIT = 5000
 /** After this long with nothing happening, a saved game is over. */
 export const ROOM_EXPIRY_MS = 2 * 60 * 60 * 1000
 
 /** The game this host screen was running, or null if there is none (or it can't be trusted). */
 export function loadGame(now = Date.now()): GameState | null {
   return upgradeSavedGame(readStored(GAME_KEY), now)
+}
+
+/**
+ * This host screen's history: one entry for every question it has shown, the
+ * longest ago first (a question shown twice is listed twice; a story is
+ * listed once, by its own id). New games deal questions never shown first,
+ * then the least shown and longest ago (`dealGame`), so nobody sees a repeat
+ * until every question the settings allow has come up.
+ */
+export function loadPlayed(): string[] {
+  const saved = readStored(PLAYED_KEY)
+  return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string').slice(-PLAYED_LIMIT) : []
+}
+
+/** Note questions as shown, the moment they are on the host screen. */
+export function rememberPlayed(ids: readonly string[]): void {
+  writeStored(PLAYED_KEY, [...loadPlayed(), ...ids].slice(-PLAYED_LIMIT))
 }
 
 export function saveGame(state: GameState, now = Date.now()): void {

@@ -148,23 +148,42 @@ describe('dealing a game', () => {
     expect(last).toHaveLength(6)
     expect(last.slice(-3).map((c) => c.question.id)).toEqual(['FIN', 'FIN-p2', 'FIN-p3'])
     expect(canBeFinalCatch(last.at(-1)!.question)).toBe(true)
-    // Played last game, it gives way to a hard question that's new.
-    const again = dealGame([...tinyBank(10), storyQuestion('FIN')], defaults, Math.random, new Set(['FIN']))
+    // Shown before, it gives way to a hard question that's new.
+    const again = dealGame([...tinyBank(10), storyQuestion('FIN')], defaults, Math.random, ['FIN'])
     expect(again.rounds.flat().some((c) => c.question.id.startsWith('FIN'))).toBe(false)
   })
 
-  it('Play again deals new questions where the bank has enough', () => {
+  it('deals questions never shown before, where the bank has enough', () => {
     const bank = tinyBank(12)
     const first = dealGame(bank, defaults, Math.random)
-    const played = new Set(first.rounds.flat().map((c) => c.question.id))
+    const played = first.rounds.flat().map((c) => c.question.id)
     const again = dealGame(bank, defaults, Math.random, played)
-    expect(again.rounds.flat().filter((c) => played.has(c.question.id))).toEqual([])
+    expect(again.rounds.flat().filter((c) => played.includes(c.question.id))).toEqual([])
     // With only 9 of each, the second game has to repeat some.
     const small = tinyBank(9)
-    const before = new Set(dealGame(small, defaults).rounds.flat().map((c) => c.question.id))
+    const before = dealGame(small, defaults).rounds.flat().map((c) => c.question.id)
     const next = dealGame(small, defaults, Math.random, before).rounds.flat()
     expect(next).toHaveLength(18)
-    expect(next.filter((c) => !before.has(c.question.id)).length).toBe(9)
+    expect(next.filter((c) => !before.includes(c.question.id)).length).toBe(9)
+  })
+
+  it('repeats only once the bank runs out: the least shown first, then the longest ago', () => {
+    const bank = tinyBank(9)
+    const ids = (deal: { rounds: { question: { id: string } }[][] }) => deal.rounds.map((cards) => cards.map((c) => c.question.id))
+    const game1 = ids(dealGame(bank, defaults))
+    const game2 = ids(dealGame(bank, defaults, Math.random, game1.flat()))
+    // Every question not in game 1 comes up in game 2, and the repeats are each round's first three from game 1.
+    const shown1 = new Set(game1.flat())
+    expect(bank.filter((q) => !shown1.has(q.id)).every((q) => game2.flat().includes(q.id))).toBe(true)
+    game2.forEach((round, r) => {
+      const repeats = round.filter((id) => shown1.has(id))
+      expect(new Set(repeats)).toEqual(new Set(game1[r]!.slice(0, 3)))
+    })
+    // Game 3: everything has been shown; the ones shown only once come before any shown twice.
+    const twice = new Set(game2.flat().filter((id) => shown1.has(id)))
+    const game3 = ids(dealGame(bank, defaults, Math.random, [...game1.flat(), ...game2.flat()]))
+    expect(game3.flat()).toHaveLength(18)
+    expect(game3.flat().filter((id) => twice.has(id))).toEqual([])
   })
 
   it('deals every question type', () => {

@@ -167,7 +167,7 @@ how many.
    player’s game.
 8. Then choose:
    - **Play again:** the same people, straight into a new game, with
-     questions they haven’t seen yet where the bank has enough.
+     questions this screen hasn’t shown yet where the bank has enough.
    - **New game:** empties the room for the next group. Phones go back to
      the join screen (name and fish filled in, one tap to join again).
 
@@ -262,9 +262,10 @@ Whitlock, Marcus Reed) and other companies in the questions stay as they are.
 The host screen plays the room’s sounds: players joining, each round and
 question, answers coming in, the last five seconds, the reveal (cheerier when
 more of the room got it right), the leaderboard tally, the wagers, and a
-drumroll before each award. Phones play only their own moments, with a
-buzz on phones that can: joining, locking in, their result, their
-award. Each phone has its own speaker button at the top. All the sounds are
+drumroll before each award. Phones start quiet, so only the big screen is
+heard: a player can tap the speaker button at the top of their phone for its
+own moments, with a buzz on phones that can (joining, locking in, their
+result, their award). The phone remembers that choice. All the sounds are
 made by the browser as it plays (no sound files), and a dead wrong answer
 sounds the same as any wrong one.
 
@@ -285,6 +286,12 @@ so the host screen says “Click or press a key for sound” until then.
 - **End game** (top corner) stops the game at any point and goes back to the
   lobby with everyone still in the room. **New game** at the end of the
   awards is the one that empties the room.
+- **The same questions again:** the host computer remembers every question
+  it has shown, from game to game. Each new game deals questions it hasn’t
+  shown yet, and only once a round has run out of them (for the settings
+  chosen) does a question come back: the least-shown first, then the one
+  shown longest ago. Questions dealt but never reached (a game ended early)
+  don’t count. Clearing the browser’s site data starts the list again.
 - **A shaky connection:** after a first visit, the game’s own files are
   stored on each device, so the host screen and the phone page open quickly,
   even with no connection. Joining and playing still need the network. Each
@@ -361,7 +368,8 @@ npm run test:browser
   it over after every reveal (the points on the remote, never on the big
   screen or a phone; no stop once the remote is gone; D switching them off), the
   whole awards ceremony with each phone’s award, the host’s Ko-fi reminder,
-  Play again, and New game. Along the way the host remote pairs by its QR
+  the host’s list of questions it has shown, Play again (with questions not
+  shown yet), and New game. Along the way the host remote pairs by its QR
   code (a spent code is refused, a fresh one moves it to another phone),
   comes back after a host reload, and runs the game: sound, pause, next,
   discussion points, skip, start, end and removing a player. It
