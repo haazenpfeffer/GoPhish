@@ -65,13 +65,15 @@ function Step(props: { step: CeremonyStep; number: number; total: number; last: 
     const crew = props.step.awards
     return (
       <main className="flex h-full flex-col items-center px-[2rem] pt-[1.2rem] pb-[0.6rem] text-center">
-        <p className="eyebrow text-[0.8rem]">Every player gets one</p>
-        <h1 className="font-display text-[2.6rem] leading-none font-black tracking-tight">For the rest of the crew</h1>
-        <ul aria-label="Titles" className={`mt-[1rem] grid w-full max-w-[56rem] gap-[0.45rem] ${crew.length > 8 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <p className="eyebrow text-[0.8rem]">Everyone gets an award</p>
+        <h1 className="font-display text-[2.6rem] leading-none font-black tracking-tight">The rest of the crew</h1>
+        {/* Centred, rows filling from the middle, however many there are. */}
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center py-[0.8rem]">
+        <ul aria-label="Titles" className="flex w-full max-w-[56rem] flex-wrap content-center justify-center gap-[0.45rem]">
           {crew.map((a, i) => (
             <li
               key={a.playerId}
-              className="anim-rise-in flex items-center gap-[0.55rem] rounded-[0.7rem] border border-line bg-panel/90 px-[0.6rem] py-[0.35rem] text-left"
+              className={`anim-rise-in flex items-center gap-[0.55rem] rounded-[0.7rem] border border-line bg-panel/90 px-[0.6rem] py-[0.35rem] text-left ${crew.length > 8 ? 'w-[18rem]' : 'w-[27rem]'}`}
               style={{ animationDelay: `${0.15 + i * 0.12}s` }}
             >
               <FishAvatar fish={a.fish} className="h-[1.9rem] w-[1.9rem] shrink-0" />
@@ -83,9 +85,8 @@ function Step(props: { step: CeremonyStep; number: number; total: number; last: 
             </li>
           ))}
         </ul>
-        <div className="mt-auto">
-          <Next label={nextLabel} onNext={props.onNext} />
         </div>
+        <Next label={nextLabel} onNext={props.onNext} />
       </main>
     )
   }
@@ -93,7 +94,7 @@ function Step(props: { step: CeremonyStep; number: number; total: number; last: 
   const award = props.step.award
   return (
     <main className="spotlight flex h-full flex-col items-center justify-center px-[2rem] text-center">
-      <p className="eyebrow text-[0.85rem]">{props.last ? 'And the top score of the game' : `Award ${props.number} of ${props.total}`}</p>
+      <p className="eyebrow text-[0.85rem]">{props.last ? 'And finally, the top score' : `Award ${props.number} of ${props.total}`}</p>
       <h1 className="anim-sink-in mt-[0.2rem] font-display text-[3.6rem] leading-none font-black tracking-tight text-strong">{award.title}</h1>
       <p className="mt-[0.6rem] max-w-[40rem] text-[1.15rem] leading-snug">{award.description}</p>
 

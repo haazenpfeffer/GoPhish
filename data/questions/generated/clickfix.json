@@ -288,7 +288,7 @@
       "scenario": "Your trucking association’s real website, which you visit every month, shows a “verify you are human” box with three steps: Win+R, Ctrl+V, Enter."
     },
     "options": [
-      "Follow the steps; it’s a site you trust",
+      "Follow the steps: it’s a site you trust",
       "Close it and report it to IT",
       "Do it, then run a virus scan",
       "Try again later from your phone",
@@ -396,7 +396,7 @@
       "Pick the first result that isn’t an ad",
       "Download it, then scan it first",
       "Get it from Company Portal or IT",
-      "Only if the site has a padlock"
+      "Download it if it has a padlock"
     ],
     "answer": "d",
     "deadWrong": "a",
@@ -421,8 +421,8 @@
         "address": "hxxps://shipping-docs-viewer[.]com/",
         "title": "Verify you are human",
         "lines": [
-          "Press Windows + R",
-          "Press Ctrl + V",
+          "Press Win+R",
+          "Press Ctrl+V",
           "Press Enter"
         ],
         "buttons": [
@@ -441,7 +441,7 @@
         "text": "A real “human check” never needs your keyboard shortcuts."
       }
     ],
-    "why": "This “check” makes you run the attacker’s command yourself. No real website ever asks you to press Windows + R.",
+    "why": "This “check” makes you run the attacker’s command yourself. No real website ever asks you to press Win+R.",
     "discuss": [
       "What would you do if you’d already pressed Enter?",
       "Have you seen a check like this before?"

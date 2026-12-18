@@ -38,7 +38,7 @@
     "why": "Gift cards are a scammer’s favorite because they’re cash that can’t be traced or clawed back. A money request from a boss gets checked on a number you already have.",
     "discuss": [
       "Has a message like “Are you available?” reached you? What did you do?",
-      "Why do these start with a small question instead of asking for money straight away?"
+      "Why do these start with a small question instead of asking for money right away?"
     ],
     "source": null,
     "reviewed": false
@@ -160,7 +160,7 @@
         "subject": "W-2s needed tonight",
         "external": true,
         "body": [
-          "I need a copy of every employee’s 2026 W-2 for a meeting with our auditors first thing tomorrow.",
+          "I need a copy of every employee’s 2025 W-2 for a meeting with our auditors first thing tomorrow.",
           "Please send them as one PDF to this address tonight, and keep this between us for now.",
           "Marcus"
         ]
@@ -171,7 +171,7 @@
       "The domain is spelled “freigth”",
       "It comes from the CFO",
       "It asks for tax forms",
-      "Nothing: the CFO can ask for W-2s"
+      "It’s fine: the CFO can ask for W-2s"
     ],
     "answer": "b",
     "deadWrong": "e",
@@ -387,7 +387,7 @@
     },
     "options": [
       "Use the notice’s link to change it back",
-      "Ignore it; it’s probably a glitch",
+      "Ignore it: it’s probably a glitch",
       "Reply to the notice to ask about it",
       "Call HR and IT on numbers you know",
       "Change your email password and wait"
@@ -466,9 +466,9 @@
       "scenario": "An email from Marcus’s real account asks you to pay a new vendor $38,500 today, before quarter-end. His out-of-office says he’s on vacation. The invoice and W-9 look perfect."
     },
     "options": [
-      "Pay it; it’s from his real account",
+      "Pay the invoice before quarter-end",
       "Reply and ask if it can wait a day",
-      "Use the vendor process; call him",
+      "Use the vendor process and call him",
       "Pay half today and half next week",
       "Ask his assistant to approve it"
     ],
@@ -539,8 +539,8 @@
     "timerSeconds": 30,
     "content": {
       "email": {
-        "fromName": "Marcus Reed",
-        "fromAddress": "marcus.reed@bluegrassfreight.com",
+        "fromName": "Jake Morrow",
+        "fromAddress": "jake.morrow@bluegrassfreight.com",
         "to": "you@bluegrassfreight.com",
         "sent": "Today 4:55 PM",
         "subject": "URGENT: truck 14 is down",
@@ -563,7 +563,8 @@
     ],
     "why": "Urgent doesn’t always mean phishing. Look at what it asks: moving a truck between our own schedules can’t be cashed out.",
     "discuss": [
-      "Which urgent requests should always get a second check?"
+      "Which urgent requests should always get a second check?",
+      "If you weren’t sure, how would you check with Jake quickly?"
     ],
     "source": null,
     "reviewed": false

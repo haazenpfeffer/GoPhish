@@ -11,27 +11,31 @@ import type { Tell } from '../../questions/schema.ts'
  * Outside the reveal there are no callouts and a Mark is just its contents.
  */
 
-/** Which callout numbers belong to each anchor (a part can have more than one). */
-const CalloutContext = createContext<ReadonlyMap<string, number[]>>(new Map())
+/**
+ * Which callout numbers belong to each anchor (a part can have more than one),
+ * and whether they say why the answer is legit (drawn green, not orange).
+ */
+const CalloutContext = createContext<{ marks: ReadonlyMap<string, number[]>; ok: boolean }>({ marks: new Map(), ok: false })
 
-/** The callout numbers by anchor, for a question's tells (numbered from 1, in the order written). */
+/** The callout numbers by anchor, for a question's tells (numbered from 1, in the order given). */
 export function calloutsFor(tells: readonly Tell[] | undefined): ReadonlyMap<string, number[]> {
   const map = new Map<string, number[]>()
   tells?.forEach((tell, i) => map.set(tell.anchor, [...(map.get(tell.anchor) ?? []), i + 1]))
   return map
 }
 
-export function Callouts({ marks, children }: { marks: ReadonlyMap<string, number[]>; children: ReactNode }) {
-  return <CalloutContext value={marks}>{children}</CalloutContext>
+export function Callouts({ marks, ok = false, children }: { marks: ReadonlyMap<string, number[]>; ok?: boolean; children: ReactNode }) {
+  return <CalloutContext value={{ marks, ok }}>{children}</CalloutContext>
 }
 
 /** A part of a mock-up that a callout can point at. */
 export function Mark(props: { anchor: string; as?: 'div' | 'span' | 'li' | 'p'; className?: string; children: ReactNode }) {
-  const numbers = useContext(CalloutContext).get(props.anchor) ?? []
+  const { marks, ok } = useContext(CalloutContext)
+  const numbers = marks.get(props.anchor) ?? []
   const Tag = props.as ?? 'div'
   const marked = numbers.length > 0
   return (
-    <Tag data-anchor={props.anchor} className={`relative ${marked ? 'callout-ring' : ''} ${props.className ?? ''}`}>
+    <Tag data-anchor={props.anchor} className={`relative ${marked ? `callout-ring ${ok ? 'callout-ok' : ''}` : ''} ${props.className ?? ''}`}>
       {props.children}
       {marked && (
         // The list beside the mock-up says the same in words, so screen readers skip the badges.

@@ -668,7 +668,7 @@ Not a question file, but it lives here too. It has two lists:
     }
   ],
   "fallbacks": [
-    { "id": "solid-citizen", "name": "Solid Citizen", "description": "Steady all game. Every team needs one." }
+    { "id": "solid-citizen", "name": "Solid Citizen", "description": "Steady and sensible. Every team needs one." }
   ]
 }
 ```
@@ -679,7 +679,7 @@ Not a question file, but it lives here too. It has two lists:
 | `name` | The title shown on the big screen and the winner’s phone. Change freely |
 | `description` | One kind sentence under the name, read out at the ceremony |
 | `roast` | `true` for the teasing awards, which only appear when Roast mode is on |
-| `fallbacks` | Titles for anyone left without an award, given out in this order (any number of them, at least one) |
+| `fallbacks` | Titles for anyone left without an award, given out in this order (any number of them, at least one). Someone who joined partway through can get one too, so don’t say “all game” |
 
 The order of `awards` is the order they’re decided in: an earlier award goes
 first, and someone who already has one is skipped for the rest.

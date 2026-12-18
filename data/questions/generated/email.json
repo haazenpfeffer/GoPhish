@@ -130,7 +130,7 @@
       "It came from our payroll address",
       "It mentions your pay stub",
       "It was sent on a Friday",
-      "Nothing: payroll sends pay stubs"
+      "It’s routine: payroll sends pay stubs"
     ],
     "answer": "a",
     "deadWrong": "e",
@@ -241,7 +241,7 @@
     "options": [
       "Open it, since it’s from Rachel",
       "Reply and ask if she sent it",
-      "Ask Rachel on Teams or by phone",
+      "Ask Rachel by phone or in person",
       "Open it on your phone instead",
       "Delete it and move on"
     ],
@@ -353,32 +353,38 @@
     "category": "email",
     "timerSeconds": 30,
     "content": {
+      "setup": "You changed your password ten minutes ago.",
       "email": {
-        "fromName": "Bluegrass Freight IT",
+        "fromName": "Bluegrass Freight ServiceDesk",
         "fromAddress": "helpdesk@bluegrassfreight.com",
         "to": "you@bluegrassfreight.com",
-        "sent": "Monday 8:00 AM",
-        "subject": "Your password expires in 7 days",
+        "sent": "Today 9:24 AM",
+        "subject": "Your password was changed",
         "body": [
-          "Your password expires in 7 days.",
-          "To change it, press Ctrl + Alt + Delete and choose Change a password. We will never email you a link to change it."
+          "Your password was changed today at 9:14 AM. If that was you, there’s nothing to do.",
+          "If it wasn’t, call the help desk at extension 4357. We will never email you a link to change your password."
         ]
       }
     },
     "answer": "legit",
     "tells": [
       {
+        "anchor": "setup",
+        "text": "You did change it, ten minutes ago."
+      },
+      {
         "anchor": "from",
         "text": "Our own help desk."
       },
       {
         "anchor": "body:2",
-        "text": "No link: it tells you to change it yourself, the safe way."
+        "text": "No link: if it wasn’t you, it sends you to an extension you already know."
       }
     ],
-    "why": "A reminder that sends you to change your password the usual way, with no link, is exactly what IT should send.",
+    "why": "A notice about a change you just made, with no link and a known extension to call if it wasn’t you, is exactly what IT should send.",
     "discuss": [
-      "How would a fake version of this email be different?"
+      "How would a fake version of this email be different?",
+      "If you got this and hadn’t changed your password, what would you do first?"
     ],
     "source": null,
     "reviewed": false
@@ -427,7 +433,8 @@
     ],
     "why": "Real IT never asks you to type your current password to keep it. One missing letter in the domain gives it away.",
     "discuss": [
-      "How does IT really remind you about passwords here?"
+      "How does IT really remind you about passwords here?",
+      "Which did you notice first: the address or what it asks for?"
     ],
     "source": null,
     "reviewed": false
@@ -472,7 +479,7 @@
       },
       {
         "anchor": "body:1",
-        "text": "Short and vague, unlike her other emails."
+        "text": "Short and vague, and it wants a sign-in to show a file."
       },
       {
         "anchor": "quote",
@@ -481,8 +488,8 @@
     ],
     "why": "When a real contact’s mailbox is hacked, the attacker replies inside your real conversation. The link and the sign-in give it away: call Elena to check.",
     "discuss": [
-      "How would you check with Elena without replying to this email?",
-      "What makes a hacked real contact so convincing?"
+      "What makes a reply inside a real thread so easy to trust?",
+      "If you had signed in, what should you do next?"
     ],
     "source": null,
     "reviewed": false
@@ -529,7 +536,8 @@
     ],
     "why": "Fake voicemail emails get you to open a web page that asks for your password. Check voicemails in Teams or on your phone.",
     "discuss": [
-      "Where do your real voicemails show up?"
+      "Where do your real voicemails show up?",
+      "Has a voicemail email like this ever reached you?"
     ],
     "source": null,
     "reviewed": false
@@ -566,7 +574,8 @@
     ],
     "why": "An invitation that asks for nothing but your appetite. Not every email is a trap.",
     "discuss": [
-      "What’s the easiest kind of company email to fake?"
+      "What’s the easiest kind of company email to fake?",
+      "If this email had a sign-up link, what would you check before clicking?"
     ],
     "source": null,
     "reviewed": false

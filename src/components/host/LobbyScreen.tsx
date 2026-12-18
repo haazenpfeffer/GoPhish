@@ -159,7 +159,8 @@ function PlayerGrid({ roster, onRemove }: { roster: readonly RosterEntry[]; onRe
   return (
     <section aria-label="Players" className="flex min-h-0 flex-1 flex-col gap-[0.5rem] rounded-[1.2rem] border border-line bg-panel/90 p-[0.85rem]">
       {/* Room on the right for the fullscreen button, which sits over this corner. */}
-      <h2 className="flex items-baseline gap-[0.6rem] pr-[2.5rem] text-[1.2rem] leading-tight font-extrabold tracking-tight">
+      {/* Room on the right for the screen's buttons, which sit in this row. */}
+      <h2 className="flex min-h-[1.9rem] items-baseline gap-[0.6rem] pr-[10.5rem] text-[1.2rem] leading-tight font-extrabold tracking-tight">
         Players
         <span className="font-display text-[1.2rem] font-bold text-strong" aria-label={`${roster.length} of ${MAX_PLAYERS}`}>
           {roster.length}
@@ -334,6 +335,7 @@ function SettingsPanel({
               label={c.label}
               // At least one category stays on.
               disabled={on && lastOne}
+              title={on && lastOne ? 'At least one category stays on' : undefined}
               onChange={(next) => toggleCategory(c.id, next)}
               className="text-[0.66rem]"
             />

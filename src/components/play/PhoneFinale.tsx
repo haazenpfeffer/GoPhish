@@ -1,5 +1,5 @@
 import { Award, Check, Clock, Flame, Lock, Target, Trophy, Users } from 'lucide-react'
-import { type Ref, useEffect, useState } from 'react'
+import { type CSSProperties, type Ref, useEffect, useState } from 'react'
 import type { PhoneState } from '../../net/protocol.ts'
 import { DRUMROLL_MS } from '../../state/rules.ts'
 import { onConsolation, SCORING } from '../../state/scoring.ts'
@@ -68,7 +68,7 @@ export function PhoneWager(props: { state: PhoneState; headingRef: Ref<HTMLHeadi
       </h1>
       <p className="text-lg leading-snug">
         {consolation ? (
-          <>Everyone can wager at least {formatPoints(wager.max)}, so you can wager up to {formatPoints(wager.max)} before you see the question.</>
+          <>You’re low on points, so you can wager up to {formatPoints(wager.max)} before you see the question.</>
         ) : (
           <>Wager up to half your points before you see the question.</>
         )}{' '}
@@ -114,7 +114,8 @@ export function PhoneWager(props: { state: PhoneState; headingRef: Ref<HTMLHeadi
             value={stop}
             onChange={(e) => setStop(Number(e.target.value))}
             aria-valuetext={consolation ? `${formatPoints(amount)} points` : `${formatPoints(amount)} points, ${Math.round((stop * SCORING.wagerMax * 100) / STOPS)}% of your points`}
-            className="h-12 w-full accent-strong"
+            className="wager-range h-12 w-full"
+            style={{ '--fill': `${(stop / STOPS) * 100}%` } as CSSProperties}
           />
           <div className="grid grid-cols-3 gap-2">
             {presets.map((b) => (
@@ -186,7 +187,7 @@ export function PhoneEnding({ state, headingRef }: { state: PhoneState; headingR
       )}
 
       <div className="w-full rounded-2xl border border-line bg-panel p-4 text-left">
-        <p className="mb-2 text-sm font-bold tracking-wide text-dim uppercase">Your game</p>
+        <p className="eyebrow mb-2">Your game</p>
         <dl className="grid grid-cols-2 gap-3">
           {ending.rank !== null && ending.score !== null ? (
             <>
@@ -198,7 +199,7 @@ export function PhoneEnding({ state, headingRef }: { state: PhoneState; headingR
           )}
           <Stat Icon={Check} label="Right answers" value={`${ending.stats.correct} of ${ending.stats.asked}`} />
           <Stat Icon={Flame} label="Longest streak" value={String(ending.stats.longestStreak)} />
-          {ending.stats.avgSeconds !== null && <Stat Icon={Clock} label="Time on right answers" value={`${ending.stats.avgSeconds} s on average`} wide />}
+          {ending.stats.avgSeconds !== null && <Stat Icon={Clock} label="Average time on a right answer" value={`${ending.stats.avgSeconds} ${ending.stats.avgSeconds === 1 ? 'second' : 'seconds'}`} wide />}
         </dl>
       </div>
       {ending.done && (

@@ -21,7 +21,8 @@ export function SupportDialog({ onClose }: { onClose: () => void }) {
       width="max-w-xl"
       footer={
         <>
-          <Button data-autofocus="" onClick={onClose}>
+          {/* No button takes the focus: it opens by itself, and a ring on "Maybe later" would point at it. The dialog has it, so Esc and Tab work. */}
+          <Button onClick={onClose}>
             Maybe later
           </Button>
           <a

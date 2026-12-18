@@ -46,7 +46,7 @@ export function QuestionView(props: {
   return (
     <div className="flex flex-col gap-[0.6em]">
       {content.setup && (
-        <Mark anchor="setup" as="p" className="rounded-[0.5em] border border-line bg-panel/80 px-[0.8em] py-[0.4em] text-[0.95em] text-dim">
+        <Mark anchor="setup" as="p" className="rounded-r-[0.5em] border-l-[0.25em] border-sea bg-panel/80 px-[0.8em] py-[0.4em] text-[0.95em] leading-snug">
           {content.setup}
         </Mark>
       )}

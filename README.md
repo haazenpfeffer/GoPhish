@@ -10,22 +10,20 @@ the phish before it hooks you.
   the build order: [docs/PLAN.md](docs/PLAN.md). Putting it online:
   [DEPLOY.md](DEPLOY.md).
 
-> **Status: all five build steps done, and the bank has grown to 177
-> questions** in ten categories. 37 are the reviewed seed questions; the other
-> 140 were generated and are waiting for a person to review them (see
-> [Reviewing generated questions](#reviewing-generated-questions)), among them
-> 41 new “phishing or legit?” questions on texts, Teams chats, sign-in pages,
-> sign-in approvals and app permissions as well as emails. A game can play
-> **phishing or legit only**, or
-> deal across the eight question types, each with its reveal and callouts,
-> with multi-part stories, picture answers and “pick the impostor” questions
-> among them, **discussion points** after each answer, a leaderboard after
-> each round, the **Final Catch** wager and an **awards ceremony**, all of it
-> run from the laptop or from the instructor’s own phone (the **host
-> remote**). It has its own sounds (made in the browser, no sound
-> files), screen transitions and life in the water, works offline once
-> visited, and scores 100 for accessibility in Lighthouse (the host screen
-> on a computer, the phone pages on a phone).
+> **Status: all five build steps are done.** The bank holds 177 questions in
+> ten categories: 37 reviewed seed questions, and 140 generated ones waiting
+> for a person to review them (see
+> [Reviewing generated questions](#reviewing-generated-questions)).
+>
+> A game deals across the eight question types, or plays **phishing or legit
+> only** (emails, texts, Teams chats, sign-in pages, sign-in approvals and app
+> permissions). Along the way come multi-part stories, picture answers and
+> “pick the impostor” questions, **discussion points** after each answer, a
+> leaderboard after each round, the **Final Catch** wager and an **awards
+> ceremony**. The instructor runs it from the laptop or from their own phone
+> (the **host remote**). It makes its own sounds in the browser (no sound
+> files), works offline once visited, and scores 100 for accessibility in
+> Lighthouse on the host screen, the phone pages and the remote.
 
 ## Run it locally
 
@@ -325,8 +323,9 @@ so the host screen says “Click or press a key for sound” until then.
 - **Removing someone:** the × on their name in the lobby, or by **End game**
   and starting again.
 - **End game** (top corner) stops the game at any point and goes back to the
-  lobby with everyone still in the room. **New game** at the end of the
-  awards is the one that empties the room.
+  lobby with everyone still in the room. Once the last award is out the game
+  is over, so it goes: **New game** on that screen is the one that empties
+  the room.
 - **The same questions again:** the host computer remembers every question
   it has shown, from game to game. Each new game deals questions it hasn’t
   shown yet, and only once a round has run out of them (for the settings

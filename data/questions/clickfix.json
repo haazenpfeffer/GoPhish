@@ -90,7 +90,7 @@
     },
     "options": [
       "Download and run the update",
-      "Close it and use Chrome’s Settings",
+      "Close it and update in Settings",
       "Scan the file, then run it",
       "Reload the page and check again",
       "Ignore it and keep reading"
@@ -126,7 +126,7 @@
     },
     "options": [
       "Enter the code: the page is real",
-      "Don’t enter it, and report the invite",
+      "Skip it and report the invite",
       "Enter it, then deny the MFA prompt",
       "Enter it on your phone instead",
       "Reply to the invite to check it"

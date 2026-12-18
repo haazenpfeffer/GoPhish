@@ -1,9 +1,9 @@
 import { Check, ChevronRight, CircleCheck, Flag, MessagesSquare, Pause, Play, Search, ShieldCheck, SkipForward, WifiOff } from 'lucide-react'
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import type { Card } from '../../state/deck.ts'
 import { cardAnswer, cardContent, cardOptions, cardPrompt, placedRight, writtenLetter } from '../../state/deck.ts'
 import type { Answer, Player } from '../../state/gameReducer.ts'
-import { TYPE_INFO } from '../../questions/schema.ts'
+import { type Tell, TYPE_INFO } from '../../questions/schema.ts'
 import { Callouts, calloutsFor } from '../mockups/Callouts.tsx'
 import { OptionTiles, optionsInView, QuestionView } from '../mockups/QuestionView.tsx'
 import { Button } from '../ui/Button.tsx'
@@ -58,12 +58,15 @@ export function QuestionStage(props: {
 }) {
   const { card, revealed } = props
   const q = card.question
-  const marks = revealed ? calloutsFor(q.tells) : new Map<string, number[]>()
+  const left = useRef<HTMLElement>(null)
+  const big = (props.big ?? false) && !revealed
+  // The callouts count down the screen, whatever order the tells were written in (or the options shuffled into).
+  const tells = useReadingOrder(q.tells ?? [], left, `${q.id}:${revealed}:${big}`, revealed)
+  const marks = revealed ? calloutsFor(tells) : new Map<string, number[]>()
   const prompt = cardPrompt(card)
   const options = cardOptions(card)
   // Five options that aren't on the left already are listed beside the timer.
   const listedBeside = TYPE_INFO[q.type].options === 'pick' && !optionsInView(q.type, q.content)
-  const big = (props.big ?? false) && !revealed
   // Big view starts the left larger; either way it never shrinks below what the usual view allows
   // (five pictures take more room than one mock-up, so they may be drawn a little smaller).
   const base = big ? BIG_TEXT : USUAL_TEXT
@@ -71,20 +74,20 @@ export function QuestionStage(props: {
 
   return (
     <main className="flex h-full flex-col px-[1.4rem] pt-[0.8rem] pb-[0.5rem]">
-      <header className="pr-[9rem]">
+      {/* Clear of the buttons in the top right corner. (A story's part is on its card, so not here too.) */}
+      <header className="pr-[19rem]">
         <p className="eyebrow text-[0.75rem]">
           Round {props.round.number} of {props.round.total} · {props.round.name} ·{' '}
           {props.finalCatch ? <span className="text-strong">The Final Catch</span> : `Question ${props.number} of ${props.count}`}
-          {card.part && ` · Part ${card.part.number} of ${card.part.of}`}
         </p>
         <h1 className={`${prompt.length > 70 ? 'text-[1.3rem]' : 'text-[1.6rem]'} leading-tight font-black tracking-tight`}>{prompt}</h1>
       </header>
 
       <div className="mt-[0.5rem] flex min-h-0 flex-1 gap-[1.2rem]">
-        <section aria-label={TYPE_INFO[q.type].label} data-big-view={big ? '' : undefined} className={`flex min-h-0 flex-col ${big ? 'min-w-0 flex-1' : 'w-[36rem] shrink-0'}`}>
+        <section ref={left} aria-label={TYPE_INFO[q.type].label} data-big-view={big ? '' : undefined} className={`flex min-h-0 flex-col ${big ? 'min-w-0 flex-1' : 'w-[36rem] shrink-0'}`}>
           {/* Room above and to the left for the callouts' number badges. */}
           <FitBox fitKey={`${q.id}:${revealed}:${big}`} min={smallest} className="pt-[0.9rem] pl-[1.2rem]" style={{ fontSize: `${base}rem` }}>
-            <Callouts marks={marks}>
+            <Callouts marks={marks} ok={revealed && cardAnswer(card) === 'legit'}>
               <QuestionView
                 type={q.type}
                 content={cardContent(card)}
@@ -102,6 +105,7 @@ export function QuestionStage(props: {
           {revealed ? (
             <RevealPanel
               card={card}
+              tells={tells}
               answers={props.answers}
               playerCount={props.players.length}
               lastInRound={props.lastInRound}
@@ -123,6 +127,33 @@ export function QuestionStage(props: {
       </div>
     </main>
   )
+}
+
+/**
+ * The tells in reading order: by where the parts they point at are on the
+ * left, top to bottom and then left to right, so the callout numbers count
+ * down the screen. Measured once the reveal is drawn, before it is shown;
+ * tells whose part isn't on the left come last, as written.
+ */
+function useReadingOrder(tells: readonly Tell[], left: RefObject<HTMLElement | null>, key: string, active: boolean): readonly Tell[] {
+  const [found, setFound] = useState<{ key: string; order: number[] } | null>(null)
+  useLayoutEffect(() => {
+    if (!active || tells.length < 2 || !left.current) return
+    const where = (anchor: string) => {
+      const box = left.current?.querySelector(`[data-anchor="${CSS.escape(anchor)}"]`)?.getBoundingClientRect()
+      // Rounded, so two parts on the same line count as level.
+      return box ? { row: Math.round(box.top / 8), col: box.left } : null
+    }
+    const spots = tells.map((tell, i) => ({ i, at: where(tell.anchor) }))
+    spots.sort((a, b) => {
+      if (!a.at || !b.at) return (a.at ? -1 : b.at ? 1 : 0) || a.i - b.i
+      return a.at.row - b.at.row || a.at.col - b.at.col || a.i - b.i
+    })
+    setFound({ key, order: spots.map((s) => s.i) })
+    // Once per question, reveal and view: `key` names all three.
+  }, [key, active])
+  if (!active || !found || found.key !== key) return tells
+  return found.order.map((i) => tells[i] as Tell)
 }
 
 /** The left's font size in rem: as usual, and in big view (about half as large again). */
@@ -202,6 +233,8 @@ function TimerPanel(props: {
   const answered = props.players.filter((p) => props.answers[p.id]).length
   const compact = props.compact ?? false
   const narrow = props.narrow ?? false
+  const many = props.players.length > (narrow ? 12 : 16)
+  const fishSize = !compact ? 'h-[2.4rem] w-[2.4rem]' : many ? 'h-[1.5rem] w-[1.5rem]' : 'h-[2rem] w-[2rem]'
   const count = (
     <p aria-live="polite" className="text-[1.1rem] font-bold">
       {answered} of {props.players.length} answered
@@ -221,13 +254,14 @@ function TimerPanel(props: {
         </>
       )}
 
-      <ul aria-label="Players" className={`grid ${narrow ? 'grid-cols-8 gap-[0.2rem]' : compact ? 'grid-cols-12 gap-[0.2rem]' : 'grid-cols-6 gap-[0.35rem]'}`}>
+      {/* Centred rows that fill the column. Beside the options, the fish are smaller only when there are many of them. */}
+      <ul aria-label="Players" className={`flex w-full flex-wrap justify-center ${compact ? 'gap-[0.25rem]' : 'gap-[0.4rem]'}`}>
         {props.players.map((p) => {
           const done = Boolean(props.answers[p.id])
           const away = props.offline.has(p.id)
           return (
             <li key={p.id} title={`${p.name}${done ? ': answered' : away ? ': offline' : ''}`} className="relative">
-              <FishAvatar fish={p.fish} dim={!done} className={`${compact ? 'h-[1.4rem] w-[1.4rem]' : 'h-[2.2rem] w-[2.2rem]'} transition-opacity ${done ? '' : 'opacity-45'}`} />
+              <FishAvatar fish={p.fish} className={`${fishSize} transition-[opacity,filter] ${done ? '' : 'opacity-60 grayscale'}`} />
               <span className="sr-only">
                 {p.name}
                 {done ? ', answered' : away ? ', offline' : ', thinking'}
@@ -252,7 +286,8 @@ function TimerPanel(props: {
         </FitBox>
       )}
 
-      <div className="mt-auto flex flex-wrap justify-center gap-[0.4rem]">
+      {/* Two small buttons over one wide one, so the three sit square whatever the column's width. */}
+      <div className="mt-auto grid grid-cols-2 gap-[0.4rem]">
         {props.paused ? (
           <Button size="slide" variant="primary" onClick={props.onResume}>
             <Play className="h-[1em] w-[1em]" aria-hidden="true" />
@@ -268,7 +303,7 @@ function TimerPanel(props: {
           <SkipForward className="h-[1em] w-[1em]" aria-hidden="true" />
           Skip (S)
         </Button>
-        <Button size="slide" onClick={props.onNext}>
+        <Button size="slide" className="col-span-2" onClick={props.onNext}>
           <ChevronRight className="h-[1em] w-[1em]" aria-hidden="true" />
           Reveal now (Space)
         </Button>
@@ -313,6 +348,8 @@ function TimerRing({ msLeft, limit, paused, small = false }: { msLeft: number; l
 
 function RevealPanel(props: {
   card: Card
+  /** The tells, in the order their callouts are numbered. */
+  tells: readonly Tell[]
   answers: Readonly<Record<string, Answer>>
   playerCount: number
   lastInRound: boolean
@@ -327,7 +364,7 @@ function RevealPanel(props: {
   const answer = cardAnswer(card)
   const verdict = typeof answer === 'string' ? VERDICT_LOOK[answer] : undefined
   const legit = answer === 'legit'
-  const tells = q.tells ?? []
+  const tells = props.tells
   const heading = tellsHeading(q.type, legit, tells.length)
 
   return (
@@ -335,12 +372,6 @@ function RevealPanel(props: {
       {/* Everything here is sized in em, so a long "why" shrinks it a little instead of pushing Next off the screen. */}
       <FitBox fitKey={`${q.id}:answer`} min={0.75} className="text-[1rem]">
         <div className="flex flex-col gap-[0.55em]">
-          {props.talking && (
-            <p role="status" className="anim-rise-in flex items-center gap-[0.4em] self-start rounded-full border border-strong bg-panel px-[0.75em] py-[0.15em] text-[1.1em] font-black text-strong">
-              <MessagesSquare className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
-              Talk it over
-            </p>
-          )}
           {verdict && (
             <p className={`anim-rise-in flex items-center gap-[0.4em] self-start rounded-full px-[0.75em] py-[0.15em] text-[1.25em] font-black ${verdict.fill}`}>
               <verdict.Icon className="h-[1.2em] w-[1.2em]" aria-hidden="true" />
@@ -355,7 +386,7 @@ function RevealPanel(props: {
           )}
 
           {tells.length > 0 && (
-            <section aria-label={heading.text}>
+            <section aria-label={heading.text} className={legit ? 'callout-ok' : ''}>
               <h2 className="flex items-center gap-[0.35em] text-[0.8em] font-bold tracking-wide text-dim uppercase">
                 <heading.Icon className="h-[1em] w-[1em]" aria-hidden="true" />
                 {heading.text}
@@ -378,7 +409,15 @@ function RevealPanel(props: {
         </div>
       </FitBox>
 
-      <Button variant="primary" size="xl" className="h-[2.1rem]! shrink-0 self-end text-[0.95rem]!" onClick={props.onNext}>
+      <div className="flex shrink-0 items-center justify-end gap-[0.8rem]">
+        {props.talking && (
+          // The points are on the host remote: the big screen only says it's time to talk.
+          <p role="status" className="anim-rise-in flex items-center gap-[0.4em] text-[0.95rem] font-black whitespace-nowrap text-strong">
+            <MessagesSquare className="h-[1.2em] w-[1.2em]" aria-hidden="true" />
+            Time to talk
+          </p>
+        )}
+      <Button variant="primary" size="xl" className="h-[2.1rem]! shrink-0 text-[0.95rem]!" onClick={props.onNext}>
         {props.talkNext ? (
           <>
             <MessagesSquare className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
@@ -391,6 +430,7 @@ function RevealPanel(props: {
           </>
         )}
       </Button>
+      </div>
     </section>
   )
 }
@@ -432,14 +472,15 @@ function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Reado
             icon={icon}
             label={option.label}
             short={short || Boolean(look)}
-          >
-            {right && (
-              <span className="flex items-center gap-[0.2em] text-[0.8em] text-strong">
-                <CircleCheck className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
-                Right answer
-              </span>
-            )}
-          </Bar>
+            tag={
+              right && (
+                <span className="flex shrink-0 items-center gap-[0.2em] text-[0.75em] font-bold text-strong">
+                  <CircleCheck className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+                  Right answer
+                </span>
+              )
+            }
+          />
         )
       })}
       <NoAnswer count={Math.max(0, playerCount - chosen.length)} />
@@ -455,9 +496,9 @@ function AnswerBars({ card, answers, playerCount }: { card: Card; answers: Reado
 function RankResults({ card, answers, playerCount }: { card: Card; answers: Readonly<Record<string, Answer>>; playerCount: number }) {
   const placed = Object.values(answers).map((a) => placedRight(card, a.choice) ?? 0)
   const groups = [
-    { n: 4, label: 'All four in place' },
-    { n: 2, label: 'Two in place' },
-    { n: 1, label: 'One in place' },
+    { n: 4, label: 'All 4 in place' },
+    { n: 2, label: '2 in place' },
+    { n: 1, label: '1 in place' },
     { n: 0, label: 'None in place' },
   ]
   return (
@@ -470,7 +511,7 @@ function RankResults({ card, answers, playerCount }: { card: Card; answers: Read
             count={placed.filter((p) => p === group.n).length}
             of={playerCount}
             highlight={group.n === 4}
-            icon={<span className="w-[1.1em] text-center font-display text-[1.1em] font-black">{group.n}</span>}
+            icon={null}
             label={group.label}
             short
           />
@@ -491,7 +532,8 @@ function Bar(props: {
   icon: ReactNode
   label: string
   short: boolean
-  children?: ReactNode
+  /** A word beside the bar ("Right answer"), clear of the label. */
+  tag?: ReactNode
 }) {
   const share = props.of > 0 ? props.count / props.of : 0
   return (
@@ -499,16 +541,18 @@ function Bar(props: {
       <div className="flex items-center gap-[0.4em] text-[0.85em] font-bold">
         {props.icon}
         <span className={`min-w-0 flex-1 leading-snug ${props.short ? 'truncate' : ''}`}>{props.label}</span>
-        {props.children}
         <span className="shrink-0 tabular-nums">
           {props.count} <span className="font-normal text-dim">· {Math.round(share * 100)}%</span>
         </span>
       </div>
-      <div className="mt-[0.15em] h-[0.4em] overflow-hidden rounded-full bg-matte" aria-hidden="true">
-        <div
-          className={`anim-bar-grow h-full rounded-full ${props.highlight ? 'bg-strong' : 'bg-edge'}`}
-          style={{ width: `${share * 100}%`, animationDelay: `${props.index * 0.12}s` }}
-        />
+      <div className="mt-[0.15em] flex items-center gap-[0.6em]">
+        <div className="h-[0.4em] min-w-0 flex-1 overflow-hidden rounded-full bg-matte" aria-hidden="true">
+          <div
+            className={`anim-bar-grow h-full rounded-full ${props.highlight ? 'bg-strong' : 'bg-edge'}`}
+            style={{ width: `${share * 100}%`, animationDelay: `${props.index * 0.12}s` }}
+          />
+        </div>
+        {props.tag}
       </div>
     </li>
   )

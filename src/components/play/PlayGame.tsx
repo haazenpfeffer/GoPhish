@@ -73,7 +73,10 @@ export function PlayGame(props: {
         </h1>
         <p className="max-w-xs text-lg text-dim">Find your fish on the big screen. The game starts when the instructor says go.</p>
         <p className="rounded-full bg-raised px-4 py-1.5 font-semibold">
-          {state.players.length} of {MAX_PLAYERS} players here
+          {/* The room's limit only matters once it's nearly reached. */}
+          {state.players.length >= MAX_PLAYERS - 4
+            ? `${state.players.length} of ${MAX_PLAYERS} players here`
+            : `${state.players.length} ${state.players.length === 1 ? 'player' : 'players'} here`}
         </p>
         <Button size="lg" className="mt-2" onClick={() => setEditing(true)}>
           <Pencil className="h-5 w-5" aria-hidden="true" />
@@ -236,7 +239,7 @@ function EditYou(props: {
         )}
       </div>
       <FishPicker value={fish} onChange={setFish} taken={taken} />
-      <div className="sticky bottom-0 -mx-4 mt-auto flex gap-3 bg-gradient-to-t from-matte via-matte/95 to-transparent px-4 pt-4 pb-1">
+      <div className="sticky bottom-0 -mx-4 mt-auto flex gap-3 bg-gradient-to-t from-matte via-matte/95 to-transparent px-4 pt-4 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
         <Button size="lg" className="flex-1" onClick={props.onCancel}>
           Cancel
         </Button>

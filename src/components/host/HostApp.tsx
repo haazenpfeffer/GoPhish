@@ -1,4 +1,4 @@
-import { Maximize2, MessagesSquare, Minimize2, RefreshCw, Smartphone, Square, Volume2, VolumeX, ZoomIn } from 'lucide-react'
+import { CircleStop, Maximize2, MessagesSquare, Minimize2, RefreshCw, Smartphone, Volume2, VolumeX, ZoomIn } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { randomId } from '../../net/peer.ts'
 import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
@@ -485,7 +485,7 @@ export default function HostApp() {
         playAward(drum)
       }
       if (state.shown === 0) say('The awards.')
-      else if (step?.kind === 'crew') say(`For the rest of the crew: ${step.awards.map((a) => `${a.player}, ${a.title}`).join('; ')}.`)
+      else if (step?.kind === 'crew') say(`The rest of the crew: ${step.awards.map((a) => `${a.player}, ${a.title}`).join('; ')}.`)
       else if (step) say(`${step.award.title}. ${step.award.description}`)
       else say('Everyone’s awards. Play again, or start a new game.')
     }
@@ -755,10 +755,14 @@ export default function HostApp() {
       <Scene key={sceneKey} className="min-h-0 flex-1">
         <CompanyLogoContext value={brand}>{screen}</CompanyLogoContext>
       </Scene>
-      <HostFooter code={room.code} join={join} phase={state.phase} turn={room.turn} reach={settings.reach} online={online} />
+      <HostFooter code={room.code} join={join} phase={state.phase} turn={room.turn} reach={settings.reach}
+        online={state.phase === 'lobby' ? online : connectedPlayers.length}
+        players={state.players.length}
+      />
 
-      {/* Top right: sound, fullscreen, and ending a game under way. */}
-      <div className="absolute top-[0.8rem] right-[1rem] flex items-center gap-[0.5rem]">
+      {/* Top right: sound, fullscreen, and ending a game under way. The awards need fewer: no questions are left. */}
+      {/* In the lobby they sit in the Players panel's heading row, rather than on its border. */}
+      <div className={`absolute flex items-center gap-[0.5rem] ${state.phase === 'lobby' ? 'top-[1.75rem] right-[2.15rem]' : 'top-[0.8rem] right-[1rem]'}`}>
         {soundLocked && !settings.muted && (
           // Browsers start sound only after a click or key press on the page.
           <span className="text-[0.62rem] text-dim">Click or press a key for sound</span>
@@ -773,7 +777,7 @@ export default function HostApp() {
         >
           {settings.muted ? <VolumeX className="h-[1rem] w-[1rem]" aria-hidden="true" /> : <Volume2 className="h-[1rem] w-[1rem]" aria-hidden="true" />}
         </button>
-        {state.phase !== 'lobby' && (
+        {state.phase !== 'lobby' && state.phase !== 'awards' && (
           // Discussion points on or off mid-game (in the lobby, it's one of the settings).
           <button
             type="button"
@@ -786,6 +790,7 @@ export default function HostApp() {
             <MessagesSquare className="h-[1rem] w-[1rem]" aria-hidden="true" />
           </button>
         )}
+        {state.phase !== 'awards' && (
         <button
           type="button"
           onClick={toggleBigView}
@@ -796,6 +801,7 @@ export default function HostApp() {
         >
           <ZoomIn className="h-[1rem] w-[1rem]" aria-hidden="true" />
         </button>
+        )}
         <button
           type="button"
           onClick={() => setPairKey(randomId(24))}
@@ -806,9 +812,10 @@ export default function HostApp() {
           <Smartphone className="h-[1rem] w-[1rem]" aria-hidden="true" />
           {room.remote.online && <span aria-hidden="true" className="absolute top-[0.2rem] right-[0.2rem] h-[0.4rem] w-[0.4rem] rounded-full bg-legit" />}
         </button>
-        {state.phase !== 'lobby' && (
+        {state.phase !== 'lobby' && !ceremonyDone && (
+          // Once the awards are all out, the game is over: the screen offers what's next.
           <Button size="sm" onClick={() => setConfirmEnd(true)} className="text-[0.7rem]!">
-            <Square className="h-[1em] w-[1em]" aria-hidden="true" />
+            <CircleStop className="h-[1em] w-[1em]" aria-hidden="true" />
             End game
           </Button>
         )}

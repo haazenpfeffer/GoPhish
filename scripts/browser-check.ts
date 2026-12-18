@@ -34,7 +34,7 @@
  */
 
 import { type ChildProcess, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
 import { speaksForCompany } from '../src/questions/company.ts'
@@ -385,6 +385,8 @@ async function gridNames(host: Page): Promise<string[]> {
 
 // ---- the check -----------------------------------------------------------------
 
+// Start from an empty folder, so no screenshot from an earlier run is mistaken for this one's.
+rmSync(SHOTS, { recursive: true, force: true })
 mkdirSync(SHOTS, { recursive: true })
 const server = await startServer()
 // Chromium hides local addresses behind made-up names by default, which can stop
@@ -560,8 +562,13 @@ try {
     await expect(reminder).toBeVisible()
     await expect(reminder.getByRole('link', { name: 'a small donation' })).toHaveAttribute('href', SUPPORT_URL)
     await expect(page.getByRole('link', { name: 'Support Gone Phishin’ on Ko-fi' })).toHaveAttribute('href', SUPPORT_URL)
-    await expect(page.getByRole('button', { name: 'Join the game' })).toBeVisible()
-    await fitsWindow(page, 'Join screen with the reminder')
+    // The card pushes the form down rather than covering it, so on a small phone this one screen may scroll:
+    // nothing may spill sideways, and the Join button stays pinned in view.
+    const join = page.getByRole('button', { name: 'Join the game' })
+    await expect(join).toBeVisible()
+    await expect(join).toBeInViewport()
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+    if (wide) problems.push('Join screen with the reminder: the page is wider than the window')
     await textFits(page, 'Join screen with the reminder')
     await shot(page, 'phone-1b-support-reminder')
     await reminder.getByRole('button', { name: 'Close' }).click()
@@ -855,7 +862,7 @@ try {
   async function checkTalk(card: Card) {
     const { id } = card.question
     const points = cardDiscuss(card)
-    await expect(host.getByText('Talk it over', { exact: true })).toBeVisible()
+    await expect(host.getByText('Time to talk', { exact: true })).toBeVisible()
     for (const point of points) await expect(remote.page.getByRole('region', { name: 'Discussion points' }).getByText(point, { exact: true })).toBeVisible()
     for (const phone of inGame) await expect(phone.page.getByText('Talk it over with the room.')).toBeVisible()
     for (const page of [host, ...inGame.map((p) => p.page)]) {
@@ -1095,7 +1102,7 @@ try {
     await expect(hostSwitch).toHaveAttribute('aria-pressed', 'true')
     await host.keyboard.press('d')
     await expect(hostSwitch).toHaveAttribute('aria-pressed', 'false')
-    await expect(host.getByText('Talk it over', { exact: true })).toHaveCount(0)
+    await expect(host.getByText('Time to talk', { exact: true })).toHaveCount(0)
     await expect(host.getByRole('button', { name: /^Next question/ })).toBeVisible()
     await expect(ana.page.getByText('Talk it over with the room.')).toHaveCount(0)
     await expect(remote.page.getByRole('region', { name: 'Discussion points' })).toHaveCount(0)
@@ -1107,7 +1114,7 @@ try {
     await expect(host.getByRole('button', { name: /^Talk it over/ })).toBeVisible()
     // Its next button follows: talk first, then the next question.
     await remoteNext('Talk it over').click()
-    await expect(host.getByText('Talk it over', { exact: true })).toBeVisible()
+    await expect(host.getByText('Time to talk', { exact: true })).toBeVisible()
     await remoteNext('Next question').click()
   }
 
@@ -1157,7 +1164,7 @@ try {
   await expect(twin.page.getByText(/behind Bartholomew Jon$/)).toBeVisible()
   // Latecomer joined after the start: playing along, so named under the leaderboard but not on it.
   await expect(host.getByRole('list', { name: 'Top players' }).getByText('Latecomer')).toHaveCount(0)
-  await expect(host.getByText('Playing along (joined partway through): Latecomer')).toBeVisible()
+  await expect(host.getByText('Joined late, so not ranked: Latecomer')).toBeVisible()
   await settled(host)
   await host.waitForTimeout(1800)
   await fitsWindow(host, 'Leaderboard')
@@ -1209,7 +1216,7 @@ try {
     // Below zero: the limit is the consolation amount, not half her points.
     const consolation = maxWager(score('ana2'))
     if (score('ana2') > 0 || consolation !== SCORING.wagerConsolation) problems.push(`ana2 should be below zero with a ${SCORING.wagerConsolation} wager limit, not ${score('ana2')} and ${consolation}`)
-    await expect(twin.page.getByText(`Everyone can wager at least ${formatPoints(consolation)}`)).toBeVisible()
+    await expect(twin.page.getByText(`You’re low on points, so you can wager up to ${formatPoints(consolation)}`)).toBeVisible()
     await twin.page.getByRole('button', { name: formatPoints(consolation), exact: true }).click()
     await expect(twin.page.locator('output')).toHaveText(formatPoints(consolation))
     await textFits(twin.page, 'ana2’s consolation wager')
@@ -1330,7 +1337,7 @@ try {
   // First the crew titles together (here, Latecomer's: playing along wins no named award).
   if (awardNames.some((a) => a.fallback)) {
     await host.keyboard.press('Space')
-    await expect(host.getByRole('heading', { name: 'For the rest of the crew' })).toBeVisible()
+    await expect(host.getByRole('heading', { name: 'The rest of the crew' })).toBeVisible()
     for (const a of awardNames.filter((x) => x.fallback)) await expect(host.getByRole('list', { name: 'Titles' }).getByText(a.player, { exact: true })).toBeVisible()
     await fitsWindow(host, 'Crew titles')
     await textFits(host, 'Crew titles')
@@ -1399,9 +1406,9 @@ try {
   await remoteNext('Start the round').click()
   await expect.poll(async () => (await onScreen(host)).phase).toBe('question')
   await remote.page.getByRole('button', { name: 'Skip', exact: true }).click()
-  await expect(remote.page.getByRole('button', { name: 'Tap again to skip' })).toBeVisible()
+  await expect(remote.page.getByRole('button', { name: 'Sure? Tap again' })).toBeVisible()
   await shot(remote.page, 'remote-6-skip')
-  await remote.page.getByRole('button', { name: 'Tap again to skip' }).click()
+  await remote.page.getByRole('button', { name: 'Sure? Tap again' }).click()
   await expect.poll(async () => (await savedGame()).history.length).toBe(1)
 
   step('S skips through the whole second game to its awards; New game then empties the room')
@@ -1411,7 +1418,7 @@ try {
     await expect.poll(async () => (await onScreen(host)).phase !== phase || phase === 'question').toBe(true)
   }
   for (let i = 0; i < 10 && !(await host.getByRole('button', { name: 'New game' }).isVisible()); i++) await host.keyboard.press('Space')
-  await expect(remote.page.getByRole('heading', { name: 'Everyone’s awards' })).toBeVisible()
+  await expect(remote.page.getByRole('heading', { name: 'Final scores' })).toBeVisible()
   await expect(remote.page.getByRole('button', { name: 'Play again' })).toBeVisible()
   await shot(remote.page, 'remote-7-awards-done')
   await host.getByRole('button', { name: 'New game' }).click()
@@ -1476,7 +1483,7 @@ try {
     await expect(host.getByRole('button', { name: /^Talk it over/ })).toHaveCount(0)
     await host.keyboard.press('Space')
     await expect.poll(async () => (await onScreen(host)).phase).not.toBe('reveal')
-    await expect(host.getByText('Talk it over', { exact: true })).toHaveCount(0)
+    await expect(host.getByText('Time to talk', { exact: true })).toHaveCount(0)
     await expect(bart.page.getByText('Talk it over with the room.')).toHaveCount(0)
   }
 } catch (error) {

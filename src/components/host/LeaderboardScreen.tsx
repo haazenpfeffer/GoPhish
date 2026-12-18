@@ -54,7 +54,9 @@ export function LeaderboardScreen(props: {
       <p className="eyebrow text-[0.8rem]">{props.final ? 'Game over' : `After round ${props.round.number} of ${props.round.total} · ${props.round.name}`}</p>
       <h1 className="font-display text-[2.4rem] leading-none font-black tracking-tight">{props.final ? 'Final standings' : 'Leaderboard'}</h1>
 
-      <ol aria-label="Top players" className="relative mt-[1rem] w-[40rem]" style={{ height: `${Math.min(SHOWN, now.length) * ROW}rem` }}>
+      {/* The list sits in the middle of the space between the title and the button. */}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-[0.6rem]">
+      <ol aria-label="Top players" className="relative w-[40rem]" style={{ height: `${Math.min(SHOWN, now.length) * ROW}rem` }}>
         {[...ids].map((id) => {
           const player = byId.get(id)
           const place = now.findIndex((p) => p.id === id)
@@ -74,7 +76,8 @@ export function LeaderboardScreen(props: {
               style={{ height: `${ROW - 0.35}rem`, transform: `translateY(${shownPlace * ROW}rem)`, opacity: visible ? 1 : 0 }}
             >
               <span className="w-[2rem] text-center font-display text-[1.3rem] font-black tabular-nums">{entry.rank}</span>
-              {entry.rank === 1 && <Crown className="h-[1rem] w-[1rem] text-strong" aria-label="In the lead" />}
+              {/* A slot on every row, so the fish and names line up whether or not there's a crown. */}
+              <span className="flex w-[1rem] shrink-0 justify-center">{entry.rank === 1 && <Crown className="h-[1rem] w-[1rem] text-strong" aria-label="In the lead" />}</span>
               <FishAvatar fish={player.fish} dim={away} className="h-[1.8rem] w-[1.8rem]" />
               <span className={`min-w-0 flex-1 truncate text-[1.05rem] font-bold ${away ? 'text-dim' : ''}`}>{player.name}</span>
               {showMoves ? <Movement moved={moved} /> : <span className="w-[4.2rem]" />}
@@ -95,11 +98,12 @@ export function LeaderboardScreen(props: {
       )}
       {props.along.length > 0 && (
         <p className="mt-[0.4rem] max-w-[40rem] text-center text-[0.8rem] text-dim">
-          Playing along (joined partway through): {props.along.map((p) => p.name).join(', ')}
+          Joined late, so not ranked: {props.along.map((p) => p.name).join(', ')}
         </p>
       )}
+      </div>
 
-      <div className="mt-auto flex flex-col items-center gap-[0.4rem]">
+      <div className="flex shrink-0 flex-col items-center gap-[0.4rem]">
         {props.final ? (
           <Button variant="primary" size="xl" onClick={props.onNext}>
             <Trophy className="h-[1em] w-[1em]" aria-hidden="true" />

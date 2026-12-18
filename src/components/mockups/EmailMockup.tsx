@@ -2,6 +2,7 @@ import { CornerDownRight, FileText, Paperclip, TriangleAlert } from 'lucide-reac
 import { type EmailContent, refang } from '../../questions/schema.ts'
 import { Mark } from './Callouts.tsx'
 import { SenderPicture } from './CompanyLogo.tsx'
+import { UrlText } from '../ui/UrlText.tsx'
 
 /**
  * An email, drawn as a plain, generic mail client (no real product's look,
@@ -48,9 +49,10 @@ export function EmailMockup({ email }: { email: EmailContent }) {
                 </Mark>
               )}
             </div>
-            {email.to && <p className="mail-muted text-[0.875em]">To: {email.to}</p>}
+            {/* A little air above, so a ring around the sender line doesn't sit on this line. */}
+            {email.to && <p className="mail-muted mt-[0.3em] text-[0.875em]">To: {email.to}</p>}
             {showReplyTo && (
-              <Mark anchor="replyTo" as="p" className="mail-muted text-[0.875em]">
+              <Mark anchor="replyTo" as="p" className="mail-muted mt-[0.3em] text-[0.875em]">
                 Reply-To: {email.replyTo}
               </Mark>
             )}
@@ -81,7 +83,10 @@ export function EmailMockup({ email }: { email: EmailContent }) {
               <span className="mail-muted flex items-center gap-[0.3em] text-[0.875em]">
                 <CornerDownRight className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
                 <span>
-                  Goes to <span className="font-mono break-all">{where}</span>
+                  Goes to{' '}
+                  <span className="font-mono [overflow-wrap:anywhere]">
+                    <UrlText text={where} />
+                  </span>
                 </span>
               </span>
             </Mark>

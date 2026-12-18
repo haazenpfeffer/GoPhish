@@ -234,7 +234,7 @@
         "text": "Gift cards, and photos of the codes: that’s cash to a scammer."
       }
     ],
-    "why": "No manager pays for anything with gift cards. Check with Dana at the number you already have, or in Teams, before doing anything.",
+    "why": "Real managers don’t ask you to buy gift cards and text the codes. Check with Dana at the number you already have, or in Teams, before doing anything.",
     "discuss": [
       "How would you check with a manager who “can’t talk”?",
       "Why are gift cards a scammer’s favorite?"
@@ -249,10 +249,10 @@
     "category": "smishing",
     "timerSeconds": 30,
     "content": {
-      "setup": "The help desk’s number on the intranet is (859) 555-0100. This morning you opened ticket #51402 for a new laptop.",
+      "setup": "The help desk’s number on the intranet is (859) 555-0110. This morning you opened ticket #51402 for a new laptop.",
       "screen": {
         "look": "text",
-        "from": "(859) 555-0100",
+        "from": "(859) 555-0110",
         "text": "Bluegrass Freight IT: a tech is on the way to your desk for ticket #51402 (new laptop). Nothing for you to do."
       }
     },
@@ -264,14 +264,14 @@
       },
       {
         "anchor": "screen:from",
-        "text": "The help desk’s published number."
+        "text": "The help desk’s published number, though a number alone proves little."
       },
       {
         "anchor": "screen:text",
         "text": "No link, no code, no ask."
       }
     ],
-    "why": "It matches something you started and asks for nothing. Even if you’re unsure, nothing here can hurt you: you’ll meet the tech in person.",
+    "why": "It matches something you started and asks for nothing. When the tech arrives, the usual checks still apply.",
     "discuss": [
       "What would the tech need to ask for to make you stop?",
       "How do you know a visitor at your desk is really IT?"
@@ -370,7 +370,8 @@
     ],
     "why": "A reminder for something you booked, with no link and nothing to hand over. Replying C costs you nothing.",
     "discuss": [
-      "What would turn a reminder like this into a scam?"
+      "What would turn a reminder like this into a scam?",
+      "Which businesses text you reminders? How do you know they’re real?"
     ],
     "source": null,
     "reviewed": false
@@ -422,13 +423,14 @@
       "Tap the link but don’t enter a card",
       "Reply to ask which package it is",
       "Call the number in the text",
-      "Pay the fee, since it’s so small"
+      "Pay the $1.99 fee"
     ],
     "answer": "a",
     "deadWrong": "e",
     "why": "Go to the shipper yourself, in its app or by typing its address. The real goal is your card number, not $1.99, and even a tap or a reply tells them your number is live.",
     "discuss": [
-      "How do you track packages without using links from texts?"
+      "Why might a $1.99 fee feel too small to worry about?",
+      "What would you do if you had already paid it?"
     ],
     "source": null,
     "reviewed": false
@@ -450,8 +452,8 @@
         },
         {
           "look": "text",
-          "from": "Bright Smile Dental",
-          "text": "Reminder: your cleaning is Tue at 10:30 AM. Reply C to confirm."
+          "from": "Riverside Auto",
+          "text": "Your car is ready for pickup. Reply C to confirm you’ll come by today."
         },
         {
           "look": "text",
@@ -474,7 +476,7 @@
     },
     "options": [
       "Mailbox full",
-      "Dentist: reply C",
+      "Auto shop: reply C",
       "Code: reply with it",
       "Toll: $3.95",
       "Gift card prize"
@@ -484,14 +486,14 @@
     "tells": [
       {
         "anchor": "option:b",
-        "text": "Something you booked, and it asks only for a C."
+        "text": "It asks only for a C, with no link and no code."
       },
       {
         "anchor": "option:c",
         "text": "Sending a code back hands over your account."
       }
     ],
-    "why": "Only the dentist reminder asks for nothing risky. The others want a sign-in, a payment, or your code, all through a text you didn’t expect.",
+    "why": "Only the auto shop’s text asks for nothing risky. The others want a sign-in, a payment, or your code, all through a text you didn’t expect.",
     "discuss": [
       "Which of these have you seen on your own phone?",
       "Why is sending a code back the worst of them?"
@@ -511,7 +513,7 @@
     "options": [
       "Change your password, tell IT",
       "Block the number and move on",
-      "Wait to see if anything happens",
+      "Go back and finish signing in",
       "Change your phone’s passcode",
       "Restart your phone to be safe"
     ],
@@ -575,7 +577,71 @@
     ],
     "why": "Going to the bank yourself is the only safe check. A reply tells them you’re there, a call reaches the scammer, and signing in hands over your account.",
     "discuss": [
-      "How do you contact your bank when something seems off?"
+      "How do you contact your bank when something seems off?",
+      "What would you do if you had already signed in from the text?"
+    ],
+    "source": null,
+    "reviewed": false
+  },
+  {
+    "id": "SM-I01",
+    "type": "multiple-choice",
+    "difficulty": "easy",
+    "category": "smishing",
+    "timerSeconds": 30,
+    "content": {
+      "question": "Five texts on your phone. Which one is the impostor?",
+      "pictures": [
+        {
+          "look": "text",
+          "from": "Main St Pharmacy",
+          "text": "Your prescription is ready for pickup. Reply STOP to opt out."
+        },
+        {
+          "look": "text",
+          "from": "Lakeside Vet",
+          "text": "Max is due for his yearly checkup. Call us to book a time."
+        },
+        {
+          "look": "text",
+          "from": "+1 (202) 555-0173",
+          "text": "USPS: your package is on hold for a $1.99 fee. Pay within 12 hours or it will be returned."
+        },
+        {
+          "look": "text",
+          "from": "Bluegrass Freight",
+          "text": "Office closed today due to snow. Watch your email for updates."
+        },
+        {
+          "look": "text",
+          "from": "Your Bank",
+          "text": "A $42.18 charge was made on your card ending 0420. Check it in the app if you don’t recognize it."
+        }
+      ]
+    },
+    "options": [
+      "Pharmacy: ready for pickup",
+      "Vet: checkup due",
+      "USPS: $1.99 fee",
+      "Office: closed for snow",
+      "Bank: $42.18 charge"
+    ],
+    "answer": "c",
+    "impostor": true,
+    "tells": [
+      {
+        "anchor": "option:c",
+        "text": "A tiny fee, a deadline, and a random number: the package-text script."
+      },
+      {
+        "anchor": "option:e",
+        "text": "Sends you to the app you already have, not a link."
+      }
+    ],
+    "why": "A small fee and a countdown are the usual package-text hooks. The others are routine, and none asks you to pay or sign in from a text.",
+    "discuss": [
+      "Which delivery or toll texts have you had lately? Were any of them real?",
+      "What do you do with a scam text: report it, block it or delete it?"
     ],
     "source": null,
     "reviewed": false

@@ -88,6 +88,17 @@ h2 {
   font-family: var(--font-display);
 }
 
+/* Long lines break more evenly, so a prompt or lesson doesn't end on one word by itself. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  p,
+  li {
+    text-wrap: pretty;
+  }
+}
+
 /*
  * The water behind every screen: light from the surface at the top, fading
  * to the deep. Gradients only (no pictures, no blur), so it costs nothing to draw.
@@ -108,6 +119,44 @@ h2 {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--color-dim);
+}
+
+/*
+ * The wager slider on the phone: a thick track filled up to the handle
+ * (--fill, set by the page) and a handle big enough for a thumb.
+ */
+.wager-range {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.wager-range::-webkit-slider-runnable-track {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-strong) var(--fill, 0%), var(--color-raised) var(--fill, 0%));
+}
+.wager-range::-moz-range-track {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-strong) var(--fill, 0%), var(--color-raised) var(--fill, 0%));
+}
+.wager-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 2rem;
+  margin-top: -0.625rem;
+  border: 0.2rem solid var(--color-matte);
+  border-radius: 999px;
+  background: var(--color-strong);
+  box-shadow: 0 0.1rem 0.4rem rgb(0 0 0 / 0.5);
+}
+.wager-range::-moz-range-thumb {
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 0.2rem solid var(--color-matte);
+  border-radius: 999px;
+  background: var(--color-strong);
+  box-shadow: 0 0.1rem 0.4rem rgb(0 0 0 / 0.5);
 }
 
 /* ---- Motion ------------------------------------------------------------ */
@@ -359,13 +408,40 @@ h2 {
 /*
  * Reveal callouts: a ring around the part of the mock-up a tell points at,
  * and a numbered badge on its corner. The ring is a deep orange, which stands
- * out on the white mail and on the dark screens.
+ * out on the white mail and on the dark screens; for a legit answer ("why it
+ * checks out") it is green. The light mock-ups (mail, browser) also get a
+ * soft tint, which on the dark parts would only muddy them.
  */
 .callout-ring {
   outline: 0.14em solid #d9480f;
-  outline-offset: 0.12em;
+  outline-offset: 0.18em;
   border-radius: 0.25em;
+}
+.callout-ok.callout-ring {
+  outline-color: #15924f;
+}
+:is(.mail, .browser) .callout-ring {
   background-color: rgb(255 201 60 / 0.2);
+}
+:is(.mail, .browser) .callout-ok.callout-ring {
+  background-color: rgb(63 224 154 / 0.18);
+}
+.callout-ok .callout-badge {
+  border-color: var(--color-legit);
+  color: var(--color-legit);
+}
+/*
+ * An answer in the list of options is its own tile already: its number goes
+ * inside the tile, before the letter, with no ring (rings on five stacked
+ * tiles run into each other).
+ */
+li[data-anchor^="option:"].callout-ring {
+  outline: none;
+  background-color: transparent;
+}
+li[data-anchor^="option:"] > .callout-badges {
+  position: static;
+  order: -1;
 }
 .callout-badges {
   position: absolute;
@@ -410,6 +486,10 @@ h2 {
 }
 
 /* The number badge beside each tell in the reveal's list (the same look as on the mock-up). */
+.callout-ok .tell-number {
+  border-color: var(--color-legit);
+  color: var(--color-legit);
+}
 .tell-number {
   display: inline-flex;
   align-items: center;

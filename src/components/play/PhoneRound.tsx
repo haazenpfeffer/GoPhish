@@ -127,14 +127,20 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
 
   return (
     <section className="flex flex-1 flex-col gap-4 py-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         {question.finalCatch ? (
-          <p className="eyebrow text-strong">
-            The Final Catch{state.wager?.mine ? ` · wager ${formatPoints(state.wager.mine)}` : ''}
+          <p className="eyebrow pt-1 text-strong">
+            The Final Catch
+            {state.wager?.mine ? (
+              <>
+                {' '}
+                <span className="whitespace-nowrap">· wager {formatPoints(state.wager.mine)}</span>
+              </>
+            ) : null}
             {question.part && <PartLabel part={question.part} />}
           </p>
         ) : (
-          <p className="eyebrow">
+          <p className="eyebrow pt-1">
             Question {question.number} of {question.count}
             {question.part && <PartLabel part={question.part} />}
           </p>
@@ -144,7 +150,7 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
       <h1
         ref={props.headingRef}
         tabIndex={-1}
-        className={`font-display ${question.prompt.length > 60 ? 'text-2xl' : 'text-4xl'} leading-tight font-black tracking-tight outline-none`}
+        className={`font-display ${question.prompt.length > 60 ? 'text-2xl' : question.prompt.length > 40 ? 'text-3xl' : 'text-4xl'} leading-tight font-black tracking-tight outline-none`}
       >
         {question.prompt}
       </h1>
@@ -192,7 +198,7 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
             {hint}
             {lookCloser}
           </div>
-          <OptionButtons options={question.options} mono={question.type === 'which-url'} disabled={state.paused} onPick={answer} />
+          <OptionButtons options={question.options} mono={question.type === 'which-url'} disabled={state.paused} current={mine?.choice ?? null} onPick={answer} />
         </>
       ) : kind === 'order' ? (
         <RankPicker key={n} options={question.options} disabled={state.paused} lookCloser={lookCloser} keep={mine ? keep : null} onLock={answer} />
@@ -205,16 +211,18 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
           <div className="flex flex-1 flex-col gap-4">
             {question.options.map((option) => {
               const look = VERDICT_LOOK[option.id]
+              const current = mine?.choice === option.id
               return (
                 <button
                   key={option.id}
                   type="button"
                   disabled={state.paused}
                   onClick={() => answer(option.id)}
-                  className={`flex min-h-28 flex-1 items-center justify-center gap-4 rounded-3xl text-4xl font-black shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50 ${look?.fill ?? 'bg-raised text-ink'}`}
+                  className={`relative flex min-h-28 flex-1 items-center justify-center gap-4 rounded-3xl text-4xl font-black shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50 ${look?.fill ?? 'bg-raised text-ink'} ${current ? CURRENT_RING : ''}`}
                 >
                   {look && <look.Icon className="h-12 w-12" aria-hidden="true" />}
                   {option.label}
+                  {current && <YourAnswerTag />}
                 </button>
               )
             })}
@@ -249,8 +257,19 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
   )
 }
 
-/** Five lettered answers, one tap each. Long answers get a smaller size, the same for all five. */
-function OptionButtons(props: { options: readonly CardOption[]; mono: boolean; disabled: boolean; onPick: (id: string) => void }) {
+/** The ring around the answer already given, while the player is choosing another. */
+const CURRENT_RING = 'ring-4 ring-strong ring-offset-2 ring-offset-matte'
+
+/** A small tag on the answer already given, while the player is choosing another. */
+function YourAnswerTag() {
+  return <span className="absolute -top-2.5 right-3 rounded-full bg-strong px-2 py-0.5 text-xs font-black tracking-wide text-on-strong uppercase">Your answer</span>
+}
+
+/**
+ * Five lettered answers, one tap each. Long answers get a smaller size, the same for all five.
+ * `current`: the answer already given, marked while the player picks another.
+ */
+function OptionButtons(props: { options: readonly CardOption[]; mono: boolean; disabled: boolean; current: string | null; onPick: (id: string) => void }) {
   // Five buttons must fit one screen: longer answers (and web addresses, in a wider typewriter font) get a smaller size.
   const longest = Math.max(...props.options.map((o) => o.label.length))
   const size = props.mono ? (longest > 30 ? 'text-base' : 'text-lg') : longest > 50 ? 'text-base' : longest > 28 ? 'text-lg' : 'text-xl'
@@ -262,11 +281,12 @@ function OptionButtons(props: { options: readonly CardOption[]; mono: boolean; d
           type="button"
           disabled={props.disabled}
           onClick={() => props.onPick(option.id)}
-          className={`flex min-h-14 flex-1 items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-2.5 text-left ${size} leading-snug font-bold shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50`}
+          className={`relative flex min-h-14 flex-1 items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-2.5 text-left ${size} leading-snug font-bold shadow-lg transition-transform active:scale-[0.98] disabled:opacity-50 ${props.current === option.id ? CURRENT_RING : ''}`}
         >
           <LetterBadge id={option.id} className="text-2xl" />
           <span className="sr-only">{option.id.toUpperCase()}. </span>
           <span className={`min-w-0 ${props.mono ? 'font-mono [overflow-wrap:anywhere]' : ''}`}>{props.mono ? <UrlText text={option.label} /> : option.label}</span>
+          {props.current === option.id && <YourAnswerTag />}
         </button>
       ))}
     </div>
@@ -333,7 +353,7 @@ function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; 
           type="button"
           disabled={!full || props.disabled}
           onClick={() => props.onLock(order.join(''))}
-          className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-strong px-4 text-lg font-black text-on-strong shadow-lg disabled:opacity-40"
+          className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-strong px-4 text-lg font-black text-on-strong shadow-lg disabled:border disabled:border-line disabled:bg-raised disabled:text-dim disabled:shadow-none"
         >
           <Lock className="h-5 w-5" aria-hidden="true" />
           {full ? 'Lock in this order' : `${order.length} of ${props.options.length} placed`}
@@ -388,21 +408,28 @@ function LockedIn(props: { question: Question; choice: string; report: boolean; 
 
 /**
  * An answer in words: a Phishing or Legit chip, a lettered answer, or (for
- * rank-it, `rank`) the items numbered from first to last.
+ * rank-it, `rank`) the items numbered from first to last. `yours`, for the
+ * right order at the reveal: the player's own order, so each place shows
+ * whether they had it.
  */
-function ChoiceLabel({ options, choice, rank, mono }: { options: readonly CardOption[]; choice: string; rank: boolean; mono: boolean }) {
+function ChoiceLabel({ options, choice, rank, mono, yours = null }: { options: readonly CardOption[]; choice: string; rank: boolean; mono: boolean; yours?: string | null }) {
   const label = (id: string) => options.find((o) => o.id === id)?.label ?? id
   if (rank) {
     return (
       <ol className="flex w-full flex-col gap-1.5 text-left">
-        {[...choice].map((id, i) => (
-          <li key={id} className="flex items-center gap-2 rounded-xl bg-raised px-3 py-2 font-semibold leading-snug">
-            <span className="w-5 shrink-0 text-center font-display text-xl font-black text-strong">{i + 1}</span>
-            <LetterBadge id={id} />
-            <span className="sr-only">{id.toUpperCase()}. </span>
-            <span className="min-w-0">{label(id)}</span>
-          </li>
-        ))}
+        {[...choice].map((id, i) => {
+          const had = yours ? yours[i] === id : null
+          return (
+            <li key={id} className="flex items-center gap-2 rounded-xl bg-raised px-3 py-2 font-semibold leading-snug">
+              <span className="w-5 shrink-0 text-center font-display text-xl font-black text-strong">{i + 1}</span>
+              <LetterBadge id={id} />
+              <span className="sr-only">{id.toUpperCase()}. </span>
+              <span className="min-w-0 flex-1">{label(id)}</span>
+              {had === true && <CircleCheck className="h-5 w-5 shrink-0 text-legit" aria-label="You had this one" role="img" />}
+              {had === false && <CircleX className="h-5 w-5 shrink-0 text-phish" aria-label="You had this one elsewhere" role="img" />}
+            </li>
+          )
+        })}
       </ol>
     )
   }
@@ -467,12 +494,18 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
         // Joined partway through: playing along, so no points to show.
         <p className="text-lg text-dim">You’re playing along this game, without points.</p>
       ) : reveal.correct || partly ? (
-        <p className="text-3xl font-black text-strong tabular-nums">{formatChange(reveal.points)}</p>
+        <p className="text-3xl font-black text-strong tabular-nums">
+          {formatChange(reveal.points)}
+          {reveal.wager !== null && reveal.wager !== 0 && <span className="block text-base font-semibold text-dim">for the answer</span>}
+        </p>
       ) : reveal.points < 0 ? (
         // The dead wrong answer: nothing names it, the player just sees the points it cost.
         <p className="text-3xl font-black text-phish tabular-nums">{formatChange(reveal.points)}</p>
+      ) : reveal.correct === false ? (
+        // Wrong: no points. On the Final Catch the wager line below says what it cost instead.
+        reveal.wager === null || reveal.wager === 0 ? <p className="text-3xl font-black text-dim tabular-nums">{formatPoints(0)} points</p> : null
       ) : (
-        <p className="text-lg text-dim">{reveal.correct === false ? 'No points this time.' : 'Your answer didn’t arrive in time.'}</p>
+        <p className="text-lg text-dim">Your answer didn’t arrive in time.</p>
       )}
       {reveal.wager !== null && reveal.wager !== 0 && (
         // The Final Catch: what the wager did, on top of the question's points.
@@ -493,9 +526,9 @@ export function PhoneReveal({ state, headingRef }: { state: PhoneState; headingR
       )}
 
       <div className="mt-2 flex w-full flex-col items-center gap-2 rounded-2xl border border-line bg-panel p-4">
-        <p className="text-sm font-bold tracking-wide text-dim uppercase">{rank ? 'The right order' : 'The answer'}</p>
-        <ChoiceLabel options={options} choice={reveal.answer} rank={rank} mono={type === 'which-url'} />
-        <p className="text-lg leading-snug">{reveal.why}</p>
+        <p className="eyebrow">{rank ? 'The right order' : 'The answer'}</p>
+        <ChoiceLabel options={options} choice={reveal.answer} rank={rank} mono={type === 'which-url'} yours={rank ? reveal.yours : null} />
+        <p className="text-left text-lg leading-snug">{reveal.why}</p>
       </div>
       {state.talking ? (
         // The discussion points are only on the host remote: the phone just says it's time to talk.
@@ -544,7 +577,9 @@ export function PhoneStanding({ state, headingRef }: { state: PhoneState; headin
         {ordinal(standing.rank)}
       </h1>
       <p className="text-xl text-dim">of {standing.of}</p>
-      <p className="mt-2 text-4xl font-black tabular-nums">{formatPoints(standing.score)}</p>
+      <p className="mt-2 text-4xl font-black tabular-nums">
+        {formatPoints(standing.score)} <span className="text-xl font-semibold text-dim">points</span>
+      </p>
       {standing.gained !== 0 && (
         <p className={`font-bold ${standing.gained < 0 ? 'text-phish' : 'text-legit'}`}>{formatChange(standing.gained)} this round</p>
       )}
@@ -556,7 +591,13 @@ export function PhoneStanding({ state, headingRef }: { state: PhoneState; headin
         ) : (
           <>
             <Crown className="h-5 w-5 text-strong" aria-hidden="true" />
-            {standing.rank === 1 && state.players.filter((p) => p.score === standing.score).length > 1 ? 'Tied for the lead!' : 'You’re in the lead!'}
+            {standing.rank === 1 && state.players.filter((p) => p.score === standing.score).length > 1
+              ? standing.final
+                ? 'Tied for first!'
+                : 'Tied for the lead!'
+              : standing.final
+                ? 'You won!'
+                : 'You’re in the lead!'}
           </>
         )}
       </p>
@@ -564,13 +605,13 @@ export function PhoneStanding({ state, headingRef }: { state: PhoneState; headin
   )
 }
 
-/** " · Part 2 of 3" for a story's cards, kept on one line so it never breaks as "Part 2" and "of 3". */
+/** " · Part 2 of 3" for a story's cards, kept on one line (dot included) so it never breaks as "Part 2" and "of 3". */
 function PartLabel({ part }: { part: { number: number; of: number } }) {
   return (
     <>
-      {' · '}
+      {' '}
       <span className="whitespace-nowrap">
-        Part {part.number} of {part.of}
+        · Part {part.number} of {part.of}
       </span>
     </>
   )

@@ -22,7 +22,7 @@
       }
     },
     "options": [
-      "Install it; it’s from the web store",
+      "Install it: it’s from the web store",
       "Install it, but keep it off work sites",
       "Ask IT whether it’s approved first",
       "Put it on your home PC instead",
@@ -304,7 +304,7 @@
       "Her domain has gained a hyphen",
       "It mentions a payment",
       "It’s a reply in an old thread",
-      "Nothing: it reads just like Elena"
+      "It’s really Elena: it reads like her"
     ],
     "answer": "b",
     "deadWrong": "e",
@@ -443,21 +443,21 @@
     "category": "ai",
     "timerSeconds": 40,
     "content": {
-      "scenario": "You’re pulled into a video call with the CFO and two coworkers you recognize. Faces and voices look right. The CFO asks you to send a confidential payment today and not to discuss it."
+      "scenario": "You’re on a video interview for a remote IT job. The candidate’s lips lag behind his words, his face smears when he moves, and he wants his laptop sent to a different address."
     },
     "options": [
-      "Send it; you saw them all on video",
-      "Hang up and call the CFO yourself",
-      "Ask everyone to turn their heads",
-      "Send it if the amount seems normal",
-      "Ask for the request by email too"
+      "Recommend hiring him",
+      "Ask him to turn his head",
+      "Flag it to HR and security",
+      "Ask for a second video call",
+      "Send the laptop to his home"
     ],
-    "answer": "b",
+    "answer": "c",
     "deadWrong": "a",
-    "why": "Every face on a video call can be faked. A secret, urgent payment is the warning sign; a call you place yourself, to a number you know, is the check.",
+    "why": "Fake candidates use live face-swaps to land remote jobs and the access that comes with them. Glitches and an odd shipping address are reasons to flag it, not to decide on your own.",
     "discuss": [
-      "Would you feel able to hang up on a CFO to check?",
-      "What would make a payment request “normal” here?"
+      "What would make you suspicious of someone on a video call?",
+      "Who here should hear about a candidate who seems fake?"
     ],
     "source": null,
     "reviewed": false
@@ -548,7 +548,8 @@
     ],
     "why": "An app your company announced, asking only to sign you in, and already approved. Permission prompts are normal; it’s what they ask for that matters.",
     "discuss": [
-      "Which permissions would make you stop and ask IT?"
+      "Which permissions would make you stop and ask IT?",
+      "Where would you check that an app is one the company really uses?"
     ],
     "source": null,
     "reviewed": false

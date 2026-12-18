@@ -9,7 +9,7 @@
       "scenario": "Someone calls saying they’re from IT. To “confirm it’s really you,” they ask you to read back the six-digit code that was just texted to your phone."
     },
     "options": [
-      "Read it to them, since they’re from IT",
+      "Read the code to them",
       "Hang up and call the help desk",
       "Ask for their name first, then read it",
       "Read only the first three digits",
@@ -73,10 +73,10 @@
         "fromAddress": "helpdesk@bluegrassfreight.com",
         "to": "you@bluegrassfreight.com",
         "sent": "Thursday 2:15 PM",
-        "subject": "Starting Monday: type the number when you sign in",
+        "subject": "Reminder: only type a number from your own screen",
         "body": [
-          "Starting Monday, Microsoft Authenticator will ask you to type the two-digit number shown on your sign-in screen, instead of just tapping Approve.",
-          "There’s nothing to set up. If you ever get a prompt with no sign-in screen in front of you, tap Deny and call us.",
+          "When you sign in, Microsoft Authenticator asks you to type the two-digit number shown on your sign-in screen.",
+          "Never type a number someone reads or sends to you. If you ever get a prompt with no sign-in screen in front of you, tap Deny and call us.",
           "ServiceDesk, extension 4357"
         ]
       }
@@ -89,17 +89,17 @@
       },
       {
         "anchor": "body:1",
-        "text": "Number matching is a real change that makes accidental approvals harder."
+        "text": "How number matching really works: the number comes from your own screen."
       },
       {
         "anchor": "body:2",
-        "text": "Nothing to set up, no link, and advice that matches what IT always says."
+        "text": "No link, nothing to do, and advice that matches what IT always says."
       }
     ],
-    "why": "It announces a change without asking you to click or sign in anywhere, and its advice is sound. Not every IT email is a trap.",
+    "why": "It reminds you how sign-in works without asking you to click or sign in anywhere, and its advice is sound. Not every IT email is a trap.",
     "discuss": [
       "Which parts of this email would a phish be unlikely to include?",
-      "Do you use number matching already? Does it make you feel safer?"
+      "Have you had a prompt you didn’t expect? What did you do?"
     ],
     "source": null,
     "reviewed": false
@@ -136,7 +136,7 @@
       "It came early in the morning",
       "It mentions your password",
       "It has a three-hour deadline",
-      "Nothing: passwords do expire"
+      "It’s real: passwords do expire"
     ],
     "answer": "a",
     "deadWrong": "e",
@@ -176,13 +176,13 @@
       "Call your carrier on another phone",
       "Reply to the notice to undo it",
       "Wait until you’re home on Wi-Fi",
-      "Ignore it; carriers do upgrades"
+      "Ignore it: carriers do upgrades"
     ],
     "answer": "b",
     "deadWrong": "e",
     "why": "Someone may have taken over your number to catch your sign-in codes. Your carrier can undo it quickly, and IT should hear too, since work codes may go to that number.",
     "discuss": [
-      "Does your mobile account have a PIN or a lock against moving your number? Do you know how to add one?",
+      "Does your phone carrier account have a PIN or a lock against moving your number? Do you know how to add one?",
       "Which of your accounts could someone reach with your phone number alone?"
     ],
     "source": null,
@@ -326,7 +326,7 @@
     "category": "mfa",
     "timerSeconds": 30,
     "content": {
-      "setup": "You haven’t asked IT for anything this week.",
+      "setup": "You haven’t asked IT for anything, and you’ve heard nothing about a new MFA system.",
       "email": {
         "fromName": "Bluegrass Freight ServiceDesk",
         "fromAddress": "helpdesk@bluegrassfreight.com",
@@ -346,7 +346,7 @@
     "tells": [
       {
         "anchor": "setup",
-        "text": "You didn’t start this, and IT hasn’t announced it anywhere else."
+        "text": "You didn’t start this, and you’ve heard nothing about a new system."
       },
       {
         "anchor": "qr",
@@ -372,7 +372,7 @@
     "category": "mfa",
     "timerSeconds": 30,
     "content": {
-      "setup": "It’s 11:40 PM. You’re watching TV, not signing in to anything.",
+      "setup": "It’s Saturday morning. You’re at the grocery store, not signing in to anything.",
       "screen": {
         "look": "approval",
         "title": "Are you trying to sign in?",
@@ -427,7 +427,8 @@
     ],
     "why": "You started it, the app and place match, and the number comes from your own screen. That’s an approval doing its job.",
     "discuss": [
-      "Why does typing the number make approvals safer?"
+      "Why does typing the number make approvals safer?",
+      "What would you do if a prompt showed a city you’re not in?"
     ],
     "source": null,
     "reviewed": false

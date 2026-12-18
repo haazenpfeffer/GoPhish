@@ -204,7 +204,7 @@
       },
       {
         "anchor": "screen:lines",
-        "text": "Browsers update themselves. A web page can’t tell you yours is old."
+        "text": "Browsers update themselves. A page that offers you an update to download is a fake."
       }
     ],
     "why": "Fake browser updates are a common first step toward ransomware. Real updates come from the browser itself, or from IT.",
@@ -222,6 +222,7 @@
     "category": "ransomware",
     "timerSeconds": 30,
     "content": {
+      "setup": "Bluegrass Freight has never bought from Harbor Pallet Supply.",
       "email": {
         "fromName": "Accounts Payable",
         "fromAddress": "ap@harbor-pallet-supply.com",
@@ -245,11 +246,11 @@
     "tells": [
       {
         "anchor": "from",
-        "text": "A supplier we don’t use."
+        "text": "A supplier we’ve never bought from."
       },
       {
         "anchor": "attachment:1",
-        "text": "Invoices are PDFs. A zip can hide a program."
+        "text": "A zip can hide a program. Our suppliers’ invoices come as PDFs."
       },
       {
         "anchor": "body:1",
@@ -321,7 +322,7 @@
     "timerSeconds": 30,
     "content": {
       "email": {
-        "fromName": "Bluegrass Freight IT",
+        "fromName": "Bluegrass Freight ServiceDesk",
         "fromAddress": "helpdesk@bluegrassfreight.com",
         "to": "you@bluegrassfreight.com",
         "sent": "Today 9:15 AM",
@@ -350,7 +351,8 @@
     ],
     "why": "An IT notice that asks for nothing but “leave your PC on” can’t hurt you. Updates are one of the best defenses against ransomware.",
     "discuss": [
-      "Why do updates matter so much against ransomware?"
+      "Why do updates matter so much against ransomware?",
+      "What would a fake version of this notice ask you to do?"
     ],
     "source": null,
     "reviewed": false
@@ -358,7 +360,7 @@
   {
     "id": "RW-P05",
     "type": "phish-or-legit",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "category": "ransomware",
     "timerSeconds": 30,
     "content": {
@@ -368,6 +370,7 @@
         "to": "you@bluegrassfreight.com",
         "sent": "Today 7:52 AM",
         "subject": "URGENT: ransomware found on our network",
+        "external": true,
         "body": [
           "We found ransomware on several company computers.",
           "Run the attached cleanup tool on your PC right away. Don’t restart until it finishes."
@@ -387,6 +390,10 @@
         "text": "bluegrassfreigth.com: the h and the t are swapped."
       },
       {
+        "anchor": "banner",
+        "text": "It came from outside the company, not from our IT."
+      },
+      {
         "anchor": "attachment:1",
         "text": "IT doesn’t email programs to run."
       },
@@ -398,7 +405,7 @@
     "why": "Scammers use the fear of an attack to make you start one. Real IT fixes come from IT, not as a program in an email.",
     "discuss": [
       "How would IT really tell everyone about an attack?",
-      "Did you spot the misspelling at first?"
+      "Swapped letters are easy to miss. What helps you catch them?"
     ],
     "source": null,
     "reviewed": false

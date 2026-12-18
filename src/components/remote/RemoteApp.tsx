@@ -1,4 +1,4 @@
-import { ChevronRight, LogOut, MessageCircleQuestionMark, Pause, Play, SkipForward, Square, Volume2, VolumeX, X } from 'lucide-react'
+import { ChevronRight, CircleStop, LogOut, MessageCircleQuestionMark, Pause, Play, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { PROTOCOL_VERSION } from '../../net/protocol.ts'
 import type { ControlAction, RemoteState } from '../../net/remote.ts'
@@ -240,6 +240,12 @@ function Controls(props: {
               <p className="font-semibold">
                 {view.answered} of {view.of} answered
               </p>
+              {view.paused && (
+                <p role="status" className="flex items-center gap-2 rounded-xl border border-warn/60 bg-panel px-4 py-3 font-semibold text-warn">
+                  <Pause className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  Paused on every screen. Resume when the room is ready.
+                </p>
+              )}
             </>
           )}
           {view.phase === 'lobby' && view.note && <p className="text-dim">{view.note}</p>}
@@ -252,7 +258,7 @@ function Controls(props: {
 
         {view.reveal && (
           <section aria-label="The answer" className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-4">
-            <p className="text-sm font-bold tracking-wide text-dim uppercase">The answer</p>
+            <p className="eyebrow">The answer</p>
             <p className="text-xl leading-snug font-bold [overflow-wrap:anywhere] text-strong">{view.reveal.answer}</p>
             <p className="font-semibold">
               {view.reveal.right} of {view.reveal.answered} got it right
@@ -294,7 +300,7 @@ function Controls(props: {
               )}
               <ConfirmButton
                 label="Skip"
-                confirm="Tap again to skip"
+                confirm="Sure? Tap again"
                 icon={<SkipForward className="h-5 w-5" aria-hidden="true" />}
                 onConfirm={() => {
                   setSentOn(view)
@@ -324,10 +330,11 @@ function Controls(props: {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Toggle on={view.discussOn} label="Discussion points" onChange={(on) => control(on ? 'discuss-on' : 'discuss-off')} className="min-h-12 text-base" />
-            {inGame && (
+            <Toggle quiet on={view.discussOn} label="Discussion points" onChange={(on) => control(on ? 'discuss-on' : 'discuss-off')} className="min-h-12 text-base" />
+            {/* Once the awards are done, Play again and New game above are the ways on. */}
+            {inGame && !view.awardsDone && (
               <Button size="md" className="min-h-12" onClick={() => setConfirmEnd(true)}>
-                <Square className="h-4 w-4" aria-hidden="true" />
+                <CircleStop className="h-4 w-4" aria-hidden="true" />
                 End game
               </Button>
             )}
@@ -384,7 +391,7 @@ function Controls(props: {
 /** The line above the heading: where in the game this is. */
 function where(view: RemoteState): string {
   if (view.phase === 'lobby') return 'Lobby'
-  if (!view.round) return 'The awards'
+  if (view.phase === 'awards' || !view.round) return 'Game over'
   return `Round ${view.round.number} of ${view.round.total} · ${view.round.name}`
 }
 
@@ -407,7 +414,7 @@ function title(view: RemoteState): string {
     case 'wager':
       return 'The Final Catch: wagers'
     case 'awards':
-      return view.awardsDone ? 'Everyone’s awards' : 'The awards'
+      return view.awardsDone ? 'Final scores' : 'The awards'
   }
 }
 

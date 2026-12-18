@@ -26,69 +26,6 @@
     "reviewed": false
   },
   {
-    "id": "VI-I01",
-    "type": "multiple-choice",
-    "difficulty": "easy",
-    "category": "vishing",
-    "timerSeconds": 30,
-    "content": {
-      "question": "Five texts on your phone. Which one is the impostor?",
-      "pictures": [
-        {
-          "look": "text",
-          "from": "Main St Pharmacy",
-          "text": "Your prescription is ready for pickup. Reply STOP to opt out."
-        },
-        {
-          "look": "text",
-          "from": "Dr. Patel’s Office",
-          "text": "Reminder: cleaning Tuesday at 10:30 AM. Call us if you need to reschedule."
-        },
-        {
-          "look": "text",
-          "from": "+1 (202) 555-0173",
-          "text": "USPS: your package is on hold for a $1.99 fee. Pay within 12 hours or it will be returned."
-        },
-        {
-          "look": "text",
-          "from": "Bluegrass Freight",
-          "text": "Office closed today due to snow. Watch your email for updates."
-        },
-        {
-          "look": "text",
-          "from": "Your Bank",
-          "text": "A $42.18 charge was made on your card ending 0420. Check it in the app if you don’t recognize it."
-        }
-      ]
-    },
-    "options": [
-      "Pharmacy: ready for pickup",
-      "Dentist: Tuesday cleaning",
-      "USPS: $1.99 fee",
-      "Office: closed for snow",
-      "Bank: $42.18 charge"
-    ],
-    "answer": "c",
-    "impostor": true,
-    "tells": [
-      {
-        "anchor": "option:c",
-        "text": "A tiny fee, a deadline, and a random number: the package-text script."
-      },
-      {
-        "anchor": "option:e",
-        "text": "Sends you to the app you already have, not a link."
-      }
-    ],
-    "why": "A small fee and a countdown are the usual package-text hooks. The others are routine, and none asks you to pay or sign in from a text.",
-    "discuss": [
-      "Which delivery or toll texts have you had lately? Were any of them real?",
-      "What do you do with a scam text: report it, block it or delete it?"
-    ],
-    "source": null,
-    "reviewed": false
-  },
-  {
     "id": "VI-M01",
     "type": "multiple-choice",
     "difficulty": "easy",
@@ -135,7 +72,7 @@
       "Ask for the amount in writing",
       "Hang up and tell finance",
       "Offer to pay part of it now",
-      "Ask him which deputy is coming"
+      "Ask for a number to call back"
     ],
     "answer": "c",
     "deadWrong": "a",
@@ -165,7 +102,7 @@
     "options": [
       "That it’s really IT calling",
       "That they’re in the building",
-      "Nothing; it can be faked",
+      "Nothing: it can be faked",
       "That the number is on file",
       "That it’s safe to share codes"
     ],
@@ -212,7 +149,7 @@
       },
       {
         "anchor": "banner",
-        "text": "From outside, for a product we don’t use."
+        "text": "It came from outside, about a product you don’t remember buying."
       }
     ],
     "why": "This lure has no link at all: the “refund” call is where they ask for remote access or bank details. Check charges in your own account, not with the number in the email.",
@@ -288,7 +225,7 @@
       "That they work here",
       "That they’re a partner",
       "That HR gave them your details",
-      "Very little; it’s easy to find",
+      "Very little: it’s easy to find",
       "That they’ve met you before"
     ],
     "answer": "d",
@@ -380,7 +317,7 @@
       "scenario": "You work the help desk. A caller says he’s Marcus Reed, the CFO, at an airport. He got a new phone and needs his MFA reset now to approve a payment before his flight boards."
     },
     "options": [
-      "Reset it; he’s the CFO",
+      "Reset his MFA so he can board",
       "Ask his birthday to confirm",
       "Call Marcus on his directory number",
       "Reset it, then email him to tell him",
@@ -397,7 +334,7 @@
     "reviewed": false,
     "stages": [
       {
-        "scenario": "Five minutes later, the same caller rings back, angry. He says the payment will fail, he’ll miss his flight, and he’s calling your manager.",
+        "scenario": "Five minutes later, the same caller calls back, angry. He says the payment will fail, he’ll miss his flight, and he’s calling your manager.",
         "options": [
           "Hold firm and tell your manager",
           "Reset it before it gets worse",
@@ -447,7 +384,7 @@
       "scenario": "An external Teams account named “Bluegrass Freight IT” calls you about a new security agent. They say Jake on your team already installed it, and they send you the download link."
     },
     "options": [
-      "Install it; Jake already did",
+      "Install it from their link",
       "Ask Jake if he installed it",
       "Call the help desk on 4357",
       "Install it, but on your personal laptop",
@@ -470,8 +407,9 @@
     "category": "vishing",
     "timerSeconds": 30,
     "content": {
+      "setup": "Last week you opened a help desk ticket about your second monitor.",
       "email": {
-        "fromName": "ServiceDesk",
+        "fromName": "Bluegrass Freight ServiceDesk",
         "fromAddress": "helpdesk@bluegrassfreight.com",
         "to": "you@bluegrassfreight.com",
         "sent": "Monday 9:15 AM",
@@ -513,21 +451,21 @@
     "category": "vishing",
     "timerSeconds": 40,
     "content": {
-      "scenario": "Your manager calls from her usual number. It sounds just like her. She’s at a client’s site and needs you to send $9,800 to a new supplier before 3 PM."
+      "scenario": "A voicemail from your manager’s usual number, in her voice: her phone died, so call her back at a new number about an urgent supplier payment."
     },
     "options": [
-      "Send it; it’s her number and voice",
-      "Call her back on the number you have",
-      "Ask something only she would know",
-      "Send half now, the rest after checking",
-      "Email her to confirm it in writing"
+      "Call the new number she left",
+      "Text the new number to check",
+      "Reach her on Teams instead",
+      "Email her to ask if it’s her",
+      "Wait for her to call again"
     ],
-    "answer": "b",
+    "answer": "c",
     "deadWrong": "a",
-    "why": "Caller ID can be faked, and a voice can be copied from a few seconds of audio. Calling back on a number you already have reaches the real person.",
+    "why": "Caller ID and voices can both be faked, and the new number is the trap: it reaches the scammer. Check with her on a channel you already have.",
     "discuss": [
-      "Would you feel comfortable calling your manager back to check?",
-      "How does our company check a new supplier’s payment details?"
+      "Would you feel comfortable checking with your manager this way?",
+      "Why do scammers so often say a phone is lost or broken?"
     ],
     "source": null,
     "reviewed": false
@@ -552,7 +490,7 @@
     "deadWrong": "c",
     "why": "A code texted to you is for you to type, never to read to anyone. The caller is signing in as you, and the code is the last thing they need.",
     "discuss": [
-      "What would you say to hang up politely?",
+      "Why might reading a code to a caller feel harmless in the moment?",
       "Has a caller ever asked you for a code?"
     ],
     "source": null,
@@ -565,21 +503,21 @@
     "category": "vishing",
     "timerSeconds": 40,
     "content": {
-      "scenario": "A caller says, “This is Microsoft support. Your computer is sending us virus alerts.” He asks you to open Quick Assist and read him the code it shows."
+      "scenario": "A friendly caller says he’s new at a supplier and updating his records. He asks who approves invoices at Bluegrass Freight and which email they come from."
     },
     "options": [
-      "Hang up and tell IT",
-      "Open it, but watch what he does",
-      "Read the code so he can fix it",
-      "Ask for his employee number first",
-      "Restart your PC while he waits"
+      "Give him the names he asks for",
+      "Share just the approver’s first name",
+      "Pass his number to accounts payable",
+      "Ask which supplier he’s with",
+      "Tell him to email the main inbox"
     ],
-    "answer": "a",
-    "deadWrong": "c",
-    "why": "Microsoft doesn’t call about viruses. A remote-help code gives the caller control of your computer, and that’s how many ransomware attacks begin.",
+    "answer": "c",
+    "deadWrong": "a",
+    "why": "Scammers call first to learn who approves payments, so their fake invoice looks right later. Don’t share who does what: pass the call to the team that deals with suppliers.",
     "discuss": [
-      "How does IT here really help you remotely?",
-      "Has anyone you know had a “tech support” call?"
+      "What do we share with callers about who does what here?",
+      "How could a name and an email address help a scammer later?"
     ],
     "source": null,
     "reviewed": false
@@ -596,7 +534,7 @@
         "name": "IT Help Desk",
         "org": "IT Support Services",
         "external": true,
-        "text": "Hi, this is the help desk. We’re seeing errors on your mailbox. I’ll call you here on Teams in 2 minutes to fix it, please accept."
+        "text": "Hi, this is the help desk. We’re seeing errors on your mailbox. I’ll call you here on Teams in 2 minutes to fix it. Please accept."
       }
     },
     "answer": "phishing",
@@ -629,10 +567,10 @@
     "category": "vishing",
     "timerSeconds": 30,
     "content": {
-      "setup": "Marcus sits two desks over and owns the customer rate sheets.",
+      "setup": "Rachel sits two desks over and owns the customer rate sheets.",
       "screen": {
         "look": "chat",
-        "name": "Marcus Reed",
+        "name": "Rachel Kim",
         "org": "Bluegrass Freight",
         "text": "Hey, can you send me the final Q4 rate sheet? The one in the Sales channel is still the draft."
       }
@@ -645,12 +583,13 @@
       },
       {
         "anchor": "screen:text",
-        "text": "An ordinary request about his own work, with no rush and no link."
+        "text": "An ordinary request about her own work, with no rush and no link."
       }
     ],
-    "why": "A coworker asking about his own work, inside our Teams, with no pressure. If you’re ever unsure, he sits two desks over.",
+    "why": "A coworker asking about her own work, inside our Teams, with no pressure. If you’re ever unsure, she sits two desks over.",
     "discuss": [
-      "What would Marcus have to ask for to make you check first?"
+      "What would Rachel have to ask for to make you check first?",
+      "How can you tell a message comes from inside the company?"
     ],
     "source": null,
     "reviewed": false
@@ -794,7 +733,8 @@
     ],
     "why": "Most messages are just messages. This one asks for nothing, so there’s nothing to steal.",
     "discuss": [
-      "What makes it easy to trust a message like this?"
+      "What makes it easy to trust a message like this?",
+      "Which messages from coworkers would make you stop and check?"
     ],
     "source": null,
     "reviewed": false

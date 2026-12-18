@@ -119,8 +119,13 @@ export function PictureView({ picture, point }: { picture: Picture; point?: Scre
                 {picture.note}
               </Mark>
             )}
-            <span aria-hidden="true" className="popup-field mt-[0.4em] block h-[1.4em] rounded-[0.3em] border" />
-            <span aria-hidden="true" className="popup-button mt-[0.35em] block h-[1.4em] w-[45%] rounded-[0.3em]" />
+            {/* A field and a button with their words in, so it reads as a sign-in form rather than grey bars. */}
+            <span aria-hidden="true" className="popup-field mt-[0.4em] flex h-[1.5em] items-center rounded-[0.3em] border px-[0.45em] text-[0.8em]">
+              <span className="mail-muted truncate">Email address</span>
+            </span>
+            <span aria-hidden="true" className="popup-button mt-[0.35em] flex h-[1.5em] w-[45%] items-center justify-center rounded-[0.3em] text-[0.8em] font-semibold">
+              Next
+            </span>
           </div>
         </div>
       )

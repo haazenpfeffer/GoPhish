@@ -150,7 +150,7 @@ export default function PlayApp() {
             Try again
           </Button>
         )}
-        <Button variant="ghost" className="min-h-12 underline" onClick={leave}>
+        <Button size="lg" className={guest.status === 'failed' ? '' : 'mt-4'} onClick={leave}>
           Enter a different code
         </Button>
       </main>
@@ -188,9 +188,10 @@ export default function PlayApp() {
         className="relative mx-auto flex min-h-dvh max-w-md flex-col px-4"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
       >
+        {/* Above the join form, never over it; not alongside a notice (the room was cleared), which matters more. */}
+        {reminder && screen === 'join' && !cleared && <SupportCard onClose={() => setReminder(false)} />}
         {body}
       </div>
-      {reminder && screen === 'join' && <SupportCard onClose={() => setReminder(false)} />}
       <Announcer text={said} />
     </div>
   )

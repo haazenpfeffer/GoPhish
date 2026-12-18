@@ -18,9 +18,9 @@ export function SupportLink({ className = '' }: { className?: string }) {
 }
 
 /**
- * The reminder on a phone: a small card that drops in at the top of the join
- * screen, for repeat visitors (see src/utils/support.ts). It sits clear of the
- * form and the Join button, so nobody has to deal with it to get into the game.
+ * The reminder on a phone: a small card at the top of the join screen, for
+ * repeat visitors (see src/utils/support.ts). It pushes the form down rather
+ * than covering any of it, so nobody has to deal with it to get into the game.
  */
 export function SupportCard({ onClose }: { onClose: () => void }) {
   // It counts as seen once it has been on screen for a moment, or when it is closed.
@@ -36,8 +36,7 @@ export function SupportCard({ onClose }: { onClose: () => void }) {
   return (
     <div
       role="status"
-      className="anim-rise-in fixed inset-x-3 z-40 mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-line bg-panel px-4 py-3 shadow-2xl"
-      style={{ top: 'max(0.75rem, env(safe-area-inset-top))' }}
+      className="anim-rise-in mb-2 flex items-start gap-3 rounded-2xl border border-line bg-panel px-4 py-3 shadow-2xl"
     >
       <Coffee className="mt-0.5 h-5 w-5 shrink-0 text-strong" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-sm">

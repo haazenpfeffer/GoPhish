@@ -13,7 +13,7 @@
       "benefits[.]bluegrassfreight[.]com",
       "bluegrassfreight-benefits[.]com",
       "benefits[.]bluegrassfreight[.]co",
-      "benefits[.]bluegrasfreight[.]com",
+      "benefits[.]bluegrassfreigth[.]com",
       "benefits[.]bluegrassfreight[.]com[.]enroll-now[.]net"
     ],
     "answer": "a",
@@ -33,7 +33,7 @@
       },
       {
         "anchor": "option:d",
-        "text": "One s is missing: bluegrasfreight."
+        "text": "The h and the t are swapped: bluegrassfreigth."
       },
       {
         "anchor": "option:e",
@@ -94,7 +94,7 @@
       "The To line",
       "The Date line",
       "The Subject line",
-      "None: it says Bluegrass Freight"
+      "It’s ours: it says Bluegrass Freight"
     ],
     "answer": "a",
     "deadWrong": "e",
@@ -137,7 +137,7 @@
       "The Reply-To line",
       "The Return-Path line",
       "The Authentication-Results line",
-      "None: every check passed"
+      "It’s safe: every check passed"
     ],
     "answer": "b",
     "deadWrong": "e",
@@ -287,11 +287,11 @@
       "setup": "A link says it opens the HR policies on our company SharePoint. Which address is really ours?"
     },
     "options": [
-      "hxxps://bluegrassfreight[.]sharepoint[.]com/sites/HR",
-      "hxxps://bluegrassfreight-hr[.]sharepoint[.]com/sites/HR",
-      "hxxps://bluegrassfreight[.]sharepoint-online[.]com/sites/HR",
-      "hxxps://sharepoint[.]com[.]bluegrassfreight[.]net/sites/HR",
-      "hxxps://bluegrasfreight[.]sharepoint[.]com/sites/HR"
+      "bluegrassfreight[.]sharepoint[.]com/sites/HR",
+      "bluegrassfreight-hr[.]sharepoint[.]com/sites/HR",
+      "bluegrassfreight[.]sharepoint-online[.]com/sites/HR",
+      "sharepoint[.]com[.]bluegrassfreight[.]net/sites/HR",
+      "bluegrassfreigth[.]sharepoint[.]com/sites/HR"
     ],
     "answer": "a",
     "deadWrong": "b",
@@ -314,7 +314,7 @@
       },
       {
         "anchor": "option:e",
-        "text": "One s short: another company’s space, named to look like ours."
+        "text": "The h and the t are swapped: another company’s space, named to look like ours."
       }
     ],
     "why": "On a shared service like SharePoint, the part in front of .sharepoint.com is a company’s own space, and anyone can create one. Check that it’s exactly ours, letter for letter.",
@@ -330,7 +330,7 @@
     "type": "multiple-choice",
     "difficulty": "hard",
     "category": "headers-urls",
-    "timerSeconds": 20,
+    "timerSeconds": 30,
     "content": {
       "question": "You sign in on the real Microsoft page. Then an app called “Mail Archiver Pro” asks to read your mail and keep access. What now?",
       "screen": {
@@ -428,7 +428,8 @@
     ],
     "why": "Going to a site yourself, then landing on Microsoft’s real sign-in address, is the safe way to sign in.",
     "discuss": [
-      "Which sites do you have bookmarked so you never need a link?"
+      "Which sites do you have bookmarked so you never need a link?",
+      "Why is typing the address yourself safer than following a link?"
     ],
     "source": null,
     "reviewed": false
@@ -495,7 +496,8 @@
     ],
     "why": "Company SharePoint sites live at our name, then sharepoint.com. You came from our intranet, and the address is right.",
     "discuss": [
-      "Could an attacker get a sharepoint.com address too? What would give it away?"
+      "Could an attacker get a sharepoint.com address too? What would give it away?",
+      "What would you do if a sign-in page like this came up after an email link?"
     ],
     "source": null,
     "reviewed": false

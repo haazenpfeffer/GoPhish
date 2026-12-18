@@ -76,8 +76,8 @@ describe('what a question shows', () => {
 })
 
 describe('a long web address', () => {
-  it('may break before a dot or after a slash, and reads the same', () => {
+  it('may break before a dot or after a slash (never inside the domain’s last part), and reads the same', () => {
     const html = renderToStaticMarkup(createElement(UrlText, { text: 'https://login.example.com/sites/HR' }))
-    expect(html).toBe('https://<wbr/>login<wbr/>.example<wbr/>.com/<wbr/>sites/<wbr/>HR')
+    expect(html).toBe('https://<wbr/>login<wbr/>.example.com/<wbr/>sites/<wbr/>HR')
   })
 })

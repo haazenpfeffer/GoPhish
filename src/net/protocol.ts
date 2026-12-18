@@ -196,6 +196,8 @@ export interface PhoneReveal {
   streak: number
   /** For rank-it: how many of this phone's items were in their right place (null for other types, or no answer). */
   placed: number | null
+  /** What this phone answered (a button's id, or for rank-it its order), null when it didn't. */
+  yours: string | null
   why: string
   /** On the Final Catch: what this phone's wager won (above zero) or lost (below); null on other questions, or with no wager. */
   wager: number | null
@@ -349,6 +351,7 @@ export function buildPhoneState(input: { game: GameState; room: string; roster: 
               points: result?.points ?? 0,
               streak: result?.streak ?? 0,
               placed: choice === undefined ? null : placedRight(card, choice),
+              yours: choice ?? null,
               why: card.question.why,
               wager: played.wagers[you] === undefined ? null : (result?.wager ?? 0),
             }

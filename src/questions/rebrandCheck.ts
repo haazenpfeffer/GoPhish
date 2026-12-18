@@ -13,7 +13,8 @@ import { type BankFile, categoryOfFile, validateQuestion } from './validate.ts'
 /** Reserved for examples, so nothing real is ever named: one with the usual .com, one with .net (whose lookalike swaps in .org). */
 const TEST_COMPANIES = [readCompany({ domain: 'example.com', name: 'Example' }), readCompany({ domain: 'example.net', name: 'Example Net' })]
 
-const LEFT_OVER = /bluegrass|freigth/i
+// "bluegras" also catches a name one s short, which the swap can't follow; BGF is the company's initials.
+const LEFT_OVER = /bluegras|freigth|\bbgf\b/i
 
 /** Every string in a value, with where it is. */
 function* texts(value: unknown, at = ''): Generator<[string, string]> {

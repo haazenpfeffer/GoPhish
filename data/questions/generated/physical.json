@@ -9,15 +9,15 @@
       "scenario": "You’re heading out to lunch. Your laptop is open on your desk, showing your email and a customer spreadsheet."
     },
     "options": [
-      "Lock it with Windows+L",
-      "Turn the screen brightness down",
+      "Lock it with Win+L",
+      "Minimize everything on screen",
       "Close the spreadsheet only",
-      "Leave it; the office needs a badge",
+      "Leave it: the office needs a badge",
       "Ask a neighbor to keep an eye on it"
     ],
     "answer": "a",
     "deadWrong": "d",
-    "why": "Windows+L takes a second and keeps your account from being used while you’re away. A badge door keeps strangers out, but not everyone inside needs your access.",
+    "why": "Win+L takes a second and keeps your account from being used while you’re away. A badge door keeps strangers out, but not everyone inside needs your access.",
     "discuss": [
       "Who here locks their screen every time they get up? What helps you remember?",
       "What could someone do with your unlocked laptop in two minutes?"
@@ -90,8 +90,8 @@
       "Pick it up right away",
       "Grab it at the end of the day",
       "Ask whoever’s nearby to bring it",
-      "Print two copies, in case",
-      "Leave it; nobody reads printouts"
+      "Leave it face down on the tray",
+      "Leave it: nobody reads printouts"
     ],
     "answer": "a",
     "deadWrong": "e",
@@ -113,7 +113,7 @@
       "scenario": "A man in a uniform, carrying a clipboard, says he’s from the HVAC company and needs to get into the network closet to check a sensor. Nobody told you he was coming."
     },
     "options": [
-      "Let him in; it’s a safety check",
+      "Let him into the network closet",
       "Ask for ID, then let him in",
       "Check with facilities first",
       "Call the number on his work order",
@@ -180,7 +180,7 @@
       "scenario": "A coworker’s badge stopped working this morning. She asks to borrow yours for the day, since you sit right next to each other."
     },
     "options": [
-      "Lend it; she works here too",
+      "Lend her your badge for the day",
       "Badge her in each time instead",
       "Send her to security for a loaner",
       "Lend it, but get it back by lunch",
@@ -203,10 +203,10 @@
     "category": "physical",
     "timerSeconds": 40,
     "content": {
-      "scenario": "In the lobby you see two networks: the usual “BGF-Guest,” which needs the password on the front desk sign, and a new open one called “BGF-Guest-Free.”"
+      "scenario": "In the lobby you see two networks: the usual “Guest-WiFi,” which needs the password on the front desk sign, and a new open one called “Guest-WiFi-Free.”"
     },
     "options": [
-      "Use the open one; it’s quicker",
+      "Connect to the new open network",
       "Use the real one and tell IT",
       "Use the open one for email only",
       "Use whichever has a stronger signal",
@@ -258,7 +258,7 @@
       "scenario": "Someone with a real-looking Bluegrass Freight badge and a laptop bag asks you to badge them into the server room. Theirs “isn’t set up for that door yet,” they say, and they name your IT manager."
     },
     "options": [
-      "Badge them in; they named your manager",
+      "Badge them in: they named your manager",
       "Ask to see their badge up close",
       "Call your IT manager to check",
       "Let them in and stay with them",
@@ -296,13 +296,13 @@
     "category": "physical",
     "timerSeconds": 40,
     "content": {
-      "scenario": "A letter on Summit Pallet letterhead arrives by mail, signed by Tom Garza, announcing new bank details. It lists Tom’s real phone number, plus a “new direct line” for questions."
+      "scenario": "A letter on Lakeview Tire letterhead arrives by mail, signed by Ana Ruiz, announcing new bank details. It lists Ana’s real phone number, plus a “new direct line” for questions."
     },
     "options": [
-      "Update it; paper letters are hard to fake",
+      "Update it: paper letters are hard to fake",
       "Call the new direct line to confirm",
       "Call the number in your vendor file",
-      "Email Tom to ask if he sent it",
+      "Email Ana to ask if she sent it",
       "Wait for the next invoice to see"
     ],
     "answer": "c",
@@ -325,7 +325,7 @@
       "scenario": "A courier arrives with a new laptop “from IT” to swap for yours today. The paperwork has your name and the right ticket number, and he’s in a hurry to collect the old one."
     },
     "options": [
-      "Hand it over; the ticket matches",
+      "Swap laptops with the courier",
       "Check with the help desk first",
       "Ask for the courier’s company ID",
       "Swap it, but wipe your files first",
