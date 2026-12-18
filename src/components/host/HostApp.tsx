@@ -1,5 +1,5 @@
 import { Maximize2, MessagesSquare, Minimize2, RefreshCw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { randomId } from '../../net/peer.ts'
 import { buildPhoneState, type GuestMessage, PROTOCOL_VERSION } from '../../net/protocol.ts'
 import { buildRemoteState, remoteStep } from '../../net/remote.ts'
@@ -11,6 +11,8 @@ import { ceremonySteps } from '../../state/awards.ts'
 import { DRUMROLL_MS } from '../../state/rules.ts'
 import { cardAnswerLabel, cardPrompt, dealGame } from '../../state/deck.ts'
 import { loadPlayed, rememberPlayed } from '../../state/savedGame.ts'
+import { loadLogo, saveLogo } from '../../utils/logo.ts'
+import { CompanyLogoContext } from '../mockups/CompanyLogo.tsx'
 import {
   currentCard,
   currentRound,
@@ -135,6 +137,8 @@ export default function HostApp() {
   const [pairKey, setPairKey] = useState<string | null>(null)
   /** The lobby's Company setting is open. */
   const [companyOpen, setCompanyOpen] = useState(false)
+  /** The company's logo, kept on this computer only (src/utils/logo.ts). */
+  const [logo, setLogo] = useState(loadLogo)
   /** The focused button got the focus from a click or tap, not the keyboard (see `typingOrPressing`). */
   const clickedFocus = useRef(false)
 
@@ -654,6 +658,10 @@ export default function HostApp() {
     if (!allIn && secondsLeft > 0 && secondsLeft <= 5) playPop(secondsLeft <= 2 ? 3 : secondsLeft <= 4 ? 2 : 1)
   }, [secondsLeft, allIn])
 
+  // The logo goes with the host's own company: the mock-ups show it beside senders that are, or pass for, that company.
+  const company = state.settings.company
+  const brand = useMemo(() => (company && logo ? { company, logo } : null), [company, logo])
+
   let screen
   if (state.phase === 'lobby') {
     screen = (
@@ -667,6 +675,7 @@ export default function HostApp() {
         dealt={dealt}
         unreviewed={UNREVIEWED}
         onSettings={(change) => act({ type: 'CONFIGURE', settings: change })}
+        logo={company ? logo : null}
         onCompany={() => setCompanyOpen(true)}
         onRemove={(id) => removePlayer(id, true)}
         onStart={() => startGame()}
@@ -736,7 +745,7 @@ export default function HostApp() {
     <div className="ocean relative flex h-dvh flex-col overflow-hidden text-ink">
       <OceanLife />
       <Scene key={sceneKey} className="min-h-0 flex-1">
-        {screen}
+        <CompanyLogoContext value={brand}>{screen}</CompanyLogoContext>
       </Scene>
       <HostFooter code={room.code} join={join} phase={state.phase} turn={room.turn} reach={settings.reach} online={online} />
 
@@ -841,9 +850,14 @@ export default function HostApp() {
       {companyOpen && state.phase === 'lobby' && (
         <CompanyDialog
           company={state.settings.company}
-          onSave={(company) => {
+          logo={logo}
+          onSave={(company, logo) => {
             act({ type: 'CONFIGURE', settings: { company } })
-            say(company ? `Questions set at ${company.name}.` : `Questions set at ${HOUSE.name} again.`)
+            // Back to Bluegrass Freight forgets the logo too: it belongs to the host's own company.
+            const kept = company ? logo : null
+            saveLogo(kept)
+            setLogo(kept)
+            say(company ? `Questions set at ${company.name}${kept ? ', with your logo' : ''}.` : `Questions set at ${HOUSE.name} again.`)
           }}
           onClose={() => setCompanyOpen(false)}
         />

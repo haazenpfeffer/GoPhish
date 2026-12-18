@@ -4,6 +4,7 @@ import type { CardOption } from '../../state/deck.ts'
 import { LetterBadge } from '../ui/LetterBadge.tsx'
 import { UrlText } from '../ui/UrlText.tsx'
 import { Mark } from './Callouts.tsx'
+import { PageLogo, SenderPicture } from './CompanyLogo.tsx'
 
 /**
  * Picture answers: five small mock-ups (text messages, inbox rows, sign-in
@@ -12,7 +13,8 @@ import { Mark } from './Callouts.tsx'
  * the reveal the right one is marked and the others fade a little.
  *
  * Like every mock-up, these are drawn in plain HTML: no screenshots, no real
- * logos, and an address is only ever text. Every size is in em, so the screen
+ * logos (only the host's own, when they gave one: see CompanyLogo.tsx), and
+ * an address is only ever text. Every size is in em, so the screen
  * around them decides how big they are drawn.
  */
 export function PictureTiles(props: {
@@ -70,12 +72,9 @@ export function PictureView({ picture }: { picture: Picture }) {
         </div>
       )
     case 'inbox': {
-      const initial = picture.from.trim().charAt(0).toUpperCase() || '?'
       return (
         <div className="mail flex items-start gap-[0.55em] rounded-[0.5em] px-[0.7em] py-[0.55em] text-[0.85em] shadow-md">
-          <div aria-hidden="true" className="mail-avatar flex h-[2em] w-[2em] shrink-0 items-center justify-center rounded-full font-bold">
-            {initial}
-          </div>
+          <SenderPicture sender={{ name: picture.from }} className="h-[2em] w-[2em]" />
           <div className="min-w-0 flex-1 leading-snug">
             <p className="flex items-baseline justify-between gap-[0.5em]">
               <span className="truncate font-bold">{picture.from}</span>
@@ -101,6 +100,7 @@ export function PictureView({ picture }: { picture: Picture }) {
             </span>
           </div>
           <div className="popup-page px-[0.8em] py-[0.55em]">
+            <PageLogo title={picture.title} address={picture.address} />
             <p className="font-bold leading-tight">{picture.title}</p>
             {picture.note && <p className="mail-muted mt-[0.15em] text-[0.88em] leading-snug">{picture.note}</p>}
             <span aria-hidden="true" className="popup-field mt-[0.4em] block h-[1.4em] rounded-[0.3em] border" />
@@ -110,13 +110,10 @@ export function PictureView({ picture }: { picture: Picture }) {
       )
     }
     case 'chat': {
-      const initial = picture.name.trim().charAt(0).toUpperCase() || '?'
       return (
         <div className="mail rounded-[0.5em] px-[0.7em] py-[0.55em] text-[0.85em] shadow-md">
           <div className="flex items-center gap-[0.5em]">
-            <div aria-hidden="true" className="mail-avatar flex h-[2em] w-[2em] shrink-0 items-center justify-center rounded-full font-bold">
-              {initial}
-            </div>
+            <SenderPicture sender={{ name: picture.name, ...(picture.org ? { org: picture.org } : {}) }} className="h-[2em] w-[2em]" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="flex flex-wrap items-center gap-x-[0.4em] font-bold">
                 {picture.name}

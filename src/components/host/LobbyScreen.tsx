@@ -50,6 +50,8 @@ export function LobbyScreen(props: {
   onSettings: (change: Partial<GameSettings>) => void
   /** Open the Company setting (the host's own domain for the questions). */
   onCompany: () => void
+  /** The own company's logo, if the host gave one: shown on the Company button. */
+  logo?: string | null
   onRemove: (id: string) => void
   onStart: () => void
 }) {
@@ -118,7 +120,7 @@ export function LobbyScreen(props: {
       {/* Right: who is here, the settings, and Start */}
       <div className="flex min-w-0 flex-1 flex-col gap-[0.7rem]">
         <PlayerGrid roster={roster} onRemove={props.onRemove} />
-        <SettingsPanel settings={settings} unreviewed={props.unreviewed} onSettings={props.onSettings} onCompany={props.onCompany} />
+        <SettingsPanel settings={settings} unreviewed={props.unreviewed} onSettings={props.onSettings} onCompany={props.onCompany} logo={props.logo ?? null} />
         <div className="flex items-center justify-end gap-[1rem]">
           <div className="text-right text-[0.7rem] leading-snug text-dim">
             <p>{questionNote(props.dealt, settings.perRound)}</p>
@@ -219,11 +221,13 @@ function SettingsPanel({
   unreviewed,
   onSettings,
   onCompany,
+  logo,
 }: {
   settings: GameSettings
   unreviewed: number
   onSettings: (change: Partial<GameSettings>) => void
   onCompany: () => void
+  logo: string | null
 }) {
   const own = isOwnCompany(settings.company)
   const company = settings.company ?? HOUSE
@@ -249,7 +253,11 @@ function SettingsPanel({
               own ? 'border-strong bg-raised text-ink' : 'border-line bg-raised text-dim hover:border-edge hover:text-ink'
             }`}
           >
-            <Building2 className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
+            {logo ? (
+              <img src={logo} alt="" data-company-logo="" className="h-[1.3em] w-[1.3em] shrink-0 rounded-full bg-white object-contain p-[0.1em]" />
+            ) : (
+              <Building2 className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
+            )}
             <span className="truncate">{company.name}</span>
           </button>
           {/* Talk it over after each answer. Can also be switched mid-game: the D key, the button at the top right, or the host remote. */}

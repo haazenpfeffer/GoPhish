@@ -37,6 +37,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Browser, type BrowserContext, chromium, expect as baseExpect, type Page } from '@playwright/test'
+import { speaksForCompany } from '../src/questions/company.ts'
 import { rebrandQuestion } from '../src/questions/rebrand.ts'
 import { type OptionLetter, type Question, TYPE_INFO } from '../src/questions/schema.ts'
 import { type Card, cardAnswer, cardDeadWrong, cardDiscuss, cardOptions, cardPrompt, toCards } from '../src/state/deck.ts'
@@ -48,6 +49,21 @@ import { SUPPORT_URL, SUPPORT_WORDS } from '../src/utils/support.ts'
 const ROOT = join(import.meta.dirname, '..')
 /** The host's own company, set in the lobby: the game is played with every question set there (a domain reserved for examples). */
 const COMPANY = { domain: 'example.org', name: 'Example Org' }
+/** The company's logo for the check: a small drawing (an SVG, so the check also sees it redrawn as a PNG). */
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 80 40"><rect width="80" height="40" rx="8" fill="#0a7d5a"/><circle cx="20" cy="20" r="10" fill="#fff"/></svg>'
+const LOGO_KEY = 'gone-phishin:logo:v1'
+
+/** How many senders on `card` are, or pass for, the company: each gets the logo on the host screen. */
+function logosOn(card: Card): number {
+  const { email, pictures = [] } = card.question.content
+  const senders = [
+    ...(email ? [{ name: email.fromName, address: email.fromAddress }] : []),
+    ...pictures.flatMap((p) =>
+      p.look === 'inbox' ? [{ name: p.from }] : p.look === 'chat' ? [{ name: p.name, ...(p.org ? { org: p.org } : {}) }] : p.look === 'signin' ? [{ name: p.title, address: p.address }] : [],
+    ),
+  ]
+  return senders.filter((sender) => speaksForCompany(COMPANY, sender)).length
+}
 const SHOTS = join(ROOT, 'test-results', 'browser-check')
 const PORT = 5198
 const BASE = `http://localhost:${PORT}`
@@ -451,6 +467,17 @@ try {
     await expect(use).toHaveText('Use Example')
     await dialog.getByLabel('Company name').fill(COMPANY.name)
     await expect(use).toHaveText(`Use ${COMPANY.name}`)
+    // A logo: a file that isn't a picture is turned down; a drawing is redrawn as a small PNG.
+    const logoFile = dialog.getByLabel('Logo picture')
+    await expect(dialog.getByRole('button', { name: 'Add a logo' })).toBeVisible()
+    await logoFile.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') })
+    await expect(dialog.getByRole('alert')).toHaveText('That isn’t a picture. Use a PNG, JPG or SVG.')
+    await logoFile.setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(LOGO_SVG) })
+    const preview = dialog.getByRole('img', { name: 'Your logo' })
+    await expect(preview).toHaveAttribute('src', /^data:image\/png;base64,/)
+    await expect(dialog.getByRole('alert')).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Remove logo' })).toBeVisible()
+    await expect(dialog.getByText(/The logo shows beside senders that are, or pretend to be, your company/)).toBeVisible()
     // On a projector's 1280×720, all of it shows without scrolling, the preview included.
     await expect(dialog.getByText(/^They only ever show as text/)).toBeInViewport({ ratio: 1 })
     await fitsWindow(host, 'Company dialog')
@@ -458,6 +485,7 @@ try {
     await use.click()
     await expect(dialog).toHaveCount(0)
     await expect(settings.getByRole('button', { name: `Company: ${COMPANY.name}` })).toBeVisible()
+    await expect(settings.getByRole('button', { name: `Company: ${COMPANY.name}` }).locator('img[data-company-logo]')).toHaveCount(1)
     await fitsWindow(host, 'Lobby with a company')
     await cardsFit(host, 'Lobby with a company')
   }
@@ -634,6 +662,7 @@ try {
   await expect(host.getByRole('img', { name: `Room code ${code.split('').join(' ')}` })).toBeVisible()
   for (const name of ['Ana B', 'ana2', 'Bartholomew Jon']) await expect(host.getByRole('region', { name: 'Players' }).getByText(name, { exact: true })).toBeVisible()
   await expect(settings.getByRole('button', { name: `Company: ${COMPANY.name}` })).toBeVisible()
+  await expect(settings.getByRole('button', { name: `Company: ${COMPANY.name}` }).locator('img[data-company-logo]')).toHaveCount(1)
   // The phones notice the host screen went away and connect again by themselves.
   await expect(host.getByRole('contentinfo').getByText('3 of 24 phones connected')).toBeVisible({ timeout: 45_000 })
   await expect(ana.page.getByRole('heading', { name: 'You’re in, Ana B!' })).toBeVisible()
@@ -743,7 +772,7 @@ try {
   // covering every type (the reload then reads them back from the saved game, checks and all).
   // Round 2 has a picture question (pick the impostor); the Final Catch is the last part of a two-part story.
   const deal = fixedDeal([
-    ['P01', 'S01', 'C01', 'R02', 'M01'],
+    ['P02', 'S01', 'C01', 'R02', 'M01'],
     ['H02', 'C02', 'VI-I02', 'R01', 'N04', 'U02', 'C03'],
     ['U03', 'C04', 'H03', 'N06', 'P08', 'S03', 'M04', 'PH-ST1'],
   ])
@@ -825,6 +854,8 @@ try {
    * screen warns about it or names it.
    */
   let picks = 0
+  /** Company logos the host screen has shown beside senders, over the whole game. */
+  let logosShown = 0
   async function playQuestion(card: Card, bartRight = true) {
     const { id, type } = card.question
     const pick = TYPE_INFO[type].options === 'pick'
@@ -833,6 +864,11 @@ try {
     await neverNamed([host, ana.page], `Question ${id}`)
     for (const page of [host, ana.page]) await expect(page.locator('body')).not.toContainText(/bluegrass|freigth/i)
     if (JSON.stringify(card.question.content).includes(COMPANY.name)) await expect(host.locator('main')).toContainText(COMPANY.name)
+    // The logo beside each sender that is, or passes for, the company, and nowhere else; never on a phone.
+    const logos = logosOn(card)
+    await expect(host.locator('main [data-company-logo]')).toHaveCount(logos)
+    logosShown += logos
+    for (const phone of inGame) await expect(phone.page.locator('[data-company-logo]')).toHaveCount(0)
     const scale = await mockupFits(host, `Question ${id}`)
     await fitsWindow(host, `Question ${id}`)
     await cardsFit(host, `Question ${id}`)
@@ -890,6 +926,11 @@ try {
   const q1 = await nextQuestion()
   console.log(`    question ${q1.question.id}`)
   await expect(host.getByRole('article', { name: /^Email from / })).toBeVisible()
+  // From the company's ServiceDesk: the logo is the sender's picture on the big screen, and on no phone.
+  await expect(host.locator('main [data-company-logo]')).toHaveCount(logosOn(q1))
+  logosShown += logosOn(q1)
+  if (logosOn(q1) === 0) problems.push(`Question 1 (${q1.question.id}) should come from the company, with its logo`)
+  for (const phone of inGame) await expect(phone.page.locator('[data-company-logo]')).toHaveCount(0)
   for (const phone of inGame) {
     await expect(phone.page.getByRole('button', { name: 'Phishing', exact: true })).toBeVisible()
     // The email itself stays on the big screen until someone asks to look closer.
@@ -1160,6 +1201,8 @@ try {
   }
   for (const type of Object.keys(TYPE_INFO)) if (!phoneShots.has(type)) problems.push(`The check never played a ${type} question`)
   for (const kind of ['pictures', 'part-1', 'part-2']) if (!phoneShots.has(kind)) problems.push(`The check never played a question with ${kind}`)
+  if (logosShown === 0) problems.push('The check never saw the company logo beside a sender')
+  console.log(`    the host screen showed the company logo beside ${logosShown} ${logosShown === 1 ? 'sender' : 'senders'}`)
   if (!wagers) problems.push('The check never reached the Final Catch')
 
   step('The last leaderboard is the final standings, then on to the awards')
@@ -1285,10 +1328,13 @@ try {
   await shot(ana.page, 'phone-22-room-cleared')
   await expect(host.getByText(/^This game: /)).toBeVisible()
 
-  step('Back to Bluegrass Freight from the Company setting')
+  step('Back to Bluegrass Freight from the Company setting (the logo is forgotten too)')
   await settings.getByRole('button', { name: `Company: ${COMPANY.name}` }).click()
   await host.getByRole('dialog', { name: 'Your company' }).getByRole('button', { name: 'Back to Bluegrass Freight' }).click()
   await expect(settings.getByRole('button', { name: 'Company: Bluegrass Freight' })).toBeVisible()
+  // The logo belonged to that company: it's forgotten too.
+  await expect(settings.getByRole('button', { name: 'Company: Bluegrass Freight' }).locator('img')).toHaveCount(0)
+  if (await host.evaluate((key) => localStorage.getItem(key), LOGO_KEY)) problems.push('Back to Bluegrass Freight kept the company logo')
 
   step('Ana joins again with one tap; End game from the top corner also goes back to the lobby')
   await ana.page.getByRole('button', { name: 'Join the game' }).click()

@@ -111,3 +111,49 @@ export function readCompany(value: unknown): Company | null {
   const name = cleanName(c.name)
   return domain && name && domain === c.domain && name === c.name ? { domain, name } : null
 }
+
+// ---- the company's logo -----------------------------------------------------------
+
+/** Words in a team's name, never a person's: "Payroll Team", "IT Support". */
+const TEAM_WORDS = /\b(?:team|support|desk|helpdesk|help|services?|payroll|benefits|billing|security|admin|office|facilities|notifications?|accounts?|alerts?|hr|it|ops|operations|department|portal|system|reply|info)\b/i
+
+/** One word of a person's name: a capital, then letters with at least one lower case ("Dana", "O’Neill-Smith", not "IT"). */
+const NAME_WORD = /^\p{Lu}[\p{L}'’-]*\p{Ll}[\p{L}'’-]*$/u
+
+/** Whether a name reads as one person's ("Dana Whitlock", "Mary J. Blige"), whose own picture would show rather than the company's logo. */
+export function looksLikePerson(name: string): boolean {
+  const words = name.trim().split(/\s+/)
+  if (TEAM_WORDS.test(name) || words.length < 2 || words.length > 3) return false
+  const middle = words.length === 3 ? (words[1] as string) : null
+  // In the middle: another name, an initial ("J."), or a small word like the "de" in Ana de Souza.
+  if (middle !== null && !/^\p{Lu}\.$/u.test(middle) && !NAME_WORD.test(middle) && !/^(?:de|da|do|dos|van|von|der|den|del|della|la|le|di|du|bin|al|el)$/.test(middle)) return false
+  return NAME_WORD.test(words[0] as string) && NAME_WORD.test(words.at(-1) as string)
+}
+
+/** The site part of an address or web address: dana@mail.example.com and hxxps://example[.]com/x are mail.example.com and example.com. */
+function siteOf(address: string): string {
+  let s = address.trim().toLowerCase().replaceAll('[.]', '.')
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/?#].*$/, '')
+  if (s.includes('@')) s = s.slice(s.lastIndexOf('@') + 1)
+  return s.replace(/:\d+$/, '')
+}
+
+/**
+ * Whether a sender is the company, or passes for it, so that a mail client
+ * would show the company's logo beside it: its name includes the company's
+ * name, or it is a team (not a person) at the company's own domain, a
+ * lookalike of it (example-hr.com, example.co) or its misspelling. A logo
+ * proves nothing: phishing copies it too, so the lookalikes get it as well.
+ * `org`: the organization a chat request names.
+ */
+export function speaksForCompany(company: Company, sender: { name: string; address?: string; org?: string }): boolean {
+  const name = sender.name.trim().toLowerCase()
+  if (name.includes(company.name.toLowerCase())) return true
+  if (looksLikePerson(sender.name)) return false
+  if (sender.org?.trim().toLowerCase() === company.name.toLowerCase()) return true
+  if (!sender.address) return false
+  const site = siteOf(sender.address)
+  const label = domainLabel(company.domain)
+  const typo = misspell(label)?.typo
+  return [label, typo].some((word) => word !== undefined && new RegExp(`(^|[.-])${word.replace(/[.-]/g, '\\$&')}($|[.-])`).test(site))
+}

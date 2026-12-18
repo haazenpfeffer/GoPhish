@@ -1,22 +1,47 @@
-import { Building2 } from 'lucide-react'
-import { type FormEvent, useId, useState } from 'react'
+import { Building2, ImagePlus, Trash2 } from 'lucide-react'
+import { type ChangeEvent, type FormEvent, useId, useRef, useState } from 'react'
 import { type Company, cleanName, nameFromDomain, normalizeDomain } from '../../questions/company.ts'
 import { HOUSE, isOwnCompany, lookalikeSamples } from '../../questions/rebrand.ts'
+import { LogoError, logoFromFile } from '../../utils/logo.ts'
 import { Button } from '../ui/Button.tsx'
 import { Modal } from '../ui/Modal.tsx'
 
 /**
  * The lobby's Company setting: the host's own email domain (and the company's
  * name), so every question is set there instead of at the made-up Bluegrass
- * Freight. Shows what it will look like before it's used: the address and a
- * few of the lookalikes the questions will make from it.
+ * Freight, and if they like, the company's logo, shown as the sender's
+ * picture wherever the company sends something or is pretended to. Shows what
+ * it will look like before it's used: the address and a few of the lookalikes
+ * the questions will make from it.
  */
-export function CompanyDialog(props: { company: Company | null; onSave: (company: Company | null) => void; onClose: () => void }) {
+export function CompanyDialog(props: {
+  company: Company | null
+  logo: string | null
+  onSave: (company: Company | null, logo: string | null) => void
+  onClose: () => void
+}) {
   const own = isOwnCompany(props.company) ? props.company : null
   const [domainText, setDomainText] = useState(own?.domain ?? '')
   const [nameText, setNameText] = useState(own?.name ?? '')
+  const [logo, setLogo] = useState(own ? props.logo : null)
+  const [logoNote, setLogoNote] = useState<string | null>(null)
+  const filePicker = useRef<HTMLInputElement>(null)
   const formId = useId()
   const hintId = useId()
+  const logoHintId = useId()
+
+  const chooseLogo = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    // Cleared, so picking the same file again (after removing it) still counts as a change.
+    e.target.value = ''
+    if (!file) return
+    try {
+      setLogo(await logoFromFile(file))
+      setLogoNote(null)
+    } catch (error) {
+      setLogoNote(error instanceof LogoError ? error.message : 'Couldn’t use that picture. Try a PNG or JPG.')
+    }
+  }
 
   const domain = normalizeDomain(domainText)
   const typed = domainText.trim().length > 0
@@ -27,7 +52,7 @@ export function CompanyDialog(props: { company: Company | null; onSave: (company
   const save = (e?: FormEvent) => {
     e?.preventDefault()
     if (!company) return
-    props.onSave(company)
+    props.onSave(company, logo)
     props.onClose()
   }
 
@@ -35,7 +60,7 @@ export function CompanyDialog(props: { company: Company | null; onSave: (company
     <Modal
       title="Your company"
       onClose={props.onClose}
-      width="max-w-3xl"
+      width="max-w-4xl"
       footer={
         <>
           {own && (
@@ -43,7 +68,7 @@ export function CompanyDialog(props: { company: Company | null; onSave: (company
               variant="ghost"
               className="mr-auto"
               onClick={() => {
-                props.onSave(null)
+                props.onSave(null, null)
                 props.onClose()
               }}
             >
@@ -59,11 +84,8 @@ export function CompanyDialog(props: { company: Company | null; onSave: (company
       }
     >
       <form id={formId} onSubmit={save} className="flex flex-col gap-4">
-        <p>
-          Set every question at your own company instead of the made-up {HOUSE.name}: its name, its addresses, and lookalikes of them in
-          the phishing.
-        </p>
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[3fr_2fr]">
+        <p>Set every question at your own company instead of the made-up {HOUSE.name}.</p>
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[3fr_2fr_auto]">
           <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor={`${formId}-domain`} className="font-semibold">
               Email domain
@@ -104,6 +126,38 @@ export function CompanyDialog(props: { company: Company | null; onSave: (company
               className="h-12 rounded-xl border border-line bg-panel px-4 text-lg placeholder:text-faint"
             />
           </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="font-semibold">Logo</span>
+            <div className="flex h-12 items-center gap-2">
+              {logo && (
+                <img src={logo} alt="Your logo" className="h-12 w-12 shrink-0 rounded-xl border border-line bg-white object-contain p-1" />
+              )}
+              <input
+                ref={filePicker}
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/bmp"
+                aria-label="Logo picture"
+                aria-describedby={logoHintId}
+                className="sr-only"
+                tabIndex={-1}
+                onChange={chooseLogo}
+              />
+              {logo ? (
+                <Button className="h-12" onClick={() => setLogo(null)}>
+                  <Trash2 className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+                  Remove logo
+                </Button>
+              ) : (
+                <Button className="h-12" aria-describedby={logoHintId} onClick={() => filePicker.current?.click()}>
+                  <ImagePlus className="h-[1.1em] w-[1.1em]" aria-hidden="true" />
+                  Add a logo
+                </Button>
+              )}
+            </div>
+            <p id={logoHintId} role={logoNote ? 'alert' : undefined} className={`max-w-[14rem] text-sm ${logoNote ? 'text-warn' : 'text-dim'}`}>
+              {logoNote ?? (logo ? 'Shown on this computer only.' : 'Optional: PNG, JPG or SVG.')}
+            </p>
+          </div>
         </div>
         {company && (
           <div className="rounded-xl border border-line bg-panel px-4 py-2.5 text-sm text-dim">
@@ -118,7 +172,11 @@ export function CompanyDialog(props: { company: Company | null; onSave: (company
                 </span>
               ))}
             </p>
-            <p className="mt-1">They only ever show as text, never as links. Saved on this computer, from the next game.</p>
+            <p className="mt-1">
+              They only ever show as text, never as links.{' '}
+              {logo && 'The logo shows beside senders that are, or pretend to be, your company: use one you’re allowed to use. '}
+              Saved on this computer, from the next game.
+            </p>
           </div>
         )}
       </form>

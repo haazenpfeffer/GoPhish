@@ -1,10 +1,12 @@
 import { CornerDownRight, FileText, Paperclip, TriangleAlert } from 'lucide-react'
 import { type EmailContent, refang } from '../../questions/schema.ts'
 import { Mark } from './Callouts.tsx'
+import { SenderPicture } from './CompanyLogo.tsx'
 
 /**
  * An email, drawn as a plain, generic mail client (no real product's look,
- * no real logos): the subject, the sender's name with their address beside
+ * no real logos; only the host's own company logo, when they gave one, as
+ * the picture beside a sender that is or passes for their company): the subject, the sender's name with their address beside
  * it in a lighter color, Reply-To only when it differs from From, the
  * "outside your organization" banner when flagged, the body, its buttons and
  * links, attachment chips, an optional QR code and a quoted earlier message.
@@ -16,7 +18,6 @@ import { Mark } from './Callouts.tsx'
  * Every size is in em, so the screen around it decides how big it is drawn.
  */
 export function EmailMockup({ email }: { email: EmailContent }) {
-  const initial = email.fromName.trim().charAt(0).toUpperCase() || '?'
   const showReplyTo = email.replyTo && email.replyTo.trim().toLowerCase() !== email.fromAddress.trim().toLowerCase()
 
   return (
@@ -34,9 +35,7 @@ export function EmailMockup({ email }: { email: EmailContent }) {
         </Mark>
 
         <div className="mt-[0.6em] flex items-start gap-[0.6em]">
-          <div aria-hidden="true" className="mail-avatar flex h-[2.2em] w-[2.2em] shrink-0 items-center justify-center rounded-full text-[1em] font-bold">
-            {initial}
-          </div>
+          <SenderPicture sender={{ name: email.fromName, address: email.fromAddress }} className="h-[2.2em] w-[2.2em] text-[1em]" />
           <div className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">
             {/* The time sits beside the sender when there's room, and drops below it on a narrow phone. */}
             <div className="flex flex-wrap items-baseline justify-between gap-x-[0.8em]">

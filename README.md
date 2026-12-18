@@ -254,8 +254,25 @@ it. From the next game, every question uses them:
 
 Lookalike addresses only ever show as text, never as links, as everywhere in
 the game. The setting stays on this computer for the next game; **Back to
-Bluegrass Freight** in the same window undoes it. People’s names (Dana
-Whitlock, Marcus Reed) and other companies in the questions stay as they are.
+Bluegrass Freight** in the same window undoes it (and forgets the logo).
+People’s names (Dana Whitlock, Marcus Reed) and other companies in the
+questions stay as they are.
+
+**Your logo (optional).** In the same window, **Add a logo** takes a PNG,
+JPG or SVG. The big screen then shows it the way a mail client would: as the
+sender’s picture on emails from your company’s teams (the ServiceDesk, HR,
+Payroll), on chat requests from them, and at the top of your company’s
+sign-in page. The phishing that pretends to be your company gets it too
+(yourcompany-hr.com, the misspelled domain), because a real logo proves
+nothing. People keep their initial, as they would in a mail client.
+Some things to know:
+
+- Use a logo you’re allowed to use.
+- The picture is shrunk to a small PNG on this computer and kept there only.
+  It is never uploaded, and phones don’t get it (their **Look closer** shows
+  the sender’s initial instead).
+- Anything else in the file (an SVG’s scripts or links, a photo’s location
+  data) is left behind: only the pixels are kept.
 
 ### Sound
 
@@ -350,13 +367,16 @@ npm run test:browser
 - `npm test` runs the unit tests (game rules, scoring, the Final Catch
   wager, stats and every award rule, dealing, messages, the question
   checker, the email mock-up, names, the join mailbox, the sounds and the
-  offline store, discussion points and the host remote’s messages).
+  offline store, discussion points, the host remote’s messages, and who
+  gets the company logo).
 - `npm run build` type-checks, checks the question bank and the awards
   (`npm run validate`), builds the site into `dist/`, and checks that nothing
   from the question bank ended up in the phone page’s files.
 - `npm run test:browser` opens a host screen and up to 25 phones in a headless
   browser against the built site (run `npm run build` first, or add
   `-- --dev`): fills the room, turns the 25th away, switches sound off and on,
+  sets the questions at a company of its own with a logo (the logo shows
+  beside that company's senders on the big screen, never on a phone),
   reloads phones and the host mid-game, checks each device stores only its
   own screen’s files and that a phone opens with no connection, switches the
   beta questions on and off, shows the Ko-fi reminder to a repeat
