@@ -51,8 +51,14 @@ export function isVolume(value: unknown): value is Volume {
 }
 
 export interface Settings {
-  /** Sound effects switched off on this device (phones and the host screen each keep their own). */
+  /** The host screen's sound effects switched off on this device. */
   muted: boolean
+  /**
+   * The phone screen's sound switched off on this device. Phones start quiet,
+   * so a room full of them doesn't talk over the big screen: only the host
+   * screen plays sound unless a player switches theirs on.
+   */
+  phoneMuted: boolean
   volume: Volume
   /**
    * How phones may reach this host screen. `far` (the default) tries a direct
@@ -65,6 +71,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   muted: false,
+  phoneMuted: true,
   volume: 'medium',
   reach: 'far',
 }
@@ -75,6 +82,7 @@ export function loadSettings(): Settings {
   const s = saved as Partial<Record<keyof Settings, unknown>>
   return {
     muted: typeof s.muted === 'boolean' ? s.muted : DEFAULT_SETTINGS.muted,
+    phoneMuted: typeof s.phoneMuted === 'boolean' ? s.phoneMuted : DEFAULT_SETTINGS.phoneMuted,
     volume: isVolume(s.volume) ? s.volume : DEFAULT_SETTINGS.volume,
     reach: isRoomReach(s.reach) ? s.reach : DEFAULT_SETTINGS.reach,
   }
