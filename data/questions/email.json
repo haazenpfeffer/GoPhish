@@ -12,6 +12,7 @@
         "to": "you@bluegrassfreight.com",
         "sent": "Today 6:12 AM",
         "subject": "Your mailbox is 98% full — act within 24 hours",
+        "external": true,
         "body": ["Dear User, your account will be suspended. Click below to increase your quota."],
         "links": [{ "text": "Increase quota", "href": "hxxp://mailbox-upgrade[.]xyz/login", "style": "button" }]
       }
@@ -78,6 +79,7 @@
         "to": "you@bluegrassfreight.com",
         "sent": "Today 10:03 AM",
         "subject": "Action required: acknowledge Updated Employee Handbook 2026",
+        "external": true,
         "body": [
           "Priya Natarajan sent you a document to review and acknowledge.",
           "Updated Employee Handbook 2026 — Bluegrass Freight Co."
@@ -168,6 +170,7 @@
         "to": "you@bluegrassfreight.com",
         "sent": "Today 2:47 AM",
         "subject": "Your order #112-4471902: 15-inch laptop, $1,249.00",
+        "external": true,
         "body": [
           "Dear Customer,",
           "Thank you for your order. Your 15-inch laptop ($1,249.00) will ship today to the address on file.",

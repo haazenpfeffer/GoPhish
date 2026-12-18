@@ -13,6 +13,7 @@
         "to": "you@bluegrassfreight.com",
         "sent": "Just now",
         "subject": "Your single-use code",
+        "external": true,
         "body": ["Your single-use code is: 482915", "If you didn’t request this, you can ignore this email."]
       }
     },

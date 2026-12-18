@@ -41,6 +41,7 @@
         "to": "you@bluegrassfreight.com",
         "sent": "Thursday 3:37 PM",
         "subject": "RE: Invoice #2291 — Summit Pallet",
+        "external": true,
         "body": [
           "We’ve switched banks. Please update the remit-to for invoice #2291 to the attached ACH form before Friday’s run.",
           "Thanks,\nTom Garza\nAccounts Receivable, Summit Pallet"
