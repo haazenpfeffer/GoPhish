@@ -147,10 +147,11 @@ export function PhoneQuestion(props: { state: PhoneState; headingRef: Ref<HTMLHe
         )}
         <Countdown msLeft={msLeft} total={total} paused={state.paused} />
       </div>
+      {/* Rank-it's heading is a size smaller: four items and the Undo row make it the tallest screen. */}
       <h1
         ref={props.headingRef}
         tabIndex={-1}
-        className={`font-display ${question.prompt.length > 60 ? 'text-2xl' : question.prompt.length > 40 ? 'text-3xl' : 'text-4xl'} leading-tight font-black tracking-tight outline-none`}
+        className={`font-display ${question.prompt.length > 60 ? 'text-2xl' : question.prompt.length > 40 || kind === 'order' ? 'text-3xl' : 'text-4xl'} leading-tight font-black tracking-tight outline-none`}
       >
         {question.prompt}
       </h1>
@@ -308,7 +309,7 @@ function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; 
         {props.keep ?? <p className="text-dim">Tap them in order, first to last.</p>}
         {props.lookCloser}
       </div>
-      <div className="flex flex-1 flex-col gap-3">
+      <div className="flex flex-1 flex-col gap-2">
         {props.options.map((option) => {
           const place = order.indexOf(option.id)
           const placed = place >= 0
@@ -318,7 +319,7 @@ function RankPicker(props: { options: readonly CardOption[]; disabled: boolean; 
               type="button"
               disabled={props.disabled || placed}
               onClick={() => setOrder([...order, option.id])}
-              className={`flex min-h-16 flex-1 items-center gap-3 rounded-2xl border px-4 py-3 text-left text-lg leading-snug font-bold transition-transform active:scale-[0.98] ${
+              className={`flex min-h-16 flex-1 items-center gap-3 rounded-2xl border px-4 py-2.5 text-left text-lg leading-snug font-bold transition-transform active:scale-[0.98] ${
                 placed ? 'border-strong bg-panel' : 'border-line bg-raised shadow-lg disabled:opacity-50'
               }`}
             >
