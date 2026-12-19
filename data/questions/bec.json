@@ -52,7 +52,7 @@
     },
     "answer": "phishing",
     "tells": [
-      { "anchor": "body:1", "text": "No visible tell: it’s Tom’s real mailbox and the headers pass. A request to change bank details is itself the signal to call Tom on the number you already have." }
+      { "anchor": "body:1", "text": "No visible red flag: it’s Tom’s real mailbox and the headers pass. A request to change bank details is itself the signal to call Tom on the number you already have." }
     ],
     "why": "Any change to payment details gets a phone call to the number you already have on file, never a reply, and a second approver. Clean headers prove the mailbox sent it, not that Tom did.",
     "discuss": [

@@ -163,7 +163,7 @@
     "category": "email",
     "timerSeconds": 30,
     "content": {
-      "question": "Five emails, one phish. Which one is the impostor?",
+      "question": "Five emails, one phish. Which one is fake?",
       "pictures": [
         {
           "look": "inbox",

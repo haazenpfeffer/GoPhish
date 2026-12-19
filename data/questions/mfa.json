@@ -21,9 +21,10 @@
     "tells": [
       { "anchor": "setup", "text": "You asked for this code thirty seconds ago." },
       { "anchor": "from", "text": "The address is on Microsoft’s own domain, microsoft.com." },
+      { "anchor": "banner", "text": "Microsoft isn’t part of our company, so this banner is expected." },
       { "anchor": "body:2", "text": "Nothing is asked of you: no link, no reply, no sign-in." }
     ],
-    "why": "You initiated it, the domain is Microsoft’s, and nothing is asked of you. Context is evidence.",
+    "why": "You initiated it, the domain is Microsoft’s, and nothing is asked of you.",
     "discuss": [
       "Why does it matter so much that you asked for this code yourself?",
       "What would change if this exact email arrived when you hadn’t asked for a code?"
@@ -103,7 +104,7 @@
     "difficulty": "easy",
     "category": "mfa",
     "timerSeconds": 45,
-    "prompt": "Best to worst",
+    "prompt": "Rank from best to worst",
     "content": { "question": "Rank these passwords from best to worst." },
     "options": [
       "One strong password reused with a different number on each site",

@@ -204,7 +204,7 @@
     "category": "bec",
     "timerSeconds": 30,
     "content": {
-      "question": "Your inbox this morning. Which email is the impostor?",
+      "question": "Your inbox this morning. Which email is fake?",
       "pictures": [
         {
           "look": "inbox",
@@ -264,7 +264,7 @@
     ],
     "why": "The gift-card ask and the “email only” line give it away: both keep you from checking. The others are routine and ask for nothing risky.",
     "discuss": [
-      "What made the impostor stand out once you knew to look?",
+      "What made the fake one stand out once you knew to look?",
       "In a busy morning inbox, what would help you slow down for the one that matters?"
     ],
     "source": null,
@@ -352,7 +352,7 @@
     "difficulty": "medium",
     "category": "bec",
     "timerSeconds": 45,
-    "prompt": "First to last",
+    "prompt": "Put the steps in order",
     "content": {
       "question": "A vendor emails to change their bank details. Put these steps in order, first to last."
     },

@@ -71,7 +71,7 @@ every field, with an example of each question type.
 
 ### Kinds of question
 
-Besides the eight types (phish or legit, spot the tell, header hunt, which
+Besides the eight types (phish or legit, spot the red flag, header hunt, which
 URL, pop-up, scenario, rank-it and multiple choice), a question can be:
 
 - **A story** (scenarios only): a situation in two or three parts, played as
@@ -86,7 +86,8 @@ URL, pop-up, scenario, rank-it and multiple choice), a question can be:
   pictures): four ordinary things and one fake. These have no dead wrong
   answer, since no wrong pick does more harm than another.
 - **Order of operations** (rank-it): put four steps in the right order,
-  “First to last”, or four choices “Best to worst”, by changing the prompt.
+  “Put the steps in order”, or four choices “Rank from best to worst”, by
+  changing the prompt.
 - **Phishing or legit, on a screen**: not just emails. A text message (with
   its link), a Teams chat, a sign-in page, a sign-in approval or an app's
   permission box to judge, its red flags pointed out on it at the reveal.

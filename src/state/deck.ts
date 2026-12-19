@@ -350,7 +350,7 @@ export function cardPrompt(card: Card): string {
   const q = card.question
   if (q.prompt) return q.prompt
   if (q.type === 'multiple-choice' && q.content.question) return q.content.question
-  return q.impostor ? 'Which one is the impostor?' : TYPE_INFO[q.type].prompt
+  return q.impostor ? 'Which one is fake?' : TYPE_INFO[q.type].prompt
 }
 
 /** The discussion points to put to the room after this card's reveal (none for a story's earlier parts). */

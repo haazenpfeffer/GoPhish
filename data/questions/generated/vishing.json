@@ -245,7 +245,7 @@
     "category": "vishing",
     "timerSeconds": 30,
     "content": {
-      "question": "Five new chat requests in Teams. Which one is the impostor?",
+      "question": "Five new chat requests in Teams. Which one is fake?",
       "pictures": [
         {
           "look": "chat",

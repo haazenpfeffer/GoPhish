@@ -83,7 +83,7 @@
     "difficulty": "medium",
     "category": "ransomware",
     "timerSeconds": 45,
-    "prompt": "First to last",
+    "prompt": "Put the steps in order",
     "content": {
       "question": "A ransom note is on your screen. Put these steps in order."
     },

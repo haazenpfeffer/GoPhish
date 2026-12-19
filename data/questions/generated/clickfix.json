@@ -254,7 +254,7 @@
     "difficulty": "medium",
     "category": "clickfix",
     "timerSeconds": 45,
-    "prompt": "First to last",
+    "prompt": "Put the steps in order",
     "content": {
       "question": "You just followed a fake “verify you are human” page’s steps. Put what you do next in order."
     },
@@ -296,7 +296,7 @@
     ],
     "answer": "b",
     "deadWrong": "a",
-    "why": "Attackers break into real, trusted sites and plant these boxes there. The steps are the tell, whatever site they’re on.",
+    "why": "Attackers break into real, trusted sites and plant these boxes there. The steps are the giveaway, whatever site they’re on.",
     "discuss": [
       "Can a site you trust be hacked? Which sites do you visit every week?",
       "Who should hear that a partner’s website is showing this?"

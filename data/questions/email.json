@@ -190,10 +190,10 @@
     "deadWrong": "e",
     "tells": [
       { "anchor": "from", "text": "amazon-orders-center.com isn’t amazon.com. Anyone can register a name like that." },
-      { "anchor": "body:1", "text": "“Dear Customer” is a tell too, just a weaker one." },
+      { "anchor": "body:1", "text": "“Dear Customer” is a red flag too, just a weaker one." },
       { "anchor": "link:1", "text": "The cancel button goes to a .ru address, over plain http." }
     ],
-    "why": "The generic greeting is a tell too, but the domain is proof.",
+    "why": "The generic greeting is a red flag too, but the domain is proof.",
     "discuss": [
       "When an order you don’t recognize shows up, where do you go to check it?",
       "Personal shopping scams reach work inboxes too. Has one reached yours?"

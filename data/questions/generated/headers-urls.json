@@ -215,7 +215,7 @@
     "category": "headers-urls",
     "timerSeconds": 30,
     "content": {
-      "question": "Five sign-in pages. Which one is the impostor?",
+      "question": "Five sign-in pages. Which one is fake?",
       "pictures": [
         {
           "look": "signin",

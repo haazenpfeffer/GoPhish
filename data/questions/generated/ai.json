@@ -242,7 +242,7 @@
     "difficulty": "medium",
     "category": "ai",
     "timerSeconds": 45,
-    "prompt": "Strongest to weakest",
+    "prompt": "Rank from strongest to weakest",
     "content": {
       "question": "Marcus, the CFO, calls asking for an urgent wire. Rank these checks from strongest to weakest."
     },

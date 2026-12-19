@@ -146,7 +146,7 @@ describe('questions on the phone', () => {
     let game = gameReducer(createInitialState(), { type: 'START', players, gameId: 'g', deal: { plan: ['easy'], rounds: [[card]] } })
     game = gameReducer(game, { type: 'NEXT', now: T0 })
     const before = phone(game)
-    expect(before.question).toMatchObject({ type: 'rank-it', prompt: 'Most to least secure', content: { question: 'Rank these.' } })
+    expect(before.question).toMatchObject({ type: 'rank-it', prompt: 'Rank from most to least secure', content: { question: 'Rank these.' } })
     expect(JSON.stringify(before)).not.toContain('"answer"')
     game = gameReducer(game, { type: 'ANSWER', playerId: 'a', n: 1, choice: 'cabd', report: false, now: T0 })
     game = gameReducer(game, { type: 'REVEAL', now: T0 })

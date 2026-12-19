@@ -559,7 +559,7 @@
     "difficulty": "easy",
     "category": "smishing",
     "timerSeconds": 45,
-    "prompt": "Safest to riskiest",
+    "prompt": "Rank from safest to riskiest",
     "content": {
       "question": "A text says your bank account is locked. Rank these from safest to riskiest."
     },
@@ -590,7 +590,7 @@
     "category": "smishing",
     "timerSeconds": 30,
     "content": {
-      "question": "Five texts on your phone. Which one is the impostor?",
+      "question": "Five texts on your phone. Which one is fake?",
       "pictures": [
         {
           "look": "text",

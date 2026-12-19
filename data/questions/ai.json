@@ -55,7 +55,7 @@
     "difficulty": "medium",
     "category": "ai",
     "timerSeconds": 20,
-    "content": { "question": "Which of these is no longer a reliable phishing tell on its own?" },
+    "content": { "question": "Which of these is no longer a reliable warning sign on its own?" },
     "options": [
       "A lookalike domain",
       "Bad grammar and spelling",

@@ -31,7 +31,7 @@
     "difficulty": "easy",
     "category": "mfa",
     "timerSeconds": 45,
-    "prompt": "Best to worst",
+    "prompt": "Rank from best to worst",
     "content": {
       "question": "Your phone shows a sign-in approval you didn’t start. Rank these responses from best to worst.",
       "screen": {
@@ -311,7 +311,7 @@
         "text": "It tells you what to do if you didn’t ask, the way a real help desk does."
       }
     ],
-    "why": "It matches something you started, the link goes where it says to Microsoft’s real page, and it asks for nothing more. Context is evidence.",
+    "why": "It matches something you started, the link goes where it says to Microsoft’s real page, and it asks for nothing more.",
     "discuss": [
       "Would you have trusted this email without the call you made earlier?",
       "How do you set up Authenticator on a new phone here?"

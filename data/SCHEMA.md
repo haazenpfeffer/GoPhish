@@ -186,7 +186,7 @@ An email (or a text, a chat, a sign-in page…: see [Phish-or-legit on a screen]
 
 ### spot-the-tell (usually 30 s)
 
-An email that is phishing; the five options name possible tells, and the answer is the strongest evidence.
+An email that is phishing; the five options name possible red flags, and the answer is the strongest one. Players see “What’s the biggest red flag?”.
 
 ```json
 {
@@ -232,7 +232,7 @@ An email that is phishing; the five options name possible tells, and the answer 
 
 ### header-hunt (usually 45 s)
 
-Raw header lines; the options are mostly header lines, and the answer is the one that proves it.
+Raw header lines; the options are mostly header lines, and the answer is the one that shows it’s fake. Players see “Which header line is the red flag?”.
 
 ```json
 {
@@ -367,9 +367,9 @@ A short story card (two to four sentences); the options are possible next steps.
 
 Four items to put in order, most to least secure (or whatever the prompt says).
 The answer lists all four letters from first to last. Change the `prompt` for
-other orders: `"First to last"` turns it into an **order of operations**
-question (the four steps after you spot a fake invoice), `"Best to worst"`
-ranks four responses. Partial credit: a quarter of
+other orders, and write it as an instruction: `"Put the steps in order"` turns
+it into an **order of operations** question (the four steps after you spot a
+fake invoice), `"Rank from best to worst"` ranks four responses. Partial credit: a quarter of
 the points for each item in the right place. No dead wrong answer.
 
 ```json
@@ -623,9 +623,9 @@ call on a multiple-choice question.)
 ### Pick the impostor
 
 `"impostor": true` on a which-url or multiple-choice question makes it “which
-one is the fake?”: four ordinary things and one impostor. It has **no**
+one is fake?”: four ordinary things and one impostor. It has **no**
 `deadWrong` (every wrong pick is the same mistake: trusting the fake). Its
-usual phone line is “Which one is the impostor?”. It pairs well with pictures:
+usual phone line is “Which one is fake?”. It pairs well with pictures:
 
 ```json
 {
@@ -635,7 +635,7 @@ usual phone line is “Which one is the impostor?”. It pairs well with picture
   "category": "bec",
   "timerSeconds": 30,
   "content": {
-    "question": "Your inbox this morning. Which email is the impostor?",
+    "question": "Your inbox this morning. Which email is fake?",
     "pictures": [
       { "look": "inbox", "from": "ServiceDesk", "subject": "Ticket #51022 closed: printer fixed", "time": "8:02 AM" },
       { "look": "inbox", "from": "Priya Natarajan", "subject": "Benefits fair is Thursday", "time": "8:15 AM" },

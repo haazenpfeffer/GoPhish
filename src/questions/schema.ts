@@ -26,12 +26,12 @@ export type OptionKind = 'phish-or-legit' | 'pick' | 'order'
 /** Fixed facts about each type: the usual timer, the phone's one-line question, and how its options work. */
 export const TYPE_INFO: Record<QuestionType, { label: string; seconds: number; prompt: string; options: OptionKind }> = {
   'phish-or-legit': { label: 'Phish or legit', seconds: 30, prompt: 'Phishing or legit?', options: 'phish-or-legit' },
-  'spot-the-tell': { label: 'Spot the tell', seconds: 30, prompt: 'What’s the strongest evidence?', options: 'pick' },
-  'header-hunt': { label: 'Header hunt', seconds: 45, prompt: 'Which header line proves it?', options: 'pick' },
+  'spot-the-tell': { label: 'Spot the red flag', seconds: 30, prompt: 'What’s the biggest red flag?', options: 'pick' },
+  'header-hunt': { label: 'Header hunt', seconds: 45, prompt: 'Which header line is the red flag?', options: 'pick' },
   'which-url': { label: 'Which URL?', seconds: 25, prompt: 'Which one is real?', options: 'pick' },
   'pop-up': { label: 'Pop-up', seconds: 30, prompt: 'What do you do next?', options: 'pick' },
   scenario: { label: 'Scenario', seconds: 40, prompt: 'What’s the best next step?', options: 'pick' },
-  'rank-it': { label: 'Rank it', seconds: 45, prompt: 'Most to least secure', options: 'order' },
+  'rank-it': { label: 'Rank it', seconds: 45, prompt: 'Rank from most to least secure', options: 'order' },
   'multiple-choice': { label: 'Multiple choice', seconds: 20, prompt: 'Pick one', options: 'pick' },
 }
 
@@ -251,7 +251,7 @@ export interface Question {
   reviewed?: boolean
   /**
    * Which-url and multiple-choice only: the question asks which option is the
-   * fake one ("Which one is the impostor?"), and the other four are real. Like
+   * fake one ("Which one is fake?"), and the other four are real. Like
    * phish-or-legit, it has no dead wrong pick: no wrong answer does more harm
    * than another.
    */

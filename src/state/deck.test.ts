@@ -108,7 +108,7 @@ describe('dealing a game', () => {
   it('asks for the impostor, with no dead wrong pick, when a question says so', () => {
     const { deadWrong: _, ...rest } = pictureQuestion('IMP1')
     const card = toCard({ ...rest, content: { pictures: rest.content.pictures }, impostor: true }, Math.random)
-    expect(cardPrompt(card)).toBe('Which one is the impostor?')
+    expect(cardPrompt(card)).toBe('Which one is fake?')
     expect(cardDeadWrong(card)).toBeNull()
   })
 
